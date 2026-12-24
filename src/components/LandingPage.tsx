@@ -124,10 +124,10 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
       <section className="fp-hero">
         <div className="fp-container fp-hero-grid">
           <div>
-            <h1>Stop Paying Per-Truck Tax. Run 50 Trucks for ₹2,499/mo.</h1>
+            <h1>Stop Paying Per-Truck Tax. Run 50 Trucks for ₹3,499/mo.</h1>
             <p className="fp-hero-sub">
-              1-Click TallyPrime XML + GSTR-1 CSV + Instant UPI Invoice Links. Snap Diesel Bills in Driver Mode &amp; Ask
-              AI Copilot About Fleet Profit—across Web, Windows, and Android.
+              Founding Fleet Launch Offer: ₹2,499/mo for first 50 fleets. 1-Click TallyPrime XML + GSTR-1 CSV + Instant
+              UPI Invoice Links. Snap Diesel Bills in Driver Mode &amp; Ask AI Copilot About Fleet Profit.
             </p>
             <div className="fp-hero-ctas">
               <button
@@ -292,10 +292,10 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <strong>Growth — Transport Company</strong>
-                  <span className="badge badge-info">Best Value</span>
+                  <span className="badge badge-info">Founding Offer: ₹2,499</span>
                 </div>
                 <div className="plan-price" style={{ marginTop: 8 }}>
-                  {billingCycle === 'annual' ? '₹24,990' : '₹2,499'}{' '}
+                  {billingCycle === 'annual' ? '₹34,990' : '₹3,499'}{' '}
                   <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
                     / {billingCycle === 'annual' ? 'yr' : 'mo'}
                   </span>
@@ -315,7 +315,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
               <div>
                 <strong>Enterprise — SaaS Fleet</strong>
                 <div className="plan-price" style={{ marginTop: 8 }}>
-                  {billingCycle === 'annual' ? '₹79,990' : '₹7,999'}{' '}
+                  {billingCycle === 'annual' ? '₹1,19,990' : '₹11,999'}{' '}
                   <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
                     / {billingCycle === 'annual' ? 'yr' : 'mo'}
                   </span>
@@ -324,12 +324,16 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
               <ul className="plan-features">
                 <li><Check size={14} color="var(--success)" /> 1 – 500 Vehicles • Unlimited Users</li>
                 <li><Check size={14} color="var(--success)" /> Multi-Branch RBAC + NIC E-Way Sync</li>
-                <li><Check size={14} color="var(--success)" /> Optional White-Label Domain &amp; GPS Bundle</li>
+                <li><Check size={14} color="var(--success)" /> White-Label Domain (₹2,499/mo) &amp; GPS Add-Ons</li>
               </ul>
               <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => handleGoogleSignIn('enterprise')}>
                 Start Enterprise Trial
               </button>
             </div>
+          </div>
+
+          <div style={{ marginTop: 18, padding: 14, borderRadius: 10, background: '#ffffff', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.84rem', color: '#334155' }}>
+            <strong>High-Margin Add-Ons:</strong> WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Custom Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Hardware + SIM Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
           </div>
         </div>
       </section>

@@ -13,8 +13,8 @@ import { db, handleFirestoreError, OperationType } from './firebase';
 
 export const PLAN_LIMITS: Record<string, { label: string; maxVehicles: number; maxUsers: number; maxBranches: number; priceInr: number }> = {
   starter: { label: 'Starter (Individual Owner)', maxVehicles: 5, maxUsers: 2, maxBranches: 1, priceInr: 499 },
-  growth: { label: 'Growth (Transport Company)', maxVehicles: 50, maxUsers: 15, maxBranches: 5, priceInr: 2499 },
-  enterprise: { label: 'Enterprise (SaaS Fleet)', maxVehicles: 500, maxUsers: 999, maxBranches: 999, priceInr: 7999 },
+  growth: { label: 'Growth (Transport Company)', maxVehicles: 50, maxUsers: 15, maxBranches: 5, priceInr: 3499 },
+  enterprise: { label: 'Enterprise (SaaS Fleet)', maxVehicles: 500, maxUsers: 999, maxBranches: 999, priceInr: 11999 },
 };
 
 export interface Workspace {
