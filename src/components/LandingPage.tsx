@@ -25,6 +25,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
   const [loading, setLoading] = useState(false);
   const [showBrowserLink, setShowBrowserLink] = useState(false);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
+  const [simTrucks, setSimTrucks] = useState(40);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -334,6 +335,63 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
 
           <div style={{ marginTop: 18, padding: 14, borderRadius: 10, background: '#ffffff', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.84rem', color: '#334155' }}>
             <strong>High-Margin Add-Ons:</strong> WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Custom Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Hardware + SIM Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
+          </div>
+
+          <div className="card" style={{ marginTop: 20 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.02rem' }}>Interactive Fleet ROI &amp; Competitor Savings Calculator</h3>
+                <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                  Slide your fleet size to compare My Transport CRM vs. ₹500/truck/month per-vehicle SaaS
+                </p>
+              </div>
+              <strong className="mono" style={{ color: 'var(--accent)', fontSize: '0.96rem' }}>
+                {simTrucks} {simTrucks === 1 ? 'Truck' : 'Trucks'}
+              </strong>
+            </div>
+            <input
+              aria-label="Simulate fleet size"
+              type="range"
+              min={1}
+              max={250}
+              value={simTrucks}
+              onChange={(e) => setSimTrucks(Number(e.target.value))}
+              style={{ width: '100%', accentColor: 'var(--accent)', marginBottom: 14 }}
+            />
+            {(() => {
+              const moPrice = simTrucks <= 5 ? 499 : simTrucks <= 50 ? 3499 : 11999;
+              const tierLabel = simTrucks <= 5 ? 'Starter (1–5)' : simTrucks <= 50 ? 'Growth (1–50)' : 'Enterprise (1–500)';
+              const ourYr = billingCycle === 'annual' ? moPrice * 10 : moPrice * 12;
+              const rivalYr = simTrucks * 500 * 12;
+              const savings = Math.max(0, rivalYr - ourYr);
+              return (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+                  <div style={{ padding: 12, borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Recommended Plan</div>
+                    <div style={{ fontWeight: 700, marginTop: 2 }}>{tierLabel}</div>
+                    <div className="mono" style={{ fontWeight: 800, color: 'var(--accent)', fontSize: '1.05rem', marginTop: 2 }}>
+                      {billingCycle === 'annual' ? `₹${(moPrice * 10).toLocaleString('en-IN')}/yr` : `₹${moPrice.toLocaleString('en-IN')}/mo`}
+                    </div>
+                  </div>
+                  <div style={{ padding: 12, borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Per-Truck SaaS Avg</div>
+                    <div className="mono" style={{ fontWeight: 800, fontSize: '1.05rem', marginTop: 4 }}>
+                      ₹{rivalYr.toLocaleString('en-IN')}/yr
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: 2 }}>@ ₹500/truck/month</div>
+                  </div>
+                  <div style={{ padding: 12, borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+                    <div style={{ fontSize: '0.78rem', color: '#166534' }}>Your Annual Savings</div>
+                    <div className="mono" style={{ fontWeight: 800, color: '#166534', fontSize: '1.05rem', marginTop: 4 }}>
+                      ₹{savings.toLocaleString('en-IN')}/yr
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: '#15803d', marginTop: 2 }}>
+                      Only ₹{Math.round(ourYr / 12 / simTrucks)} / truck / month
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       </section>
