@@ -1,102 +1,143 @@
-import { useCallback, useEffect, useState } from 'react';
-import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles } from 'lucide-react';
-import { apiFetch, getToken, setToken, type PlanInfo, type Tenant, type User } from './api';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from 'firebase/auth';
+import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink } from 'lucide-react';
+import { auth, googleProvider } from './firebase';
+import {
+  ensureWorkspace,
+  getDemoData,
+  loadAllWorkspaceData,
+  setDemoActive,
+  type CustomerDoc,
+  type DriverDoc,
+  type ExpenseDoc,
+  type InvoiceDoc,
+  type TripDoc,
+  type VehicleDoc,
+  type Workspace,
+} from './crmStore';
 import { LandingPage } from './components/LandingPage';
-import { DashboardView, type AiInsight, type DashboardData } from './components/DashboardView';
-import { FleetView, type Driver, type Vehicle } from './components/FleetView';
-import { TripsView, type Customer, type Trip } from './components/TripsView';
-import { FinanceView, type Expense, type Invoice } from './components/FinanceView';
-import { SaasSettingsView } from './components/SaasSettingsView';
+import { DashboardView } from './components/DashboardView';
 import { AiCopilotDrawer } from './components/AiCopilotDrawer';
+
+const FleetView = lazy(() => import('./components/FleetView').then((m) => ({ default: m.FleetView })));
+const TripsView = lazy(() => import('./components/TripsView').then((m) => ({ default: m.TripsView })));
+const FinanceView = lazy(() => import('./components/FinanceView').then((m) => ({ default: m.FinanceView })));
+const SaasSettingsView = lazy(() => import('./components/SaasSettingsView').then((m) => ({ default: m.SaasSettingsView })));
+const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
 type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'settings';
 
 export function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [tenant, setTenant] = useState<Tenant | null>(null);
-  const [plans, setPlans] = useState<Record<string, PlanInfo>>({});
-  const [booting, setBooting] = useState(() => Boolean(getToken()));
+  const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [booting, setBooting] = useState(true);
   const [tab, setTab] = useState<TabKey>('dashboard');
   const [aiOpen, setAiOpen] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const preferredTypeRef = useRef<'individual' | 'company' | 'enterprise'>('individual');
 
-  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
-  const [aiInsights, setAiInsights] = useState<AiInsight[]>([]);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [drivers, setDrivers] = useState<Driver[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [team, setTeam] = useState<User[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleDoc[]>([]);
+  const [drivers, setDrivers] = useState<DriverDoc[]>([]);
+  const [customers, setCustomers] = useState<CustomerDoc[]>([]);
+  const [trips, setTrips] = useState<TripDoc[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseDoc[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceDoc[]>([]);
 
-  const loadWorkspaceData = useCallback(async () => {
-    const [dRes, aiRes, vRes, drRes, cRes, trRes, exRes, invRes, tRes] = await Promise.all([
-      apiFetch<DashboardData>('/api/dashboard'),
-      apiFetch<{ insights: AiInsight[] }>('/api/ai/insights'),
-      apiFetch<{ vehicles: Vehicle[] }>('/api/vehicles'),
-      apiFetch<{ drivers: Driver[] }>('/api/drivers'),
-      apiFetch<{ customers: Customer[] }>('/api/customers'),
-      apiFetch<{ trips: Trip[] }>('/api/trips'),
-      apiFetch<{ expenses: Expense[] }>('/api/expenses'),
-      apiFetch<{ invoices: Invoice[] }>('/api/invoices'),
-      apiFetch<{ users: User[] }>('/api/team'),
-    ]);
-    setDashboard(dRes);
-    setAiInsights(aiRes.insights);
-    setTenant(dRes.tenant);
-    setVehicles(vRes.vehicles);
-    setDrivers(drRes.drivers);
-    setCustomers(cRes.customers);
-    setTrips(trRes.trips);
-    setExpenses(exRes.expenses);
-    setInvoices(invRes.invoices);
-    setTeam(tRes.users);
+  const refreshData = useCallback(async (uid: string) => {
+    const data = await loadAllWorkspaceData(uid);
+    if (data.workspace) setWorkspace(data.workspace);
+    setVehicles(data.vehicles);
+    setDrivers(data.drivers);
+    setCustomers(data.customers);
+    setTrips(data.trips);
+    setExpenses(data.expenses);
+    setInvoices(data.invoices);
+  }, []);
+
+  const refreshDemoData = useCallback(() => {
+    const data = getDemoData();
+    setWorkspace(data.workspace);
+    setVehicles(data.vehicles);
+    setDrivers(data.drivers);
+    setCustomers(data.customers);
+    setTrips(data.trips);
+    setExpenses(data.expenses);
+    setInvoices(data.invoices);
   }, []);
 
   useEffect(() => {
-    const token = getToken();
-    if (!token) {
-      return;
-    }
-    apiFetch<{ user: User; tenant: Tenant; plans: Record<string, PlanInfo> }>('/api/auth/me')
-      .then(async (res) => {
-        setUser(res.user);
-        setTenant(res.tenant);
-        setPlans(res.plans);
-        await loadWorkspaceData();
-      })
-      .catch(() => {
-        setToken(null);
-      })
-      .finally(() => setBooting(false));
-  }, [loadWorkspaceData]);
+    const unsub = onAuthStateChanged(auth, async (u) => {
+      setFbUser(u);
+      if (!u) {
+        setWorkspace(null);
+        setBooting(false);
+        return;
+      }
+      setDemoActive(false);
+      setDemoMode(false);
+      setAuthNotice('');
+      try {
+        const ws = await ensureWorkspace(u.uid, u.displayName || '', preferredTypeRef.current);
+        setWorkspace(ws);
+        await refreshData(u.uid);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setBooting(false);
+      }
+    });
+    return () => unsub();
+  }, [refreshData]);
 
-  async function handleAuthenticated(u: User, t: Tenant) {
-    setUser(u);
-    setTenant(t);
-    const pRes = await apiFetch<{ plans: Record<string, PlanInfo> }>('/api/plans');
-    setPlans(pRes.plans);
-    await loadWorkspaceData();
+  function enterDemoMode() {
+    setDemoActive(true);
+    setDemoMode(true);
+    setAuthNotice('');
+    refreshDemoData();
   }
 
-  function handleLogout() {
-    setToken(null);
-    setUser(null);
-    setTenant(null);
-    setDashboard(null);
+  async function handleGoogleSignInFromDemo() {
+    setAuthNotice('');
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In popup was blocked in this embedded preview.';
+      setAuthNotice(msg);
+    }
+  }
+
+  async function handleLogout() {
+    if (demoMode) {
+      setDemoActive(false);
+      setDemoMode(false);
+      setWorkspace(null);
+      return;
+    }
+    await signOut(auth);
   }
 
   if (booting) {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--text-secondary)' }}>
-        Loading My Transport CRM...
+        Connecting to Google Cloud Firestore...
       </div>
     );
   }
 
-  if (!user || !tenant) {
-    return <LandingPage onAuthenticated={handleAuthenticated} />;
+  if ((!fbUser && !demoMode) || !workspace) {
+    return (
+      <LandingPage
+        onPreferredTypeSelected={(t) => {
+          preferredTypeRef.current = t;
+        }}
+        onOpenDemo={enterDemoMode}
+      />
+    );
   }
+
+  const activeUid = fbUser?.uid || 'demo';
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
     { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -106,7 +147,7 @@ export function App() {
     { key: 'settings', label: 'SaaS & Setup', icon: Settings },
   ];
 
-  const quotaPct = Math.min(100, Math.round((vehicles.length / Math.max(1, tenant.max_vehicles)) * 100));
+  const quotaPct = Math.min(100, Math.round((vehicles.length / Math.max(1, workspace.maxVehicles)) * 100));
 
   return (
     <div className="app-shell">
@@ -117,7 +158,7 @@ export function App() {
           </div>
           <div className="sidebar-brand-text">
             <strong>My Transport CRM</strong>
-            <span>{tenant.business_type.toUpperCase()} • {tenant.plan.toUpperCase()}</span>
+            <span>{workspace.businessType.toUpperCase()} • {workspace.plan.toUpperCase()}</span>
           </div>
         </div>
 
@@ -143,9 +184,7 @@ export function App() {
           <div className="quota-pill">
             <div className="quota-pill-row">
               <span>Vehicle Quota</span>
-              <strong className="mono">
-                {vehicles.length}/{tenant.max_vehicles}
-              </strong>
+              <strong className="mono">{vehicles.length}/{workspace.maxVehicles}</strong>
             </div>
             <div className="quota-bar">
               <div className="quota-bar-fill" style={{ width: `${quotaPct}%` }} />
@@ -154,7 +193,7 @@ export function App() {
 
           <button id="logout-btn" type="button" className="nav-item" onClick={handleLogout}>
             <LogOut size={17} />
-            <span>Sign Out ({user.name.split(' ')[0]})</span>
+            <span>{demoMode ? 'Exit Demo' : `Sign Out (${(fbUser?.displayName || 'User').split(' ')[0]})`}</span>
           </button>
         </div>
       </aside>
@@ -162,71 +201,120 @@ export function App() {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-title">
-            <h1>{tenant.name}</h1>
+            <h1>{workspace.name}</h1>
             <p>
-              {user.name} ({user.role}) • {navItems.find((n) => n.key === tab)?.label}
+              {demoMode ? 'Interactive Demo Mode' : fbUser?.displayName || fbUser?.email} • {navItems.find((n) => n.key === tab)?.label}
             </p>
           </div>
           <div className="topbar-actions">
+            {demoMode && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={handleGoogleSignInFromDemo}>
+                Sign In with Google to Save
+              </button>
+            )}
             <button id="open-ai-copilot-btn" type="button" className="ai-trigger-btn" onClick={() => setAiOpen(true)}>
               <Sparkles size={15} /> Ask AI Copilot
             </button>
-            <span className="platform-chip">Web • Windows • Android</span>
+            <span className="platform-chip">{demoMode ? 'Demo Preview' : 'Cloud Firestore • Live'}</span>
           </div>
         </header>
 
         <main className="content">
-          {tab === 'dashboard' && dashboard && (
+          {authNotice && (
+            <div className="alert alert-info" role="alert" style={{ marginBottom: 16 }}>
+              <div>
+                <strong>Google Sign-In popup blocked in embedded preview:</strong> {authNotice}{' '}
+                <a href={window.location.href} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                  Open in Browser to Sign In <ExternalLink size={13} style={{ verticalAlign: 'middle' }} />
+                </a>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAuthNotice('')}>Dismiss</button>
+            </div>
+          )}
+          {tab === 'dashboard' && (
             <DashboardView
-              data={dashboard}
-              insights={aiInsights}
+              workspace={workspace}
+              vehicles={vehicles}
+              trips={trips}
+              expenses={expenses}
+              invoices={invoices}
               onNavigate={(t) => setTab(t as TabKey)}
               onOpenCopilot={() => setAiOpen(true)}
+              onOpenAudit={() => setAuditOpen(true)}
             />
           )}
-          {tab === 'fleet' && (
-            <FleetView
-              tenant={tenant}
-              vehicles={vehicles}
-              drivers={drivers}
-              onRefresh={loadWorkspaceData}
-              onNavigatePlans={() => setTab('settings')}
-            />
-          )}
-          {tab === 'trips' && (
-            <TripsView
-              tenant={tenant}
-              trips={trips}
-              vehicles={vehicles}
-              drivers={drivers}
-              customers={customers}
-              onRefresh={loadWorkspaceData}
-            />
-          )}
-          {tab === 'finance' && (
-            <FinanceView
-              tenant={tenant}
-              invoices={invoices}
-              expenses={expenses}
-              customers={customers}
-              vehicles={vehicles}
-              trips={trips}
-              onRefresh={loadWorkspaceData}
-            />
-          )}
-          {tab === 'settings' && (
-            <SaasSettingsView
-              tenant={tenant}
-              plans={plans}
-              team={team}
-              vehicleCount={vehicles.length}
-              onRefresh={loadWorkspaceData}
-            />
-          )}
+          <Suspense fallback={<div className="card">Loading module...</div>}>
+            {tab === 'fleet' && (
+              <FleetView
+                uid={activeUid}
+                workspace={workspace}
+                vehicles={vehicles}
+                drivers={drivers}
+                onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+                onNavigatePlans={() => setTab('settings')}
+              />
+            )}
+            {tab === 'trips' && (
+              <TripsView
+                uid={activeUid}
+                workspace={workspace}
+                trips={trips}
+                vehicles={vehicles}
+                drivers={drivers}
+                customers={customers}
+                onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+              />
+            )}
+            {tab === 'finance' && (
+              <FinanceView
+                uid={activeUid}
+                workspace={workspace}
+                invoices={invoices}
+                expenses={expenses}
+                customers={customers}
+                vehicles={vehicles}
+                trips={trips}
+                onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+              />
+            )}
+            {tab === 'settings' && (
+              <SaasSettingsView
+                workspace={workspace}
+                vehicleCount={vehicles.length}
+                onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
 
-      <AiCopilotDrawer open={aiOpen} onClose={() => setAiOpen(false)} onNavigate={(t) => setTab(t as TabKey)} />
+      <AiCopilotDrawer
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        onNavigate={(t) => setTab(t as TabKey)}
+        onOpenAudit={() => setAuditOpen(true)}
+        workspace={workspace}
+        vehicles={vehicles}
+        trips={trips}
+        expenses={expenses}
+        invoices={invoices}
+      />
+
+      <Suspense fallback={null}>
+        {auditOpen && (
+          <AiAuditReportModal
+            open={auditOpen}
+            onClose={() => setAuditOpen(false)}
+            workspace={workspace}
+            vehicles={vehicles}
+            drivers={drivers}
+            customers={customers}
+            trips={trips}
+            expenses={expenses}
+            invoices={invoices}
+          />
+        )}
+      </Suspense>
 
       <nav className="mobile-nav" aria-label="Mobile Navigation">
         {navItems.map((item) => {

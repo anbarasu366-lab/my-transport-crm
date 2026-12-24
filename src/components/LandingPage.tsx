@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { signInWithPopup } from 'firebase/auth';
 import {
   Truck,
   Route,
@@ -10,80 +11,65 @@ import {
   Smartphone,
   ArrowRight,
   Check,
-  X,
+  ExternalLink,
 } from 'lucide-react';
-import { apiFetch, setToken, type Tenant, type User } from '../api';
+import { auth, googleProvider } from '../firebase';
 
 interface LandingPageProps {
-  onAuthenticated: (user: User, tenant: Tenant) => void;
+  onPreferredTypeSelected: (type: 'individual' | 'company' | 'enterprise') => void;
+  onOpenDemo: () => void;
 }
 
-export function LandingPage({ onAuthenticated }: LandingPageProps) {
-  const [authModal, setAuthModal] = useState<'login' | 'register' | null>(null);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [companyName, setCompanyName] = useState('');
-  const [businessType, setBusinessType] = useState<'individual' | 'company' | 'enterprise'>('individual');
-  const [phone, setPhone] = useState('');
+export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPageProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showBrowserLink, setShowBrowserLink] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.hostname === '127.0.0.1') {
+      url.hostname = 'localhost';
+      window.location.replace(url.toString());
+    }
+  }, []);
+
+  async function handleGoogleSignIn(type: 'individual' | 'company' | 'enterprise' = 'individual') {
     setError('');
+    setShowBrowserLink(false);
+    onPreferredTypeSelected(type);
+
+    const standaloneUrl = new URL(window.location.href);
+    if (standaloneUrl.hostname === '127.0.0.1') {
+      standaloneUrl.hostname = 'localhost';
+      window.location.replace(standaloneUrl.toString());
+      return;
+    }
+
+    if (window.self !== window.top) {
+      setShowBrowserLink(true);
+    }
+
     setLoading(true);
     try {
-      if (authModal === 'login') {
-        const res = await apiFetch<{ token: string; user: User; tenant: Tenant }>('/api/auth/login', {
-          method: 'POST',
-          body: JSON.stringify({ email, password }),
-        });
-        setToken(res.token);
-        onAuthenticated(res.user, res.tenant);
-      } else {
-        const plan = businessType === 'company' ? 'growth' : businessType === 'enterprise' ? 'enterprise' : 'starter';
-        const res = await apiFetch<{ token: string; user: User; tenant: Tenant }>('/api/auth/register', {
-          method: 'POST',
-          body: JSON.stringify({ name, email, password, companyName, businessType, plan, phone }),
-        });
-        setToken(res.token);
-        onAuthenticated(res.user, res.tenant);
+      await signInWithPopup(auth, googleProvider);
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/unauthorized-domain'
+      ) {
+        setShowBrowserLink(true);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed');
+      setError(err instanceof Error ? err.message : 'Google Sign-In failed');
     } finally {
       setLoading(false);
     }
-  }
-
-  async function quickDemoLogin(demoEmail: string) {
-    setError('');
-    setLoading(true);
-    try {
-      const res = await apiFetch<{ token: string; user: User; tenant: Tenant }>('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email: demoEmail, password: 'demo1234' }),
-      });
-      setToken(res.token);
-      onAuthenticated(res.user, res.tenant);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Demo login failed');
-      setAuthModal('login');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function openRegisterWithType(type: 'individual' | 'company' | 'enterprise') {
-    setBusinessType(type);
-    setError('');
-    setAuthModal('register');
   }
 
   return (
     <div className="fp-root">
-      {/* Top Navbar */}
       <header className="fp-nav">
         <div className="fp-container fp-nav-inner">
           <div className="fp-brand">
@@ -97,65 +83,74 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
             <a href="#features">Features</a>
             <a href="#plans">Fleet Plans</a>
             <a href="#platforms">Platforms</a>
-            <a href="#demos">Live Demo</a>
           </nav>
 
           <div className="fp-nav-actions">
+            <button id="nav-demo-btn" type="button" className="btn btn-secondary btn-sm" onClick={onOpenDemo}>
+              Live Demo
+            </button>
             <button
               id="fp-signin-btn"
               type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setError('');
-                setAuthModal('login');
-              }}
-            >
-              Sign In
-            </button>
-            <button
-              id="fp-getstarted-btn"
-              type="button"
               className="btn btn-primary btn-sm"
-              onClick={() => openRegisterWithType('individual')}
+              disabled={loading}
+              onClick={() => handleGoogleSignIn('individual')}
             >
-              Start Free <ArrowRight size={14} />
+              {loading ? 'Signing in...' : 'Sign In with Google'} <ArrowRight size={14} />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
+      {(error || showBrowserLink) && (
+        <div className="fp-container" style={{ paddingTop: 16 }}>
+          <div className="alert alert-info" role="alert">
+            <div>
+              {error && <div style={{ fontWeight: 600, marginBottom: showBrowserLink ? 6 : 0 }}>{error}</div>}
+              {showBrowserLink && (
+                <div>
+                  Embedded preview windows may block Google Sign-In popups.{' '}
+                  <a href={window.location.href} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                    Open in Browser to Sign In <ExternalLink size={13} style={{ verticalAlign: 'middle' }} />
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <section className="fp-hero">
         <div className="fp-container fp-hero-grid">
           <div>
             <h1>One transport command center from 1 truck to 500+ fleets.</h1>
             <p className="fp-hero-sub">
               Manage vehicles, drivers, Lorry Receipts (LR), fuel &amp; toll expenses, GST invoicing, and AI fleet
-              intelligence in one unified workspace across Web, Windows, and Android.
+              intelligence—backed by Google Cloud Firestore across Web, Windows, and Android.
             </p>
             <div className="fp-hero-ctas">
               <button
                 id="hero-start-btn"
                 type="button"
                 className="btn btn-primary"
-                onClick={() => openRegisterWithType('individual')}
+                disabled={loading}
+                onClick={() => handleGoogleSignIn('individual')}
               >
-                Create Free Workspace <ArrowRight size={16} />
+                {loading ? 'Connecting...' : 'Continue with Google'} <ArrowRight size={16} />
               </button>
-              <a href="#demos" className="btn btn-secondary">
-                Try Instant Demo
-              </a>
+              <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={onOpenDemo}>
+                Open All-Feature Demo
+              </button>
             </div>
             <div className="fp-hero-meta">
               <span>
-                <ShieldCheck size={15} /> Minimum 1 vehicle • Multi-tenant isolated
+                <ShieldCheck size={15} /> Minimum 1 vehicle • Cloud Firestore Sync
               </span>
               <span>•</span>
               <span>Web + Windows (.exe) + Android (.apk)</span>
             </div>
           </div>
 
-          {/* Live Product Snapshot Card */}
           <div className="fp-preview-card">
             <div className="fp-preview-head">
               <div>
@@ -189,19 +184,18 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
             <div className="fp-preview-ai">
               <Sparkles size={15} color="var(--accent)" />
               <span>
-                <strong>AI Insight:</strong> 2 vehicles (MH-46-AF-3301, GJ-05-BX-4410) are ready for dispatch.
+                <strong>AI Insight:</strong> Cloud Firestore &amp; Google Sign-In keep every dispatch synced live.
               </span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
       <section id="features" className="fp-section">
         <div className="fp-container">
           <div className="fp-section-head">
             <h2>Everything transport owners &amp; dispatchers need</h2>
-            <p>Built for speed on the road and precision in the office—with automatic GST billing and status sync.</p>
+            <p>Built for speed on the road and precision in the office—with automatic GST billing and cloud sync.</p>
           </div>
 
           <div className="fp-features-grid">
@@ -249,7 +243,6 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Plans / Business Models */}
       <section id="plans" className="fp-section fp-section-alt">
         <div className="fp-container">
           <div className="fp-section-head">
@@ -270,8 +263,8 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
                 <li><Check size={14} color="var(--success)" /> 2 Team Users • 1 Branch</li>
                 <li><Check size={14} color="var(--success)" /> Trip, Fuel &amp; LR Printing</li>
               </ul>
-              <button type="button" className="btn btn-secondary" onClick={() => openRegisterWithType('individual')}>
-                Start Starter
+              <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => handleGoogleSignIn('individual')}>
+                Start Starter with Google
               </button>
             </div>
 
@@ -290,8 +283,8 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
                 <li><Check size={14} color="var(--success)" /> 15 Team Users • 5 Branches</li>
                 <li><Check size={14} color="var(--success)" /> GST Invoicing &amp; AI Copilot</li>
               </ul>
-              <button type="button" className="btn btn-primary" onClick={() => openRegisterWithType('company')}>
-                Start Growth
+              <button type="button" className="btn btn-primary" disabled={loading} onClick={() => handleGoogleSignIn('company')}>
+                Start Growth with Google
               </button>
             </div>
 
@@ -305,37 +298,36 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
               <ul className="plan-features">
                 <li><Check size={14} color="var(--success)" /> 1 – 500 Vehicles</li>
                 <li><Check size={14} color="var(--success)" /> Unlimited Users &amp; Branches</li>
-                <li><Check size={14} color="var(--success)" /> Multi-Tenant RBAC &amp; Audit</li>
+                <li><Check size={14} color="var(--success)" /> Cloud Firestore &amp; AI Insights</li>
               </ul>
-              <button type="button" className="btn btn-secondary" onClick={() => openRegisterWithType('enterprise')}>
-                Start Enterprise
+              <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => handleGoogleSignIn('enterprise')}>
+                Start Enterprise with Google
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Platforms & Instant Demo Section */}
       <section id="platforms" className="fp-section">
         <div className="fp-container">
           <div className="fp-section-head">
             <h2>Runs natively on Web, Windows &amp; Android</h2>
-            <p>Shared codebase and real-time API sync across office desktops and driver phones.</p>
+            <p>Shared codebase and real-time Google Cloud Firestore sync across office desktops and driver phones.</p>
           </div>
-          <div className="plans-grid" style={{ marginBottom: 40 }}>
+          <div className="plans-grid">
             <div className="card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <Globe size={20} color="var(--accent)" />
                 <strong>Web Application</strong>
               </div>
-              <p className="fp-card-text">Instant browser access for dispatchers, accountants, and owners.</p>
+              <p className="fp-card-text">Hosted live on Google Cloud Run with instant browser access.</p>
             </div>
             <div className="card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <Laptop size={20} color="var(--accent)" />
                 <strong>Windows Desktop (.exe)</strong>
               </div>
-              <p className="fp-card-text">Electron desktop app with embedded local database &amp; PDF invoice printing.</p>
+              <p className="fp-card-text">Electron desktop app with native PDF invoice &amp; LR printing.</p>
             </div>
             <div className="card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
@@ -345,195 +337,15 @@ export function LandingPage({ onAuthenticated }: LandingPageProps) {
               <p className="fp-card-text">Capacitor mobile app with touch-friendly bottom navigation for the road.</p>
             </div>
           </div>
-
-          <div id="demos" className="card" style={{ padding: 24 }}>
-            <div className="section-head" style={{ marginBottom: 14 }}>
-              <div>
-                <h2>Instant Demo Workspaces (1-Click Launch)</h2>
-                <p style={{ margin: '2px 0 0', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                  Explore live data for each business model without typing a password.
-                </p>
-              </div>
-            </div>
-            {error && <div className="alert alert-error">{error}</div>}
-            <div className="plans-grid">
-              <button
-                id="demo-individual-btn"
-                type="button"
-                className="demo-btn"
-                disabled={loading}
-                onClick={() => quickDemoLogin('owner@singhtransport.in')}
-              >
-                <div>
-                  <strong>Individual Owner (1 Vehicle)</strong>
-                  <span>Singh Owner-Operator • Starter Plan</span>
-                </div>
-                <span className="badge badge-info">1 / 5</span>
-              </button>
-              <button
-                id="demo-company-btn"
-                type="button"
-                className="demo-btn"
-                disabled={loading}
-                onClick={() => quickDemoLogin('ops@bharatlogistics.in')}
-              >
-                <div>
-                  <strong>Transport Company (5 Vehicles)</strong>
-                  <span>Bharat Express Logistics • Growth Plan</span>
-                </div>
-                <span className="badge badge-success">5 / 50</span>
-              </button>
-              <button
-                id="demo-enterprise-btn"
-                type="button"
-                className="demo-btn"
-                disabled={loading}
-                onClick={() => quickDemoLogin('admin@fleetscale.io')}
-              >
-                <div>
-                  <strong>Enterprise SaaS Fleet</strong>
-                  <span>FleetScale Network • Enterprise Plan</span>
-                </div>
-                <span className="badge badge-neutral">Up to 500</span>
-              </button>
-            </div>
-          </div>
         </div>
       </section>
 
       <footer className="fp-footer">
         <div className="fp-container fp-footer-inner">
-          <span>© 2026 My Transport CRM • Built for Individual Owners, Transport Companies &amp; SaaS</span>
+          <span>© 2026 My Transport CRM • Powered by Google Cloud Run &amp; Firestore</span>
           <span>Web • Windows • Android</span>
         </div>
       </footer>
-
-      {/* Sign In / Create Workspace Modal */}
-      {authModal && (
-        <div className="modal-backdrop" onClick={() => setAuthModal(null)}>
-          <div className="modal" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h3>{authModal === 'login' ? 'Sign In to My Transport CRM' : 'Create Transport Workspace'}</h3>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAuthModal(null)}>
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="auth-tabs">
-              <button
-                id="tab-signin"
-                type="button"
-                className={`auth-tab ${authModal === 'login' ? 'active' : ''}`}
-                onClick={() => {
-                  setAuthModal('login');
-                  setError('');
-                }}
-              >
-                Sign In
-              </button>
-              <button
-                id="tab-register"
-                type="button"
-                className={`auth-tab ${authModal === 'register' ? 'active' : ''}`}
-                onClick={() => {
-                  setAuthModal('register');
-                  setError('');
-                }}
-              >
-                Create Workspace
-              </button>
-            </div>
-
-            {error && <div className="alert alert-error">{error}</div>}
-
-            <form onSubmit={handleSubmit}>
-              {authModal === 'register' && (
-                <>
-                  <div className="form-group">
-                    <label htmlFor="reg-type">Business Model</label>
-                    <select
-                      id="reg-type"
-                      className="select"
-                      value={businessType}
-                      onChange={(e) => setBusinessType(e.target.value as 'individual' | 'company' | 'enterprise')}
-                    >
-                      <option value="individual">Individual Owner (1 – 5 Vehicles)</option>
-                      <option value="company">Transport Company (1 – 50 Vehicles)</option>
-                      <option value="enterprise">Enterprise / SaaS Fleet (1 – 500 Vehicles)</option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="reg-company">Fleet / Company Name</label>
-                    <input
-                      id="reg-company"
-                      className="input"
-                      required
-                      placeholder="e.g. Sharma Roadlines"
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
-                    />
-                  </div>
-                  <div className="form-grid">
-                    <div className="form-group">
-                      <label htmlFor="reg-name">Your Name</label>
-                      <input
-                        id="reg-name"
-                        className="input"
-                        required
-                        placeholder="Full name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label htmlFor="reg-phone">Phone</label>
-                      <input
-                        id="reg-phone"
-                        className="input"
-                        placeholder="+91 98..."
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <div className="form-group">
-                <label htmlFor="auth-email">Work Email</label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  className="input"
-                  required
-                  placeholder="name@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="auth-password">Password</label>
-                <input
-                  id="auth-password"
-                  type="password"
-                  className="input"
-                  required
-                  minLength={6}
-                  placeholder="Minimum 6 characters"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-
-              <button id="auth-submit-btn" type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
-                {loading ? 'Please wait...' : authModal === 'login' ? 'Sign In to Workspace' : 'Launch Transport CRM'}
-                <ArrowRight size={16} />
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

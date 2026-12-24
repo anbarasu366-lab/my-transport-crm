@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Truck, Route, IndianRupee, AlertTriangle, CheckCircle2, ArrowUpRight, Plus, FileText, Fuel, Sparkles } from 'lucide-react';
-import { formatMoney, type Tenant } from '../api';
+import { formatMoney, type ExpenseDoc, type InvoiceDoc, type TripDoc, type VehicleDoc, type Workspace } from '../crmStore';
 
 export interface AiInsight {
   id: string;
@@ -10,56 +11,93 @@ export interface AiInsight {
   actionTab: string;
 }
 
-export interface DashboardData {
-  tenant: Tenant;
-  vehicleStats: { total: number; available: number; on_trip: number; maintenance: number };
-  tripStats: { total: number; active_trips: number; delivered_trips: number; total_freight: number };
-  expenseStats: { total_expenses: number };
-  invoiceStats: { total_billed: number; total_collected: number; total_receivable: number };
-  recentTrips: Array<{
-    id: number;
-    lr_number: string;
-    origin: string;
-    destination: string;
-    status: string;
-    freight_amount: number;
-    registration_no: string;
-    driver_name: string;
-    customer_company: string;
-  }>;
-  expensesByCategory: Array<{ category: string; total: number }>;
-  expiringDocs: Array<{
-    id: number;
-    registration_no: string;
-    insurance_expiry: string;
-    permit_expiry: string;
-    fitness_expiry: string;
-  }>;
-}
-
 interface DashboardViewProps {
-  data: DashboardData;
-  insights?: AiInsight[];
+  workspace: Workspace;
+  vehicles: VehicleDoc[];
+  trips: TripDoc[];
+  expenses: ExpenseDoc[];
+  invoices: InvoiceDoc[];
   onNavigate: (tab: string) => void;
   onOpenCopilot?: () => void;
+  onOpenAudit?: () => void;
 }
 
-export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }: DashboardViewProps) {
-  const cur = data.tenant.currency || 'INR';
-  const totalFreight = Number(data.tripStats.total_freight || 0);
-  const totalExpenses = Number(data.expenseStats.total_expenses || 0);
+export function DashboardView({
+  workspace,
+  vehicles,
+  trips,
+  expenses,
+  invoices,
+  onNavigate,
+  onOpenCopilot,
+  onOpenAudit,
+}: DashboardViewProps) {
+  const cur = workspace.currency || 'INR';
+  const totalFreight = trips.reduce((s, t) => s + Number(t.freightAmount || 0), 0);
+  const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
   const netMargin = totalFreight - totalExpenses;
   const marginPct = totalFreight > 0 ? Math.round((netMargin / totalFreight) * 100) : 0;
-  const maxExp = Math.max(...data.expensesByCategory.map((e) => Number(e.total)), 1);
 
-  const totalVeh = Math.max(1, Number(data.vehicleStats.total || 1));
-  const onTripPct = Math.round((Number(data.vehicleStats.on_trip || 0) / totalVeh) * 100);
-  const readyPct = Math.round((Number(data.vehicleStats.available || 0) / totalVeh) * 100);
+  const collected = invoices.reduce((s, i) => s + Number(i.paidAmount || 0), 0);
+  const receivable = invoices.reduce((s, i) => s + Math.max(0, Number(i.totalAmount || 0) - Number(i.paidAmount || 0)), 0);
+
+  const onTripCount = vehicles.filter((v) => v.status === 'on_trip').length;
+  const readyCount = vehicles.filter((v) => v.status === 'active').length;
+  const maintCount = vehicles.filter((v) => v.status === 'maintenance').length;
+  const totalVeh = Math.max(1, vehicles.length);
+  const onTripPct = Math.round((onTripCount / totalVeh) * 100);
+  const readyPct = Math.round((readyCount / totalVeh) * 100);
   const maintPct = Math.max(0, 100 - onTripPct - readyPct);
+
+  const activeTrips = trips.filter((t) => ['planned', 'dispatched', 'in_transit'].includes(t.status)).length;
+  const deliveredTrips = trips.filter((t) => t.status === 'delivered').length;
+
+  const expMap = new Map<string, number>();
+  for (const e of expenses) {
+    expMap.set(e.category, (expMap.get(e.category) || 0) + Number(e.amount || 0));
+  }
+  const expensesByCategory = Array.from(expMap.entries())
+    .map(([category, total]) => ({ category, total }))
+    .sort((a, b) => b.total - a.total);
+  const maxExp = Math.max(...expensesByCategory.map((e) => e.total), 1);
+
+  const [sixtyDays] = useState(() => new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10));
+  const expiringDocs = vehicles.filter(
+    (v) => v.insuranceExpiry <= sixtyDays || v.permitExpiry <= sixtyDays || v.fitnessExpiry <= sixtyDays
+  );
+
+  const insights: AiInsight[] = [];
+  if (readyCount > 0) {
+    insights.push({
+      id: 'idle-fleet',
+      level: 'info',
+      title: `${readyCount} vehicle${readyCount > 1 ? 's' : ''} ready for dispatch`,
+      detail: `${vehicles.filter((v) => v.status === 'active').map((v) => v.registrationNo).slice(0, 2).join(', ')} ready to assign.`,
+      actionLabel: 'Dispatch Now',
+      actionTab: 'trips',
+    });
+  }
+  if (receivable > 0) {
+    insights.push({
+      id: 'receivables',
+      level: 'warning',
+      title: 'Pending GST receivables',
+      detail: `${formatMoney(receivable, cur)} outstanding across unpaid or partial invoices.`,
+      actionLabel: 'Collect Payment',
+      actionTab: 'finance',
+    });
+  }
+  insights.push({
+    id: 'margin-health',
+    level: marginPct >= 50 ? 'success' : 'info',
+    title: `Operating margin at ${marginPct}%`,
+    detail: `Freight ${formatMoney(totalFreight, cur)} vs expenses ${formatMoney(totalExpenses, cur)}.`,
+    actionLabel: 'View Ledger',
+    actionTab: 'finance',
+  });
 
   return (
     <div>
-      {/* Quick Action Bar */}
       <div
         className="card"
         style={{
@@ -75,7 +113,7 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
         <div>
           <strong style={{ fontSize: '0.96rem' }}>Quick Operations</strong>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            Plan: <span className="mono" style={{ fontWeight: 600 }}>{data.tenant.plan.toUpperCase()}</span> • Net Margin:{' '}
+            Plan: <span className="mono" style={{ fontWeight: 600 }}>{workspace.plan.toUpperCase()}</span> • Net Margin:{' '}
             <strong style={{ color: netMargin >= 0 ? 'var(--success)' : 'var(--danger)' }}>
               {formatMoney(netMargin, cur)} ({marginPct}%)
             </strong>
@@ -94,45 +132,46 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('finance')}>
             <FileText size={14} /> GST Invoices
           </button>
+          {onOpenAudit && (
+            <button id="dash-export-audit-btn" type="button" className="btn btn-secondary btn-sm" onClick={onOpenAudit}>
+              <Sparkles size={14} /> Export AI PDF
+            </button>
+          )}
         </div>
       </div>
 
-      {/* AI Fleet Intelligence Strip */}
-      {insights.length > 0 && (
-        <div style={{ marginBottom: 18 }}>
-          <div className="section-head" style={{ marginBottom: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Sparkles size={16} color="var(--accent)" />
-              <h2 style={{ margin: 0, fontSize: '0.95rem' }}>AI Fleet Intelligence</h2>
-            </div>
-            {onOpenCopilot && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenCopilot}>
-                Ask Transport AI
-              </button>
-            )}
+      <div style={{ marginBottom: 18 }}>
+        <div className="section-head" style={{ marginBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Sparkles size={16} color="var(--accent)" />
+            <h2 style={{ margin: 0, fontSize: '0.95rem' }}>AI Fleet Intelligence</h2>
           </div>
-          <div className="ai-insights-grid">
-            {insights.slice(0, 3).map((ins) => (
-              <div key={ins.id} className="ai-insight-card">
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-                    <strong style={{ fontSize: '0.88rem' }}>{ins.title}</strong>
-                    <span className={`badge badge-${ins.level}`}>{ins.level}</span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{ins.detail}</p>
-                </div>
-                <div>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate(ins.actionTab)}>
-                    {ins.actionLabel}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          {onOpenCopilot && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenCopilot}>
+              Ask Transport AI
+            </button>
+          )}
         </div>
-      )}
+        <div className="ai-insights-grid">
+          {insights.slice(0, 3).map((ins) => (
+            <div key={ins.id} className="ai-insight-card">
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+                  <strong style={{ fontSize: '0.88rem' }}>{ins.title}</strong>
+                  <span className={`badge badge-${ins.level}`}>{ins.level}</span>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{ins.detail}</p>
+              </div>
+              <div>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate(ins.actionTab)}>
+                  {ins.actionLabel}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
 
-      {/* KPI Grid */}
       <div className="kpi-grid">
         <div className="card">
           <div className="kpi-label">
@@ -140,7 +179,7 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
             <Truck size={16} color="var(--accent)" />
           </div>
           <div className="kpi-value">
-            {data.vehicleStats.total} / {data.tenant.max_vehicles}
+            {vehicles.length} / {workspace.maxVehicles}
           </div>
           <div style={{ display: 'flex', height: 6, borderRadius: 99, overflow: 'hidden', background: 'var(--bg-subtle)', margin: '8px 0 6px' }}>
             <div style={{ width: `${onTripPct}%`, background: 'var(--accent)' }} title="On Trip" />
@@ -148,7 +187,7 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
             <div style={{ width: `${maintPct}%`, background: 'var(--warning)' }} title="Maintenance" />
           </div>
           <div className="kpi-sub">
-            {data.vehicleStats.on_trip} on trip • {data.vehicleStats.available} ready • {data.vehicleStats.maintenance} workshop
+            {onTripCount} on trip • {readyCount} ready • {maintCount} workshop
           </div>
         </div>
 
@@ -157,9 +196,9 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
             <span>Active Dispatches</span>
             <Route size={16} color="var(--accent)" />
           </div>
-          <div className="kpi-value">{data.tripStats.active_trips}</div>
+          <div className="kpi-value">{activeTrips}</div>
           <div className="kpi-sub">
-            {data.tripStats.delivered_trips} delivered • {data.tripStats.total} total LRs
+            {deliveredTrips} delivered • {trips.length} total LRs
           </div>
         </div>
 
@@ -179,8 +218,8 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
             <span>Receivables Due</span>
             <ArrowUpRight size={16} color="var(--warning)" />
           </div>
-          <div className="kpi-value">{formatMoney(data.invoiceStats.total_receivable, cur)}</div>
-          <div className="kpi-sub">Collected: {formatMoney(data.invoiceStats.total_collected, cur)}</div>
+          <div className="kpi-value">{formatMoney(receivable, cur)}</div>
+          <div className="kpi-sub">Collected: {formatMoney(collected, cur)}</div>
         </div>
       </div>
 
@@ -204,38 +243,24 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
                 </tr>
               </thead>
               <tbody>
-                {data.recentTrips.length === 0 ? (
+                {trips.length === 0 ? (
                   <tr>
                     <td colSpan={5} style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 24 }}>
                       No trips dispatched yet. Create your first Lorry Receipt.
                     </td>
                   </tr>
                 ) : (
-                  data.recentTrips.map((t) => (
+                  trips.slice(0, 6).map((t) => (
                     <tr key={t.id}>
-                      <td className="mono" style={{ fontWeight: 600 }}>
-                        {t.lr_number}
-                      </td>
+                      <td className="mono" style={{ fontWeight: 600 }}>{t.lrNumber}</td>
                       <td>
-                        <div style={{ fontWeight: 600 }}>
-                          {t.origin} → {t.destination}
-                        </div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t.customer_company}</div>
+                        <div style={{ fontWeight: 600 }}>{t.origin} → {t.destination}</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t.customerCompany}</div>
                       </td>
-                      <td className="mono">{t.registration_no}</td>
-                      <td className="num" style={{ fontWeight: 600 }}>
-                        {formatMoney(t.freight_amount, cur)}
-                      </td>
+                      <td className="mono">{t.registrationNo}</td>
+                      <td className="num" style={{ fontWeight: 600 }}>{formatMoney(t.freightAmount, cur)}</td>
                       <td>
-                        <span
-                          className={`badge ${
-                            t.status === 'delivered'
-                              ? 'badge-success'
-                              : t.status === 'in_transit' || t.status === 'dispatched'
-                              ? 'badge-info'
-                              : 'badge-neutral'
-                          }`}
-                        >
+                        <span className={`badge ${t.status === 'delivered' ? 'badge-success' : t.status === 'in_transit' || t.status === 'dispatched' ? 'badge-info' : 'badge-neutral'}`}>
                           {t.status.replace('_', ' ')}
                         </span>
                       </td>
@@ -255,27 +280,18 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
                 Ledger
               </button>
             </div>
-            {data.expensesByCategory.length === 0 ? (
+            {expensesByCategory.length === 0 ? (
               <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: 0 }}>No expenses logged yet.</p>
             ) : (
               <div style={{ display: 'grid', gap: 11 }}>
-                {data.expensesByCategory.map((e) => (
+                {expensesByCategory.map((e) => (
                   <div key={e.category}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: 4 }}>
                       <span style={{ fontWeight: 600 }}>{e.category}</span>
-                      <span className="num" style={{ fontWeight: 600 }}>
-                        {formatMoney(e.total, cur)}
-                      </span>
+                      <span className="num" style={{ fontWeight: 600 }}>{formatMoney(e.total, cur)}</span>
                     </div>
                     <div style={{ height: 7, background: 'var(--bg-subtle)', borderRadius: 99, overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          height: '100%',
-                          width: `${Math.round((Number(e.total) / maxExp) * 100)}%`,
-                          background: 'var(--accent)',
-                          borderRadius: 99,
-                        }}
-                      />
+                      <div style={{ height: '100%', width: `${Math.round((e.total / maxExp) * 100)}%`, background: 'var(--accent)', borderRadius: 99 }} />
                     </div>
                   </div>
                 ))}
@@ -290,14 +306,14 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
                 Fleet
               </button>
             </div>
-            {data.expiringDocs.length === 0 ? (
+            {expiringDocs.length === 0 ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--success)', fontSize: '0.86rem' }}>
                 <CheckCircle2 size={16} />
                 <span>All vehicle insurance, permit &amp; fitness certificates are valid.</span>
               </div>
             ) : (
               <div style={{ display: 'grid', gap: 8 }}>
-                {data.expiringDocs.map((v) => (
+                {expiringDocs.map((v) => (
                   <div
                     key={v.id}
                     style={{
@@ -312,9 +328,9 @@ export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <AlertTriangle size={15} color="var(--warning)" />
-                      <strong className="mono">{v.registration_no}</strong>
+                      <strong className="mono">{v.registrationNo}</strong>
                     </div>
-                    <span style={{ color: 'var(--text-secondary)' }}>Fitness: {v.fitness_expiry}</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>Fitness: {v.fitnessExpiry}</span>
                   </div>
                 ))}
               </div>

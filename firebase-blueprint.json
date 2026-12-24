@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Multi-tenant transport CRM workspace owned by a signed-in user",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "businessType": { "type": "string", "maxLength": 32 },
+        "plan": { "type": "string", "maxLength": 32 },
+        "maxVehicles": { "type": "number" },
+        "gstNumber": { "type": "string", "maxLength": 32 },
+        "address": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "currency": { "type": "string", "maxLength": 8 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "name", "businessType", "plan", "maxVehicles", "currency", "createdAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Fleet vehicle belonging to a workspace owner",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "registrationNo": { "type": "string", "maxLength": 32 },
+        "type": { "type": "string", "maxLength": 64 },
+        "makeModel": { "type": "string", "maxLength": 100 },
+        "capacityTons": { "type": "number" },
+        "status": { "type": "string", "maxLength": 32 },
+        "insuranceExpiry": { "type": "string", "maxLength": 32 },
+        "permitExpiry": { "type": "string", "maxLength": 32 },
+        "fitnessExpiry": { "type": "string", "maxLength": 32 },
+        "odometerKm": { "type": "number" },
+        "assignedDriverId": { "type": "string", "maxLength": 128 },
+        "driverName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "registrationNo", "type", "makeModel", "capacityTons", "status", "createdAt"]
+    },
+    "Driver": {
+      "title": "Driver",
+      "description": "Driver assigned to fleet operations",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "licenseNo": { "type": "string", "maxLength": 64 },
+        "licenseExpiry": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "maxLength": 32 },
+        "salaryMonthly": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "name", "phone", "licenseNo", "status", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Consignor / client account",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "company": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "gstNo": { "type": "string", "maxLength": 32 },
+        "city": { "type": "string", "maxLength": 80 },
+        "creditLimit": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "name", "company", "phone", "city", "createdAt"]
+    },
+    "Trip": {
+      "title": "Trip",
+      "description": "Dispatch and Lorry Receipt (LR)",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "lrNumber": { "type": "string", "maxLength": 40 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "driverId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "registrationNo": { "type": "string", "maxLength": 32 },
+        "driverName": { "type": "string", "maxLength": 100 },
+        "customerCompany": { "type": "string", "maxLength": 120 },
+        "origin": { "type": "string", "maxLength": 100 },
+        "destination": { "type": "string", "maxLength": 100 },
+        "cargoDesc": { "type": "string", "maxLength": 200 },
+        "weightTons": { "type": "number" },
+        "freightAmount": { "type": "number" },
+        "advanceAmount": { "type": "number" },
+        "status": { "type": "string", "maxLength": 32 },
+        "dispatchDate": { "type": "string", "maxLength": 32 },
+        "deliveryDate": { "type": "string", "maxLength": 32 },
+        "podStatus": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "lrNumber", "vehicleId", "customerId", "origin", "destination", "cargoDesc", "status", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Fuel, toll, maintenance, and allowance expense",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "tripId": { "type": "string", "maxLength": 128 },
+        "registrationNo": { "type": "string", "maxLength": 32 },
+        "lrNumber": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "maxLength": 64 },
+        "amount": { "type": "number" },
+        "description": { "type": "string", "maxLength": 300 },
+        "expenseDate": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "category", "amount", "expenseDate", "createdAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "GST Tax Invoice",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "invoiceNo": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerCompany": { "type": "string", "maxLength": 120 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerGst": { "type": "string", "maxLength": 32 },
+        "tripId": { "type": "string", "maxLength": 128 },
+        "lrNumber": { "type": "string", "maxLength": 40 },
+        "subtotal": { "type": "number" },
+        "gstRate": { "type": "number" },
+        "gstAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": { "type": "string", "maxLength": 32 },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "issuedDate": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "invoiceNo", "customerId", "subtotal", "gstRate", "totalAmount", "status", "createdAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Team member role assignment within a workspace",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": { "schema": "Workspace", "description": "User-owned transport workspace settings and SaaS plan" },
+    "/workspaces/{workspaceId}/members/{memberUid}": { "schema": "WorkspaceMember", "description": "Team member RBAC roles (dispatcher, accountant, driver)" },
+    "/vehicles/{vehicleId}": { "schema": "Vehicle", "description": "Fleet vehicles" },
+    "/drivers/{driverId}": { "schema": "Driver", "description": "Fleet drivers" },
+    "/customers/{customerId}": { "schema": "Customer", "description": "Consignors and clients" },
+    "/trips/{tripId}": { "schema": "Trip", "description": "Dispatches and Lorry Receipts" },
+    "/expenses/{expenseId}": { "schema": "Expense", "description": "Operating expenses" },
+    "/invoices/{invoiceId}": { "schema": "Invoice", "description": "GST Invoices" }
+  }
+}

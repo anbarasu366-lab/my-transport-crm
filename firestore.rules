@@ -1,0 +1,234 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - workspaces/{workspaceId}: ownerId (string, immutable), name (string <=120), businessType (string <=32), plan (string <=32), maxVehicles (number), gstNumber (string <=32), address (string <=300), phone (string <=32), currency (string <=8), createdAt (string <=64, immutable)
+// - vehicles/{vehicleId}: ownerId (string, immutable), registrationNo (string <=32), type (string <=64), makeModel (string <=100), capacityTons (number), status (string <=32), insuranceExpiry (string <=32), permitExpiry (string <=32), fitnessExpiry (string <=32), odometerKm (number), assignedDriverId (string <=128), driverName (string <=100), createdAt (string <=64, immutable)
+// - drivers/{driverId}: ownerId (string, immutable), name (string <=100), phone (string <=32), licenseNo (string <=64), licenseExpiry (string <=32), status (string <=32), salaryMonthly (number), createdAt (string <=64, immutable)
+// - customers/{customerId}: ownerId (string, immutable), name (string <=100), company (string <=120), phone (string <=32), email (string <=160), gstNo (string <=32), city (string <=80), creditLimit (number), createdAt (string <=64, immutable)
+// - trips/{tripId}: ownerId (string, immutable), lrNumber (string <=40), vehicleId (string <=128), driverId (string <=128), customerId (string <=128), registrationNo (string <=32), driverName (string <=100), customerCompany (string <=120), origin (string <=100), destination (string <=100), cargoDesc (string <=200), weightTons (number), freightAmount (number), advanceAmount (number), status (string <=32), dispatchDate (string <=32), deliveryDate (string <=32), podStatus (string <=32), createdAt (string <=64, immutable)
+// - expenses/{expenseId}: ownerId (string, immutable), vehicleId (string <=128), tripId (string <=128), registrationNo (string <=32), lrNumber (string <=40), category (string <=64), amount (number), description (string <=300), expenseDate (string <=32), createdAt (string <=64, immutable)
+// - invoices/{invoiceId}: ownerId (string, immutable), invoiceNo (string <=40), customerId (string <=128), customerCompany (string <=120), customerName (string <=100), customerGst (string <=32), tripId (string <=128), lrNumber (string <=40), subtotal (number), gstRate (number), gstAmount (number), totalAmount (number), paidAmount (number), status (string <=32), dueDate (string <=32), issuedDate (string <=32), createdAt (string <=64, immutable)
+//
+// Access Matrix:
+// All 7 collections -> get, list, delete: authenticated owner (resource.data.ownerId == request.auth.uid);
+// create: authenticated owner (request.resource.data.ownerId == request.auth.uid && isValidX(request.resource.data));
+// update: authenticated owner (resource.data.ownerId == request.auth.uid && areImmutableFieldsUnchanged(['ownerId', 'createdAt']) && isValidX(request.resource.data)).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function isCreatingOwnDoc() {
+      return isAuthenticated() && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidWorkspace(data) {
+      return hasRequiredFields(['ownerId', 'name', 'businessType', 'plan', 'maxVehicles', 'currency', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'name', 'businessType', 'plan', 'maxVehicles', 'gstNumber', 'address', 'phone', 'currency', 'createdAt'])
+        && validStr(data.ownerId, 128)
+        && validStr(data.name, 120)
+        && validStr(data.businessType, 32)
+        && validStr(data.plan, 32)
+        && data.maxVehicles is number && data.maxVehicles >= 1 && data.maxVehicles <= 500
+        && validStr(data.get('gstNumber', ''), 32)
+        && validStr(data.get('address', ''), 300)
+        && validStr(data.get('phone', ''), 32)
+        && validStr(data.currency, 8)
+        && validStr(data.createdAt, 64);
+    }
+
+    function isValidVehicle(data) {
+      return hasRequiredFields(['ownerId', 'registrationNo', 'type', 'makeModel', 'capacityTons', 'status', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'registrationNo', 'type', 'makeModel', 'capacityTons', 'status', 'insuranceExpiry', 'permitExpiry', 'fitnessExpiry', 'odometerKm', 'assignedDriverId', 'driverName', 'createdAt'])
+        && validStr(data.ownerId, 128)
+        && validStr(data.registrationNo, 32)
+        && validStr(data.type, 64)
+        && validStr(data.makeModel, 100)
+        && data.capacityTons is number && data.capacityTons >= 0
+        && validStr(data.status, 32)
+        && validStr(data.get('insuranceExpiry', ''), 32)
+        && validStr(data.get('permitExpiry', ''), 32)
+        && validStr(data.get('fitnessExpiry', ''), 32)
+        && data.get('odometerKm', 0) is number
+        && validStr(data.get('assignedDriverId', ''), 128)
+        && validStr(data.get('driverName', ''), 100)
+        && validStr(data.createdAt, 64);
+    }
+
+    function isValidDriver(data) {
+      return hasRequiredFields(['ownerId', 'name', 'phone', 'licenseNo', 'status', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'name', 'phone', 'licenseNo', 'licenseExpiry', 'status', 'salaryMonthly', 'createdAt'])
+        && validStr(data.ownerId, 128)
+        && validStr(data.name, 100)
+        && validStr(data.phone, 32)
+        && validStr(data.licenseNo, 64)
+        && validStr(data.get('licenseExpiry', ''), 32)
+        && validStr(data.status, 32)
+        && data.get('salaryMonthly', 0) is number
+        && validStr(data.createdAt, 64);
+    }
+
+    function isValidCustomer(data) {
+      return hasRequiredFields(['ownerId', 'name', 'company', 'phone', 'city', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'name', 'company', 'phone', 'email', 'gstNo', 'city', 'creditLimit', 'createdAt'])
+        && validStr(data.ownerId, 128)
+        && validStr(data.name, 100)
+        && validStr(data.company, 120)
+        && validStr(data.phone, 32)
+        && validStr(data.get('email', ''), 160)
+        && validStr(data.get('gstNo', ''), 32)
+        && validStr(data.city, 80)
+        && data.get('creditLimit', 0) is number
+        && validStr(data.createdAt, 64);
+    }
+
+    function isValidTrip(data) {
+      return hasRequiredFields(['ownerId', 'lrNumber', 'vehicleId', 'customerId', 'origin', 'destination', 'cargoDesc', 'status', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'lrNumber', 'vehicleId', 'driverId', 'customerId', 'registrationNo', 'driverName', 'customerCompany', 'origin', 'destination', 'cargoDesc', 'weightTons', 'freightAmount', 'advanceAmount', 'status', 'dispatchDate', 'deliveryDate', 'podStatus', 'createdAt'])
+        && validStr(data.ownerId, 128)
+        && validStr(data.lrNumber, 40)
+        && validStr(data.vehicleId, 128)
+        && validStr(data.get('driverId', ''), 128)
+        && validStr(data.customerId, 128)
+        && validStr(data.get('registrationNo', ''), 32)
+        && validStr(data.get('driverName', ''), 100)
+        && validStr(data.get('customerCompany', ''), 120)
+        && validStr(data.origin, 100)
+        && validStr(data.destination, 100)
+        && validStr(data.cargoDesc, 200)
+        && data.get('weightTons', 0) is number
+        && data.get('freightAmount', 0) is number
+        && data.get('advanceAmount', 0) is number
+        && validStr(data.status, 32)
+        && validStr(data.get('dispatchDate', ''), 32)
+        && validStr(data.get('deliveryDate', ''), 32)
+        && validStr(data.get('podStatus', ''), 32)
+        && validStr(data.createdAt, 64);
+    }
+
+    function isValidExpense(data) {
+      return hasRequiredFields(['ownerId', 'category', 'amount', 'expenseDate', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'vehicleId', 'tripId', 'registrationNo', 'lrNumber', 'category', 'amount', 'description', 'expenseDate', 'createdAt'])
+        && validStr(data.ownerId, 128)
+        && validStr(data.get('vehicleId', ''), 128)
+        && validStr(data.get('tripId', ''), 128)
+        && validStr(data.get('registrationNo', ''), 32)
+        && validStr(data.get('lrNumber', ''), 40)
+        && validStr(data.category, 64)
+        && data.amount is number && data.amount >= 0
+        && validStr(data.get('description', ''), 300)
+        && validStr(data.expenseDate, 32)
+        && validStr(data.createdAt, 64);
+    }
+
+    function isValidInvoice(data) {
+      return hasRequiredFields(['ownerId', 'invoiceNo', 'customerId', 'subtotal', 'gstRate', 'totalAmount', 'status', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'invoiceNo', 'customerId', 'customerCompany', 'customerName', 'customerGst', 'tripId', 'lrNumber', 'subtotal', 'gstRate', 'gstAmount', 'totalAmount', 'paidAmount', 'status', 'dueDate', 'issuedDate', 'createdAt'])
+        && validStr(data.ownerId, 128)
+        && validStr(data.invoiceNo, 40)
+        && validStr(data.customerId, 128)
+        && validStr(data.get('customerCompany', ''), 120)
+        && validStr(data.get('customerName', ''), 100)
+        && validStr(data.get('customerGst', ''), 32)
+        && validStr(data.get('tripId', ''), 128)
+        && validStr(data.get('lrNumber', ''), 40)
+        && data.subtotal is number && data.subtotal >= 0
+        && data.gstRate is number && data.gstRate >= 0
+        && data.get('gstAmount', 0) is number
+        && data.totalAmount is number && data.totalAmount >= 0
+        && data.get('paidAmount', 0) is number
+        && validStr(data.status, 32)
+        && validStr(data.get('dueDate', ''), 32)
+        && validStr(data.get('issuedDate', ''), 32)
+        && validStr(data.createdAt, 64);
+    }
+
+    function isValidMember(data, memberUid) {
+      return hasRequiredFields(['uid', 'email', 'role', 'createdAt'])
+        && hasOnlyAllowedFields(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.uid == memberUid
+        && validStr(data.uid, 128)
+        && validStr(data.email, 160)
+        && validStr(data.get('displayName', ''), 100)
+        && data.role in ['dispatcher', 'accountant', 'driver']
+        && validStr(data.createdAt, 64);
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidWorkspace(request.resource.data);
+      allow update: if isDocOwner() && areImmutableFieldsUnchanged(['ownerId', 'createdAt']) && isValidWorkspace(request.resource.data);
+
+      match /members/{memberUid} {
+        allow get: if isWorkspaceOwner(workspaceId) || (isAuthenticated() && request.auth.uid == memberUid);
+        allow list, delete: if isWorkspaceOwner(workspaceId);
+        allow create: if isWorkspaceOwner(workspaceId) && isValidMember(request.resource.data, memberUid);
+        allow update: if isWorkspaceOwner(workspaceId) && areImmutableFieldsUnchanged(['uid', 'createdAt']) && isValidMember(request.resource.data, memberUid);
+      }
+    }
+
+    match /vehicles/{vehicleId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidVehicle(request.resource.data);
+      allow update: if isDocOwner() && areImmutableFieldsUnchanged(['ownerId', 'createdAt']) && isValidVehicle(request.resource.data);
+    }
+
+    match /drivers/{driverId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidDriver(request.resource.data);
+      allow update: if isDocOwner() && areImmutableFieldsUnchanged(['ownerId', 'createdAt']) && isValidDriver(request.resource.data);
+    }
+
+    match /customers/{customerId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidCustomer(request.resource.data);
+      allow update: if isDocOwner() && areImmutableFieldsUnchanged(['ownerId', 'createdAt']) && isValidCustomer(request.resource.data);
+    }
+
+    match /trips/{tripId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidTrip(request.resource.data);
+      allow update: if isDocOwner() && areImmutableFieldsUnchanged(['ownerId', 'createdAt']) && isValidTrip(request.resource.data);
+    }
+
+    match /expenses/{expenseId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidExpense(request.resource.data);
+      allow update: if isDocOwner() && areImmutableFieldsUnchanged(['ownerId', 'createdAt']) && isValidExpense(request.resource.data);
+    }
+
+    match /invoices/{invoiceId} {
+      allow get, list, delete: if isDocOwner();
+      allow create: if isCreatingOwnDoc() && isValidInvoice(request.resource.data);
+      allow update: if isDocOwner() && areImmutableFieldsUnchanged(['ownerId', 'createdAt']) && isValidInvoice(request.resource.data);
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyA5C2scXU9dzpUJN4NEXJGsuF985PRTGck",
+  "appId": "1:498512530012:web:7f03972983dab33956f499",
+  "authDomain": "temporal-hexagon-jbpf3.firebaseapp.com",
+  "messagingSenderId": "498512530012",
+  "projectId": "temporal-hexagon-jbpf3",
+  "projectNumber": "498512530012",
+  "storageBucket": "temporal-hexagon-jbpf3.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "my-transport-crm-db"
+}

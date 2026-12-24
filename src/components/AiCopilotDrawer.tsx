@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Sparkles, Send, X, ArrowRight } from 'lucide-react';
-import { apiFetch } from '../api';
+import { Sparkles, Send, X, ArrowRight, FileText } from 'lucide-react';
+import { askTransportAi, type ExpenseDoc, type InvoiceDoc, type TripDoc, type VehicleDoc, type Workspace } from '../crmStore';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -13,6 +13,12 @@ interface AiCopilotDrawerProps {
   open: boolean;
   onClose: () => void;
   onNavigate: (tab: string) => void;
+  onOpenAudit?: () => void;
+  workspace: Workspace;
+  vehicles: VehicleDoc[];
+  trips: TripDoc[];
+  expenses: ExpenseDoc[];
+  invoices: InvoiceDoc[];
 }
 
 const QUICK_PROMPTS = [
@@ -22,46 +28,42 @@ const QUICK_PROMPTS = [
   'Check expiring documents',
 ];
 
-export function AiCopilotDrawer({ open, onClose, onNavigate }: AiCopilotDrawerProps) {
+export function AiCopilotDrawer({
+  open,
+  onClose,
+  onNavigate,
+  onOpenAudit,
+  workspace,
+  vehicles,
+  trips,
+  expenses,
+  invoices,
+}: AiCopilotDrawerProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
-      text: 'Transport AI Copilot is connected to your live fleet, trips, expenses, and GST ledger. Ask anything below.',
+      text: 'Transport AI Copilot is connected to your live Cloud Firestore fleet, trips, expenses, and GST ledger. Ask anything below.',
     },
   ]);
   const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
 
   if (!open) return null;
 
-  async function askQuestion(q: string) {
+  function askQuestion(q: string) {
     const trimmed = q.trim();
-    if (!trimmed || loading) return;
-    setMessages((prev) => [...prev, { role: 'user', text: trimmed }]);
+    if (!trimmed) return;
+    const res = askTransportAi(trimmed, workspace, vehicles, trips, expenses, invoices);
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', text: trimmed },
+      {
+        role: 'assistant',
+        text: res.answer,
+        suggestedTab: res.suggestedTab,
+        suggestedLabel: res.suggestedLabel,
+      },
+    ]);
     setInput('');
-    setLoading(true);
-    try {
-      const res = await apiFetch<{ answer: string; suggestedTab?: string; suggestedLabel?: string }>('/api/ai/ask', {
-        method: 'POST',
-        body: JSON.stringify({ question: trimmed }),
-      });
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          text: res.answer,
-          suggestedTab: res.suggestedTab,
-          suggestedLabel: res.suggestedLabel,
-        },
-      ]);
-    } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', text: err instanceof Error ? err.message : 'Unable to reach Transport AI right now.' },
-      ]);
-    } finally {
-      setLoading(false);
-    }
   }
 
   return (
@@ -74,12 +76,27 @@ export function AiCopilotDrawer({ open, onClose, onNavigate }: AiCopilotDrawerPr
             </div>
             <div>
               <strong style={{ fontSize: '0.96rem', display: 'block' }}>Transport AI Copilot</strong>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Live Fleet &amp; Profit Intelligence</span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Live Cloud Firestore Intelligence</span>
             </div>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} aria-label="Close AI Copilot">
-            <X size={16} />
-          </button>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {onOpenAudit && (
+              <button
+                id="copilot-export-audit-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  onClose();
+                  onOpenAudit();
+                }}
+              >
+                <FileText size={14} /> PDF Report
+              </button>
+            )}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} aria-label="Close AI Copilot">
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         <div className="copilot-chips">
@@ -109,7 +126,6 @@ export function AiCopilotDrawer({ open, onClose, onNavigate }: AiCopilotDrawerPr
               )}
             </div>
           ))}
-          {loading && <div className="copilot-msg assistant">Analyzing live fleet data...</div>}
         </div>
 
         <form
@@ -126,7 +142,7 @@ export function AiCopilotDrawer({ open, onClose, onNavigate }: AiCopilotDrawerPr
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
-          <button id="ai-copilot-send" type="submit" className="btn btn-primary" disabled={loading || !input.trim()}>
+          <button id="ai-copilot-send" type="submit" className="btn btn-primary" disabled={!input.trim()}>
             <Send size={15} />
           </button>
         </form>

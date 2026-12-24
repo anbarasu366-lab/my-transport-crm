@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "temporal-hexagon-jbpf3",
+    "production": "temporal-hexagon-jbpf3"
+  }
+}
