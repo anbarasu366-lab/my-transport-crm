@@ -70,11 +70,14 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
     }
   }
 
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
+
   async function switchPlan(planKey: 'starter' | 'growth' | 'enterprise') {
     setError('');
     setMsg('');
     const maxVehicles = PLAN_LIMITS[planKey].maxVehicles;
-    const priceInr = PLAN_LIMITS[planKey].priceInr;
+    const monthlyPrice = PLAN_LIMITS[planKey].priceInr;
+    const priceInr = billingCycle === 'annual' ? monthlyPrice * 10 : monthlyPrice;
     if (vehicleCount > maxVehicles) {
       setError(`Cannot downgrade to ${planKey} (${maxVehicles} max vehicles) while you have ${vehicleCount} active vehicles.`);
       return;
@@ -85,7 +88,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           kind: 'subscription',
-          planId: planKey,
+          planId: `${planKey}_${billingCycle}`,
           amountInr: priceInr,
           customerName: workspace.name,
         }),
@@ -94,9 +97,10 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
       const businessType = planKey === 'starter' ? 'individual' : planKey === 'growth' ? 'company' : 'enterprise';
       await updateWorkspaceDoc(workspace.id, { plan: planKey, businessType, maxVehicles });
       setMsg(
-        `Switched to ${PLAN_LIMITS[planKey].label} plan (${formatMoney(priceInr, 'INR')}/mo • Order ${
-          checkoutData.orderId || 'UPI'
-        }).`
+        `Switched to ${PLAN_LIMITS[planKey].label} (${billingCycle === 'annual' ? 'Annual • 2 Months Free' : 'Monthly'}: ${formatMoney(
+          priceInr,
+          'INR'
+        )} • Order ${checkoutData.orderId || 'UPI'}).`
       );
       onRefresh();
     } catch (err) {
@@ -134,17 +138,34 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
       {msg && <div className="alert alert-info">{msg}</div>}
 
       <div className="card">
-        <div className="section-head">
+        <div className="section-head" style={{ flexWrap: 'wrap', gap: 10 }}>
           <div>
             <h2>SaaS Plans &amp; Vehicle Capacity</h2>
             <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Active Fleet: <strong>{vehicleCount}</strong> / <strong>{workspace.maxVehicles}</strong> vehicles (minimum 1 vehicle required).
+              Active Fleet: <strong>{vehicleCount}</strong> / <strong>{workspace.maxVehicles}</strong> vehicles • 14-Day Growth Trial (No Card).
             </p>
+          </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${billingCycle === 'monthly' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setBillingCycle('monthly')}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${billingCycle === 'annual' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setBillingCycle('annual')}
+            >
+              Annual (2 Months Free)
+            </button>
           </div>
         </div>
         <div className="plans-grid">
           {Object.entries(PLAN_LIMITS).map(([key, info]) => {
             const isCurrent = workspace.plan === key;
+            const displayPrice = billingCycle === 'annual' ? info.priceInr * 10 : info.priceInr;
             return (
               <div key={key} className={`plan-card ${isCurrent ? 'current' : ''}`}>
                 <div>
@@ -153,15 +174,18 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
                     {isCurrent && <span className="badge badge-info">Current</span>}
                   </div>
                   <div className="plan-price">
-                    {formatMoney(info.priceInr, 'INR')}
-                    <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-secondary)' }}> / mo</span>
+                    {formatMoney(displayPrice, 'INR')}
+                    <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                      {' '}
+                      / {billingCycle === 'annual' ? 'yr' : 'mo'}
+                    </span>
                   </div>
                 </div>
                 <ul className="plan-features">
                   <li><Check size={14} color="var(--success)" /> 1 – {info.maxVehicles} Vehicles</li>
                   <li><Check size={14} color="var(--success)" /> Up to {info.maxUsers === 999 ? 'Unlimited' : info.maxUsers} Team Users</li>
                   <li><Check size={14} color="var(--success)" /> {info.maxBranches === 999 ? 'Unlimited' : info.maxBranches} Branch(es)</li>
-                  <li><Check size={14} color="var(--success)" /> Cloud Firestore + Web/Windows/Android</li>
+                  <li><Check size={14} color="var(--success)" /> Tally XML + UPI + AI Copilot</li>
                 </ul>
                 <button
                   type="button"
@@ -169,11 +193,14 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
                   disabled={isCurrent}
                   onClick={() => switchPlan(key as 'starter' | 'growth' | 'enterprise')}
                 >
-                  {isCurrent ? 'Active Plan' : `Switch to ${key}`}
+                  {isCurrent ? 'Active Plan' : `Switch (${billingCycle === 'annual' ? 'Annual' : 'Monthly'})`}
                 </button>
               </div>
             );
           })}
+        </div>
+        <div style={{ marginTop: 14, padding: 12, borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)', fontSize: '0.82rem' }}>
+          <strong>Optional Fleet Add-Ons:</strong> White-Label Custom Domain (<code>₹1,999/mo</code>) • WhatsApp Business Utility Credit Packs • AIS-140 / Teltonika GPS Hardware Bundle
         </div>
       </div>
 

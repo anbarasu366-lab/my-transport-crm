@@ -24,6 +24,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showBrowserLink, setShowBrowserLink] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -123,10 +124,10 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
       <section className="fp-hero">
         <div className="fp-container fp-hero-grid">
           <div>
-            <h1>One transport command center from 1 truck to 500+ fleets.</h1>
+            <h1>Stop Paying Per-Truck Tax. Run 50 Trucks for ₹2,499/mo.</h1>
             <p className="fp-hero-sub">
-              Manage vehicles, drivers, Lorry Receipts (LR), fuel &amp; toll expenses, GST invoicing, and AI fleet
-              intelligence—backed by Google Cloud Firestore across Web, Windows, and Android.
+              1-Click TallyPrime XML + GSTR-1 CSV + Instant UPI Invoice Links. Snap Diesel Bills in Driver Mode &amp; Ask
+              AI Copilot About Fleet Profit—across Web, Windows, and Android.
             </p>
             <div className="fp-hero-ctas">
               <button
@@ -136,7 +137,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
                 disabled={loading}
                 onClick={() => handleGoogleSignIn('individual')}
               >
-                {loading ? 'Connecting...' : 'Continue with Google'} <ArrowRight size={16} />
+                {loading ? 'Connecting...' : 'Start 14-Day Free Trial'} <ArrowRight size={16} />
               </button>
               <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={onOpenDemo}>
                 Open All-Feature Demo
@@ -144,7 +145,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
             </div>
             <div className="fp-hero-meta">
               <span>
-                <ShieldCheck size={15} /> Minimum 1 vehicle • Cloud Firestore Sync
+                <ShieldCheck size={15} /> 14-Day Full-Feature Trial (No Card) • 1–500 Vehicles
               </span>
               <span>•</span>
               <span>Web + Windows (.exe) + Android (.apk)</span>
@@ -246,8 +247,24 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
       <section id="plans" className="fp-section fp-section-alt">
         <div className="fp-container">
           <div className="fp-section-head">
-            <h2>One platform for every transport business model</h2>
-            <p>Start with a minimum of 1 vehicle and scale smoothly up to 500+ vehicles.</p>
+            <h2>Stop Paying Per-Truck Tax — Simple Flat Pricing</h2>
+            <p>14-Day Full-Feature Growth Trial (No Card). Switch to Annual &amp; get 2 Months Free.</p>
+            <div style={{ display: 'inline-flex', gap: 8, marginTop: 12, padding: 4, borderRadius: 999, background: '#e2e8f0' }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${billingCycle === 'monthly' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setBillingCycle('monthly')}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${billingCycle === 'annual' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setBillingCycle('annual')}
+              >
+                Annual (2 Months Free)
+              </button>
+            </div>
           </div>
 
           <div className="plans-grid">
@@ -255,16 +272,19 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
               <div>
                 <strong>Starter — Individual Owner</strong>
                 <div className="plan-price" style={{ marginTop: 8 }}>
-                  ₹499 <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>/ mo</span>
+                  {billingCycle === 'annual' ? '₹4,990' : '₹499'}{' '}
+                  <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                    / {billingCycle === 'annual' ? 'yr' : 'mo'}
+                  </span>
                 </div>
               </div>
               <ul className="plan-features">
-                <li><Check size={14} color="var(--success)" /> 1 – 5 Vehicles</li>
-                <li><Check size={14} color="var(--success)" /> 2 Team Users • 1 Branch</li>
-                <li><Check size={14} color="var(--success)" /> Trip, Fuel &amp; LR Printing</li>
+                <li><Check size={14} color="var(--success)" /> 1 – 5 Vehicles • 2 Users • 1 Branch</li>
+                <li><Check size={14} color="var(--success)" /> Trip, Fuel, Driver OCR &amp; LR Printing</li>
+                <li><Check size={14} color="var(--success)" /> WhatsApp LR &amp; UPI Invoice Links</li>
               </ul>
               <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => handleGoogleSignIn('individual')}>
-                Start Starter with Google
+                Start 14-Day Free Trial
               </button>
             </div>
 
@@ -272,19 +292,22 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <strong>Growth — Transport Company</strong>
-                  <span className="badge badge-info">Popular</span>
+                  <span className="badge badge-info">Best Value</span>
                 </div>
                 <div className="plan-price" style={{ marginTop: 8 }}>
-                  ₹2,499 <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>/ mo</span>
+                  {billingCycle === 'annual' ? '₹24,990' : '₹2,499'}{' '}
+                  <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                    / {billingCycle === 'annual' ? 'yr' : 'mo'}
+                  </span>
                 </div>
               </div>
               <ul className="plan-features">
-                <li><Check size={14} color="var(--success)" /> 1 – 50 Vehicles</li>
-                <li><Check size={14} color="var(--success)" /> 15 Team Users • 5 Branches</li>
-                <li><Check size={14} color="var(--success)" /> GST Invoicing &amp; AI Copilot</li>
+                <li><Check size={14} color="var(--success)" /> 1 – 50 Vehicles • 15 Users • 5 Branches</li>
+                <li><Check size={14} color="var(--success)" /> 1-Click TallyPrime XML + GSTR-1 CSV</li>
+                <li><Check size={14} color="var(--success)" /> AI Fleet Copilot + FASTag &amp; GPS Webhook</li>
               </ul>
               <button type="button" className="btn btn-primary" disabled={loading} onClick={() => handleGoogleSignIn('company')}>
-                Start Growth with Google
+                Start Growth Trial (No Card)
               </button>
             </div>
 
@@ -292,16 +315,19 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
               <div>
                 <strong>Enterprise — SaaS Fleet</strong>
                 <div className="plan-price" style={{ marginTop: 8 }}>
-                  ₹7,999 <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>/ mo</span>
+                  {billingCycle === 'annual' ? '₹79,990' : '₹7,999'}{' '}
+                  <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                    / {billingCycle === 'annual' ? 'yr' : 'mo'}
+                  </span>
                 </div>
               </div>
               <ul className="plan-features">
-                <li><Check size={14} color="var(--success)" /> 1 – 500 Vehicles</li>
-                <li><Check size={14} color="var(--success)" /> Unlimited Users &amp; Branches</li>
-                <li><Check size={14} color="var(--success)" /> Cloud Firestore &amp; AI Insights</li>
+                <li><Check size={14} color="var(--success)" /> 1 – 500 Vehicles • Unlimited Users</li>
+                <li><Check size={14} color="var(--success)" /> Multi-Branch RBAC + NIC E-Way Sync</li>
+                <li><Check size={14} color="var(--success)" /> Optional White-Label Domain &amp; GPS Bundle</li>
               </ul>
               <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => handleGoogleSignIn('enterprise')}>
-                Start Enterprise with Google
+                Start Enterprise Trial
               </button>
             </div>
           </div>
