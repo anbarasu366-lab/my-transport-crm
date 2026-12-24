@@ -8,16 +8,16 @@ let apiProcess = null;
 function startBackend() {
   const userDataDir = app.getPath('userData');
   const serverEntry = path.join(__dirname, '..', 'server', 'index.ts');
-  const tsxBin = path.join(__dirname, '..', 'node_modules', '.bin', process.platform === 'win32' ? 'tsx.cmd' : 'tsx');
+  const tsxCli = require.resolve('tsx/cli');
 
-  apiProcess = spawn(tsxBin, [serverEntry], {
+  apiProcess = spawn(process.execPath, [tsxCli, serverEntry], {
     env: {
       ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
       PORT: '4000',
       TRANSPORT_CRM_DATA_DIR: userDataDir,
     },
     stdio: 'ignore',
-    shell: process.platform === 'win32',
   });
 }
 
