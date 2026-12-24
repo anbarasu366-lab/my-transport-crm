@@ -298,6 +298,35 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
           </div>
         </div>
       </div>
+
+      <div className="card">
+        <div className="section-head">
+          <div>
+            <h2>Production API Keys &amp; Integrations Readiness</h2>
+            <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+              All integrations run immediately with instant fallback modes and upgrade automatically when Cloud Run env secrets (<code>WHATSAPP_TOKEN</code>, <code>RAZORPAY_KEY_ID</code>, <code>GEMINI_API_KEY</code>, <code>NIC_GSP_CLIENT_ID</code>) are set.
+            </p>
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+          <div style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-subtle)' }}>
+            <strong>AIS-140 / Teltonika GPS</strong>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 3 }}>Webhook: <code>POST /api/webhooks/gps</code> (IMEI binding active)</div>
+          </div>
+          <div style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-subtle)' }}>
+            <strong>WhatsApp Business API</strong>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 3 }}>Meta Graph API v21.0 + <code>wa.me</code> instant link fallback</div>
+          </div>
+          <div style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-subtle)' }}>
+            <strong>Razorpay &amp; NPCI UPI</strong>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 3 }}>Razorpay Orders API + instant <code>upi://pay</code> QR link</div>
+          </div>
+          <div style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-subtle)', background: 'var(--bg-subtle)' }}>
+            <strong>Gemini 2.5 Flash OCR</strong>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 3 }}>Vision receipt OCR + smart regex fallback</div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

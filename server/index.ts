@@ -6,10 +6,11 @@ import crypto from 'node:crypto';
 const app = express();
 const PORT = Number(process.env.PORT || 8080);
 
-app.use(express.json({ limit: '6mb' }));
+app.use(express.json({ limit: '8mb' }));
 
 interface GpsPing {
   vehicleNo: string;
+  imei?: string;
   lat: number;
   lng: number;
   speedKmph: number;
@@ -21,11 +22,24 @@ interface GpsPing {
   alert?: string;
 }
 
+interface GpsDeviceBinding {
+  imei: string;
+  vehicleNo: string;
+  provider: string;
+  boundAt: string;
+}
+
+const imeiDeviceMap = new Map<string, GpsDeviceBinding>([
+  ['359881090123456', { imei: '359881090123456', vehicleNo: 'MH-12-TR-4401', provider: 'Teltonika FMB920', boundAt: new Date().toISOString() }],
+  ['359881090654321', { imei: '359881090654321', vehicleNo: 'GJ-05-BX-8821', provider: 'AIS-140 Fleetx', boundAt: new Date().toISOString() }],
+]);
+
 const liveGpsMap = new Map<string, GpsPing>([
   [
     'MH-12-TR-4401',
     {
       vehicleNo: 'MH-12-TR-4401',
+      imei: '359881090123456',
       lat: 18.7557,
       lng: 73.4091,
       speedKmph: 64,
@@ -40,6 +54,7 @@ const liveGpsMap = new Map<string, GpsPing>([
     'GJ-05-BX-8821',
     {
       vehicleNo: 'GJ-05-BX-8821',
+      imei: '359881090654321',
       lat: 22.3072,
       lng: 73.1812,
       speedKmph: 58,
@@ -72,30 +87,73 @@ app.get('/api/health', (_req, res) => {
     service: 'my-transport-crm-cloud',
     integrations: {
       gpsWebhook: true,
+      gpsDevicesCount: imeiDeviceMap.size,
       fastagReconcile: true,
-      whatsappDispatch: Boolean(process.env.WHATSAPP_TOKEN) ? 'meta_cloud_api' : 'wa_me_instant',
-      nicEwayConnector: true,
-      upiRazorpayCheckout: Boolean(process.env.RAZORPAY_KEY_ID) ? 'razorpay_live' : 'upi_instant',
-      driverOcr: Boolean(process.env.GEMINI_API_KEY) ? 'gemini_vision' : 'smart_parser',
+      whatsappDispatch: process.env.WHATSAPP_TOKEN ? 'meta_cloud_api' : 'wa_me_instant',
+      nicEwayConnector: process.env.NIC_GSP_CLIENT_ID ? 'nic_gsp_live' : 'nic_payload_ready',
+      upiRazorpayCheckout: process.env.RAZORPAY_KEY_ID ? 'razorpay_live' : 'upi_instant',
+      driverOcr: process.env.GEMINI_API_KEY ? 'gemini_vision' : 'smart_parser',
     },
     timestamp: new Date().toISOString(),
   });
 });
 
-// 1. Live GPS / AIS-140 Webhook Ingestion
+app.get('/api/integrations/status', (_req, res) => {
+  res.json({
+    ok: true,
+    integrations: [
+      { id: 'gps', name: 'AIS-140 / Teltonika GPS Webhook', mode: 'live_webhook', configured: true, detail: `${imeiDeviceMap.size} IMEI devices bound` },
+      { id: 'fastag', name: 'NHAI FASTag Toll Auto-Sync', mode: 'csv_auto_reconcile', configured: true, detail: 'Auto-matches toll plazas to active LRs' },
+      { id: 'whatsapp', name: 'WhatsApp Business Dispatch', mode: process.env.WHATSAPP_TOKEN ? 'meta_cloud_api' : 'wa_me_instant', configured: Boolean(process.env.WHATSAPP_TOKEN), detail: process.env.WHATSAPP_TOKEN ? 'Meta Graph API v21.0 Active' : 'Instant wa.me fallback active (set WHATSAPP_TOKEN for auto-send)' },
+      { id: 'razorpay', name: 'Razorpay & Instant UPI Checkout', mode: process.env.RAZORPAY_KEY_ID ? 'razorpay_live' : 'upi_instant', configured: Boolean(process.env.RAZORPAY_KEY_ID), detail: process.env.RAZORPAY_KEY_ID ? 'Razorpay Orders API Active' : 'NPCI UPI Deep-Link active (set RAZORPAY_KEY_ID for gateway)' },
+      { id: 'nic', name: 'NIC E-Way Bill & E-Invoice IRN', mode: process.env.NIC_GSP_CLIENT_ID ? 'nic_gsp_live' : 'nic_payload_ready', configured: Boolean(process.env.NIC_GSP_CLIENT_ID), detail: 'NIC v1.1 JSON + SHA-256 IRN generator ready' },
+      { id: 'ocr', name: 'Driver Receipt AI OCR', mode: process.env.GEMINI_API_KEY ? 'gemini_vision' : 'smart_parser', configured: Boolean(process.env.GEMINI_API_KEY), detail: process.env.GEMINI_API_KEY ? 'Gemini 2.5 Flash Vision Active' : 'Smart Receipt Parser active (set GEMINI_API_KEY for photo OCR)' },
+    ],
+  });
+});
+
+// 1. Live GPS / AIS-140 Webhook & IMEI Device Binding
+app.get('/api/gps/devices', (_req, res) => {
+  res.json({ ok: true, devices: Array.from(imeiDeviceMap.values()) });
+});
+
+app.post('/api/gps/devices', (req, res) => {
+  const { imei, vehicleNo, provider } = req.body || {};
+  const cleanImei = String(imei || '').trim();
+  const cleanVeh = String(vehicleNo || '').trim().toUpperCase();
+  if (!cleanImei || !cleanVeh) {
+    res.status(400).json({ ok: false, error: 'imei and vehicleNo are required' });
+    return;
+  }
+  const binding: GpsDeviceBinding = {
+    imei: cleanImei,
+    vehicleNo: cleanVeh,
+    provider: String(provider || 'AIS-140 / Teltonika'),
+    boundAt: new Date().toISOString(),
+  };
+  imeiDeviceMap.set(cleanImei, binding);
+  res.json({ ok: true, binding });
+});
+
 app.get('/api/gps/live', (_req, res) => {
   res.json({
     ok: true,
     vehicles: Array.from(liveGpsMap.values()),
+    devices: Array.from(imeiDeviceMap.values()),
     timestamp: new Date().toISOString(),
   });
 });
 
 app.post('/api/webhooks/gps', (req, res) => {
   const body = req.body || {};
-  const vehicleNo = String(body.vehicleNo || body.registrationNo || '').trim().toUpperCase();
+  const imei = String(body.imei || '').trim();
+  const boundDevice = imei ? imeiDeviceMap.get(imei) : undefined;
+  const vehicleNo = String(body.vehicleNo || body.registrationNo || boundDevice?.vehicleNo || '')
+    .trim()
+    .toUpperCase();
+
   if (!vehicleNo) {
-    res.status(400).json({ ok: false, error: 'vehicleNo is required' });
+    res.status(400).json({ ok: false, error: 'vehicleNo or bound imei is required' });
     return;
   }
   const speedKmph = Number(body.speedKmph ?? body.speed ?? 0);
@@ -103,7 +161,7 @@ app.post('/api/webhooks/gps', (req, res) => {
   const lng = Number(body.lng ?? 72.8777);
   const ignition = body.ignition !== undefined ? Boolean(body.ignition) : speedKmph > 0;
   const city = String(body.city || 'NH-48 Corridor');
-  const provider = String(body.provider || 'AIS-140 Webhook');
+  const provider = String(body.provider || boundDevice?.provider || 'AIS-140 Webhook');
   const batteryPct = Number(body.batteryPct ?? 95);
 
   let alert: string | undefined;
@@ -115,6 +173,7 @@ app.post('/api/webhooks/gps', (req, res) => {
 
   const ping: GpsPing = {
     vehicleNo,
+    ...(imei ? { imei } : {}),
     lat,
     lng,
     speedKmph,
@@ -288,7 +347,7 @@ app.post('/api/integrations/nic/eway-sync', (req, res) => {
 });
 
 // 5. Razorpay / UPI Checkout & Payment Link
-app.post('/api/billing/checkout', (req, res) => {
+app.post('/api/billing/checkout', async (req, res) => {
   const { kind, planId, invoiceNo, amountInr, customerName, vpa } = req.body || {};
   const amount = Math.max(1, Number(amountInr || 499));
   const payeeVpa = String(vpa || process.env.MERCHANT_UPI_VPA || 'mytransportcrm@upi');
@@ -297,9 +356,46 @@ app.post('/api/billing/checkout', (req, res) => {
     customerName || 'My Transport CRM'
   )}&am=${amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`;
 
+  const rzpKey = process.env.RAZORPAY_KEY_ID;
+  const rzpSecret = process.env.RAZORPAY_KEY_SECRET;
+  if (rzpKey && rzpSecret) {
+    try {
+      const authHeader = Buffer.from(`${rzpKey}:${rzpSecret}`).toString('base64');
+      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${authHeader}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount: Math.round(amount * 100),
+          currency: 'INR',
+          receipt: `rcpt_${Date.now().toString(36)}`,
+          notes: { kind: kind || 'invoice', planId: planId || '', invoiceNo: invoiceNo || '' },
+        }),
+      });
+      const rzpData = (await rzpRes.json()) as { id?: string };
+      if (rzpRes.ok && rzpData.id) {
+        res.json({
+          ok: true,
+          mode: 'razorpay_live',
+          orderId: rzpData.id,
+          razorpayKeyId: rzpKey,
+          amountInr: amount,
+          upiUri,
+          payeeVpa,
+          note,
+        });
+        return;
+      }
+    } catch (err) {
+      console.error('Razorpay fallback to UPI:', err);
+    }
+  }
+
   res.json({
     ok: true,
-    mode: process.env.RAZORPAY_KEY_ID ? 'razorpay_ready' : 'upi_instant',
+    mode: 'upi_instant',
     orderId: `ord_${Date.now().toString(36)}`,
     amountInr: amount,
     upiUri,
@@ -308,23 +404,81 @@ app.post('/api/billing/checkout', (req, res) => {
   });
 });
 
-// 6. Driver Diesel / Toll Receipt OCR Parser
+// 6. Driver Diesel / Toll Receipt OCR Parser (Gemini Vision + Smart Parser Fallback)
 app.post('/api/driver/ocr-receipt', async (req, res) => {
-  const { filename, rawText, categoryHint } = req.body || {};
-  const text = `${filename || ''} ${rawText || ''}`.trim();
+  const { filename, rawText, imageBase64, mimeType, categoryHint } = req.body || {};
+  const geminiKey = process.env.GEMINI_API_KEY;
 
-  // Extract amount (INR) from receipt text or filename
-  const amtMatch = text.match(/(?:rs\.?|inr|₹|total|amt)[:\s]*([0-9]+(?:[.,][0-9]{1,2})?)/i) || text.match(/\b([0-9]{3,5}(?:\.[0-9]{2})?)\b/);
+  if (geminiKey && imageBase64) {
+    try {
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: 'Extract transport receipt fields as strict JSON: {"category":"diesel"|"toll","amount":number,"liters":number,"vendor":string,"date":"YYYY-MM-DD"}. Return JSON only.',
+                  },
+                  {
+                    inlineData: {
+                      mimeType: String(mimeType || 'image/jpeg'),
+                      data: String(imageBase64).replace(/^data:[^;]+;base64,/, ''),
+                    },
+                  },
+                ],
+              },
+            ],
+          }),
+        }
+      );
+      const gJson = (await gRes.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const rawOut = gJson.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const jsonMatch = rawOut.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        res.json({
+          ok: true,
+          engine: 'gemini_vision',
+          extracted: {
+            category: parsed.category === 'toll' ? 'toll' : 'diesel',
+            amount: Number(parsed.amount || 0),
+            liters: Number(parsed.liters || 0),
+            vendor: String(parsed.vendor || 'Highway Fuel Station'),
+            date: String(parsed.date || new Date().toISOString().slice(0, 10)),
+            confidence: 0.98,
+          },
+        });
+        return;
+      }
+    } catch (err) {
+      console.error('Gemini Vision OCR fallback:', err);
+    }
+  }
+
+  const text = `${filename || ''} ${rawText || ''}`.trim();
+  const amtMatch =
+    text.match(/(?:rs\.?|inr|₹|total|amt)[:\s]*([0-9]+(?:[.,][0-9]{1,2})?)/i) ||
+    text.match(/\b([0-9]{3,5}(?:\.[0-9]{2})?)\b/);
   const literMatch = text.match(/([0-9]+(?:\.[0-9]{1,2})?)\s*(?:l|ltr|liters|litres)/i);
   const isToll = /toll|nhai|fastag|plaza/i.test(text) || categoryHint === 'toll';
 
   const amount = amtMatch ? Number(amtMatch[1].replace(/,/g, '')) : isToll ? 640 : 4850;
   const liters = literMatch ? Number(literMatch[1]) : isToll ? 0 : Number((amount / 94.5).toFixed(1));
-  const vendor = isToll ? 'NHAI Toll Plaza' : /hpcl|indian\s*oil|ioc|bpcl|reliance/i.test(text) ? text.match(/hpcl|indian\s*oil|ioc|bpcl|reliance/i)![0].toUpperCase() : 'IndianOil Highway Pump';
+  const vendor = isToll
+    ? 'NHAI Toll Plaza'
+    : /hpcl|indian\s*oil|ioc|bpcl|reliance/i.test(text)
+    ? text.match(/hpcl|indian\s*oil|ioc|bpcl|reliance/i)![0].toUpperCase()
+    : 'IndianOil Highway Pump';
 
   res.json({
     ok: true,
-    engine: process.env.GEMINI_API_KEY ? 'gemini_vision_ready' : 'smart_receipt_ocr',
+    engine: 'smart_receipt_ocr',
     extracted: {
       category: isToll ? 'toll' : 'diesel',
       amount,

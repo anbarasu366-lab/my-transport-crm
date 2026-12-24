@@ -43,7 +43,7 @@ export function DriverModeView({ uid, trips, vehicles, onRefresh }: Props) {
     await onRefresh();
   }
 
-  async function handleRunOcr(fileHint?: string) {
+  async function handleRunOcr(fileHint?: string, imageBase64?: string, mimeType?: string) {
     setOcrMsg('');
     const res = await fetch('/api/driver/ocr-receipt', {
       method: 'POST',
@@ -51,6 +51,7 @@ export function DriverModeView({ uid, trips, vehicles, onRefresh }: Props) {
       body: JSON.stringify({
         filename: fileHint || '',
         rawText: receiptText,
+        ...(imageBase64 ? { imageBase64, mimeType } : {}),
       }),
     });
     const data = await res.json();
@@ -152,8 +153,13 @@ export function DriverModeView({ uid, trips, vehicles, onRefresh }: Props) {
                 accept="image/*"
                 capture="environment"
                 onChange={(e) => {
-                  const name = e.target.files?.[0]?.name || '';
-                  if (name) handleRunOcr(name);
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    handleRunOcr(file.name, typeof reader.result === 'string' ? reader.result : undefined, file.type);
+                  };
+                  reader.readAsDataURL(file);
                 }}
               />
             </label>

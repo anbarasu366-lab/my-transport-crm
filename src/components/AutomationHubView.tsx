@@ -83,6 +83,10 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(invoices[0]?.id || '');
   const [waPhone, setWaPhone] = useState('9820012345');
   const [waResult, setWaResult] = useState<{ url: string; mode: string; message: string } | null>(null);
+  const [devices, setDevices] = useState<Array<{ imei: string; vehicleNo: string; provider: string }>>([]);
+  const [bindImei, setBindImei] = useState('');
+  const [bindVeh, setBindVeh] = useState(vehicles[0]?.registrationNo || 'MH-12-TR-4401');
+  const [bindProvider, setBindProvider] = useState('Teltonika FMB920');
 
   async function loadGps() {
     setGpsLoading(true);
@@ -92,6 +96,9 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
       if (data.ok && Array.isArray(data.vehicles)) {
         setGpsList(data.vehicles);
       }
+      if (data.ok && Array.isArray(data.devices)) {
+        setDevices(data.devices);
+      }
     } catch {
       // Fallback if offline
     } finally {
@@ -99,8 +106,34 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
     }
   }
 
+  async function handleBindImei() {
+    if (!bindImei.trim() || !bindVeh.trim()) return;
+    const res = await fetch('/api/gps/devices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imei: bindImei.trim(), vehicleNo: bindVeh.trim(), provider: bindProvider }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setGpsMsg(`Bound GPS IMEI ${data.binding.imei} → ${data.binding.vehicleNo}`);
+      setBindImei('');
+      await loadGps();
+    }
+  }
+
   useEffect(() => {
-    loadGps();
+    let active = true;
+    fetch('/api/gps/live')
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active || !data.ok) return;
+        if (Array.isArray(data.vehicles)) setGpsList(data.vehicles);
+        if (Array.isArray(data.devices)) setDevices(data.devices);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function handleSimulateGps() {
@@ -304,6 +337,25 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
                   {gpsMsg}
                 </div>
               )}
+
+              <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 4 }}>
+                <div style={{ fontWeight: 700, fontSize: '0.88rem', marginBottom: 6 }}>Bind AIS-140 / Teltonika Hardware IMEI</div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <input value={bindImei} onChange={(e) => setBindImei(e.target.value)} placeholder="15-digit IMEI" />
+                  <input value={bindVeh} onChange={(e) => setBindVeh(e.target.value)} placeholder="MH-12-TR-4401" />
+                </div>
+                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  <input style={{ flex: 1 }} value={bindProvider} onChange={(e) => setBindProvider(e.target.value)} placeholder="Provider (e.g. Teltonika FMB920)" />
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleBindImei}>
+                    Bind IMEI
+                  </button>
+                </div>
+                {devices.length > 0 && (
+                  <div style={{ marginTop: 8, fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                    Bound IMEIs: {devices.map((d) => `${d.imei} → ${d.vehicleNo}`).join(' | ')}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
