@@ -945,3 +945,263 @@ tr:hover td {
   gap: 8px;
 }
 
+/* Front Page / Landing */
+.fp-root {
+  min-height: 100vh;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.fp-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.fp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.fp-nav-inner {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.fp-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.02rem;
+}
+
+.fp-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.fp-nav-links a {
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fp-nav-links a:hover {
+  color: var(--accent);
+}
+
+.fp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fp-hero {
+  background: var(--bg-sidebar);
+  color: var(--text-inverse);
+  padding: 64px 0;
+}
+
+.fp-hero-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.fp-hero h1 {
+  margin: 0 0 16px;
+  font-size: 2.5rem;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+}
+
+.fp-hero-sub {
+  margin: 0 0 26px;
+  font-size: 1.02rem;
+  color: hsl(215, 20%, 78%);
+  max-width: 540px;
+}
+
+.fp-hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.fp-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: hsl(215, 18%, 72%);
+}
+
+.fp-hero-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fp-preview-card {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.fp-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 14px;
+}
+
+.fp-preview-head strong {
+  display: block;
+  font-size: 0.98rem;
+}
+
+.fp-preview-head span {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.fp-preview-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.fp-preview-kpi {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+}
+
+.fp-preview-kpi span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  margin-bottom: 3px;
+}
+
+.fp-preview-kpi strong {
+  font-size: 1.02rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-preview-ai {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.fp-section {
+  padding: 56px 0;
+}
+
+.fp-section-alt {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.fp-section-head {
+  margin-bottom: 28px;
+}
+
+.fp-section-head h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.fp-section-head p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+}
+
+.fp-features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fp-card-title {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+}
+
+.fp-card-text {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.fp-footer {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding: 20px 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.fp-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+@media (max-width: 960px) {
+  .fp-nav-links {
+    display: none;
+  }
+  .fp-hero {
+    padding: 40px 0;
+  }
+  .fp-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .fp-hero h1 {
+    font-size: 1.85rem;
+  }
+  .fp-features-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .fp-features-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+

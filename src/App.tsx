@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles } from 'lucide-react';
 import { apiFetch, getToken, setToken, type PlanInfo, type Tenant, type User } from './api';
-import { AuthScreen } from './components/AuthScreen';
+import { LandingPage } from './components/LandingPage';
 import { DashboardView, type AiInsight, type DashboardData } from './components/DashboardView';
 import { FleetView, type Driver, type Vehicle } from './components/FleetView';
 import { TripsView, type Customer, type Trip } from './components/TripsView';
@@ -95,7 +95,7 @@ export function App() {
   }
 
   if (!user || !tenant) {
-    return <AuthScreen onAuthenticated={handleAuthenticated} />;
+    return <LandingPage onAuthenticated={handleAuthenticated} />;
   }
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
