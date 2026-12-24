@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Plus, Receipt, Fuel, Building2, Printer, X, Trash2, Download } from 'lucide-react';
+import { Plus, Receipt, Fuel, Building2, Printer, X, Trash2, Download, FileCode2, QrCode } from 'lucide-react';
 import {
   addCustomerDoc,
   addExpenseDoc,
   addInvoiceDoc,
   deleteExpenseDoc,
   exportToCsv,
+  exportToTallyXml,
   formatMoney,
+  generateUpiPayUri,
   markInvoicePaidDoc,
   type CustomerDoc,
   type ExpenseDoc,
@@ -222,6 +224,22 @@ export function FinanceView({ uid, workspace, invoices, expenses, customers, veh
                 }
               >
                 <Download size={14} /> Export GSTR-1 CSV
+              </button>
+              <button
+                id="export-tally-xml-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={invoices.length === 0 && expenses.length === 0}
+                onClick={() =>
+                  exportToTallyXml(
+                    `TallyPrime-Vouchers-${new Date().toISOString().slice(0, 10)}.xml`,
+                    workspace,
+                    invoices,
+                    expenses
+                  )
+                }
+              >
+                <FileCode2 size={14} /> Export Tally XML
               </button>
               <button id="add-invoice-btn" type="button" className="btn btn-primary" onClick={() => setShowModal('invoice')} disabled={customers.length === 0}>
                 <Plus size={16} /> New Invoice
@@ -591,6 +609,28 @@ export function FinanceView({ uid, workspace, invoices, expenses, customers, veh
                 <span>Paid: {formatMoney(printInv.paidAmount, workspace.currency)}</span>
                 <span>Balance Due: {formatMoney(printInv.totalAmount - printInv.paidAmount, workspace.currency)}</span>
               </div>
+              {printInv.status !== 'paid' && (
+                <div style={{ marginTop: 14, padding: 12, borderRadius: 8, background: '#f0f9ff', border: '1px solid #bae6fd', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.86rem', color: '#0369a1', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <QrCode size={15} /> Instant UPI Payment Link
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+                      Pay balance of {formatMoney(printInv.totalAmount - printInv.paidAmount, workspace.currency)} via any UPI app (GPay / PhonePe / Paytm)
+                    </div>
+                  </div>
+                  <a
+                    href={generateUpiPayUri({
+                      payeeName: workspace.name,
+                      amount: Math.max(1, printInv.totalAmount - printInv.paidAmount),
+                      note: `Invoice ${printInv.invoiceNo}`,
+                    })}
+                    className="btn btn-primary btn-sm"
+                  >
+                    Pay via UPI
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </div>

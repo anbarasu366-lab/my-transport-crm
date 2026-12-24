@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from 'firebase/auth';
-import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink } from 'lucide-react';
+import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import {
   ensureWorkspace,
@@ -23,9 +23,11 @@ const FleetView = lazy(() => import('./components/FleetView').then((m) => ({ def
 const TripsView = lazy(() => import('./components/TripsView').then((m) => ({ default: m.TripsView })));
 const FinanceView = lazy(() => import('./components/FinanceView').then((m) => ({ default: m.FinanceView })));
 const SaasSettingsView = lazy(() => import('./components/SaasSettingsView').then((m) => ({ default: m.SaasSettingsView })));
+const AutomationHubView = lazy(() => import('./components/AutomationHubView').then((m) => ({ default: m.AutomationHubView })));
+const DriverModeView = lazy(() => import('./components/DriverModeView').then((m) => ({ default: m.DriverModeView })));
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
-type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'settings';
+type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'automation' | 'driver' | 'settings';
 
 export function App() {
   const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
@@ -144,6 +146,8 @@ export function App() {
     { key: 'fleet', label: 'Fleet & Drivers', icon: Truck },
     { key: 'trips', label: 'Dispatch & LR', icon: Route },
     { key: 'finance', label: 'Finance & GST', icon: Wallet },
+    { key: 'automation', label: 'GPS, FASTag & WA', icon: Radio },
+    { key: 'driver', label: 'Driver Mode', icon: Smartphone },
     { key: 'settings', label: 'SaaS & Setup', icon: Settings },
   ];
 
@@ -275,6 +279,25 @@ export function App() {
                 customers={customers}
                 vehicles={vehicles}
                 trips={trips}
+                onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+              />
+            )}
+            {tab === 'automation' && (
+              <AutomationHubView
+                uid={activeUid}
+                workspace={workspace}
+                vehicles={vehicles}
+                trips={trips}
+                invoices={invoices}
+                customers={customers}
+                onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+              />
+            )}
+            {tab === 'driver' && (
+              <DriverModeView
+                uid={activeUid}
+                trips={trips}
+                vehicles={vehicles}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
               />
             )}

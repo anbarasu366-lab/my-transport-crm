@@ -74,14 +74,30 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
     setError('');
     setMsg('');
     const maxVehicles = PLAN_LIMITS[planKey].maxVehicles;
+    const priceInr = PLAN_LIMITS[planKey].priceInr;
     if (vehicleCount > maxVehicles) {
       setError(`Cannot downgrade to ${planKey} (${maxVehicles} max vehicles) while you have ${vehicleCount} active vehicles.`);
       return;
     }
     try {
+      const checkoutRes = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'subscription',
+          planId: planKey,
+          amountInr: priceInr,
+          customerName: workspace.name,
+        }),
+      });
+      const checkoutData = await checkoutRes.json();
       const businessType = planKey === 'starter' ? 'individual' : planKey === 'growth' ? 'company' : 'enterprise';
       await updateWorkspaceDoc(workspace.id, { plan: planKey, businessType, maxVehicles });
-      setMsg(`Switched to ${PLAN_LIMITS[planKey].label} plan.`);
+      setMsg(
+        `Switched to ${PLAN_LIMITS[planKey].label} plan (${formatMoney(priceInr, 'INR')}/mo • Order ${
+          checkoutData.orderId || 'UPI'
+        }).`
+      );
       onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Plan change failed');

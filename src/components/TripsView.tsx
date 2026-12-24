@@ -241,9 +241,61 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                       </div>
                     </td>
                     <td>
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPrintTrip(t)}>
-                        <Printer size={14} /> LR
-                      </button>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPrintTrip(t)}>
+                          <Printer size={14} /> LR
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          title="Verify NIC E-Way Bill & Generate IRN"
+                          onClick={async () => {
+                            const res = await fetch('/api/integrations/nic/eway-sync', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                lrNumber: t.lrNumber,
+                                ewayBillNo: t.ewayBillNo,
+                                gstin: workspace.gstNumber,
+                                amount: t.freightAmount,
+                                vehicleNo: t.registrationNo,
+                                origin: t.origin,
+                                destination: t.destination,
+                              }),
+                            });
+                            const data = await res.json();
+                            if (data.ok) {
+                              alert(`NIC E-Way Verified!\nEWB: ${data.ewayBillNo}\nValid Upto: ${data.validUpto}\nIRN: ${data.irn.slice(0, 20)}...`);
+                            }
+                          }}
+                        >
+                          NIC EWB
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          title="Send LR on WhatsApp"
+                          onClick={async () => {
+                            const cust = customers.find((c) => c.id === t.customerId);
+                            const res = await fetch('/api/integrations/whatsapp/dispatch', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                phone: cust?.phone || '9820012345',
+                                type: 'lr',
+                                partyName: t.customerCompany,
+                                referenceNo: t.lrNumber,
+                                origin: t.origin,
+                                destination: t.destination,
+                              }),
+                            });
+                            const data = await res.json();
+                            if (data.whatsappUrl) window.open(data.whatsappUrl, '_blank', 'noopener,noreferrer');
+                          }}
+                        >
+                          WA
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

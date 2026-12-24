@@ -773,3 +773,113 @@ export function exportToCsv(filename: string, headers: string[], rows: Array<Arr
   a.click();
   URL.revokeObjectURL(url);
 }
+
+export function exportToTallyXml(
+  filename: string,
+  workspace: Workspace,
+  invoices: InvoiceDoc[],
+  expenses: ExpenseDoc[]
+) {
+  const escXml = (s: string | number) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const salesVouchers = invoices
+    .map((inv) => {
+      const dt = (inv.issuedDate || new Date().toISOString().slice(0, 10)).replace(/-/g, '');
+      return `      <TALLYMESSAGE xmlns:UDF="TallyUDF">
+        <VOUCHER VCHTYPE="Sales" ACTION="Create">
+          <DATE>${dt}</DATE>
+          <VOUCHERTYPENAME>Sales</VOUCHERTYPENAME>
+          <VOUCHERNUMBER>${escXml(inv.invoiceNo)}</VOUCHERNUMBER>
+          <PARTYLEDGERNAME>${escXml(inv.customerCompany)}</PARTYLEDGERNAME>
+          <NARRATION>LR: ${escXml(inv.lrNumber)} | GSTIN: ${escXml(inv.customerGst || 'URP')}</NARRATION>
+          <ALLLEDGERENTRIES.LIST>
+            <LEDGERNAME>${escXml(inv.customerCompany)}</LEDGERNAME>
+            <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+            <AMOUNT>-${inv.totalAmount.toFixed(2)}</AMOUNT>
+          </ALLLEDGERENTRIES.LIST>
+          <ALLLEDGERENTRIES.LIST>
+            <LEDGERNAME>Freight &amp; Transport Income</LEDGERNAME>
+            <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+            <AMOUNT>${inv.subtotal.toFixed(2)}</AMOUNT>
+          </ALLLEDGERENTRIES.LIST>
+          <ALLLEDGERENTRIES.LIST>
+            <LEDGERNAME>Output IGST / CGST+SGST</LEDGERNAME>
+            <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+            <AMOUNT>${inv.gstAmount.toFixed(2)}</AMOUNT>
+          </ALLLEDGERENTRIES.LIST>
+        </VOUCHER>
+      </TALLYMESSAGE>`;
+    })
+    .join('\n');
+
+  const expenseVouchers = expenses
+    .map((exp) => {
+      const dt = (exp.expenseDate || new Date().toISOString().slice(0, 10)).replace(/-/g, '');
+      return `      <TALLYMESSAGE xmlns:UDF="TallyUDF">
+        <VOUCHER VCHTYPE="Payment" ACTION="Create">
+          <DATE>${dt}</DATE>
+          <VOUCHERTYPENAME>Payment</VOUCHERTYPENAME>
+          <NARRATION>${escXml(exp.category.toUpperCase())} | ${escXml(exp.registrationNo || 'Fleet')} | ${escXml(exp.description || '')}</NARRATION>
+          <ALLLEDGERENTRIES.LIST>
+            <LEDGERNAME>${escXml(exp.category.toUpperCase())} Expense</LEDGERNAME>
+            <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+            <AMOUNT>-${exp.amount.toFixed(2)}</AMOUNT>
+          </ALLLEDGERENTRIES.LIST>
+          <ALLLEDGERENTRIES.LIST>
+            <LEDGERNAME>Cash / Bank Account</LEDGERNAME>
+            <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+            <AMOUNT>${exp.amount.toFixed(2)}</AMOUNT>
+          </ALLLEDGERENTRIES.LIST>
+        </VOUCHER>
+      </TALLYMESSAGE>`;
+    })
+    .join('\n');
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<ENVELOPE>
+  <HEADER>
+    <TALLYREQUEST>Import Data</TALLYREQUEST>
+  </HEADER>
+  <BODY>
+    <IMPORTDATA>
+      <REQUESTDESC>
+        <REPORTNAME>Vouchers</REPORTNAME>
+        <STATICVARIABLES>
+          <SVCURRENTCOMPANY>${escXml(workspace.name)}</SVCURRENTCOMPANY>
+        </STATICVARIABLES>
+      </REQUESTDESC>
+      <REQUESTDATA>
+${salesVouchers}
+${expenseVouchers}
+      </REQUESTDATA>
+    </IMPORTDATA>
+  </BODY>
+</ENVELOPE>`;
+
+  const blob = new Blob([xml], { type: 'application/xml;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function generateUpiPayUri(params: {
+  vpa?: string;
+  payeeName: string;
+  amount: number;
+  note: string;
+}) {
+  const vpa = params.vpa || 'mytransportcrm@upi';
+  return `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(params.payeeName)}&am=${Math.max(
+    1,
+    params.amount
+  ).toFixed(2)}&cu=INR&tn=${encodeURIComponent(params.note)}`;
+}
+
