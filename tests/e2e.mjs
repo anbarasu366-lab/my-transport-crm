@@ -145,7 +145,20 @@ test('My Transport CRM end-to-end multi-tenant SaaS & fleet workflows', async ()
   assert.equal(inv.status, 201);
   assert.equal(inv.body.invoice.total_amount, 36750);
 
-  // 8. Verify minimum 1 vehicle deletion guard on seeded single-vehicle tenant
+  // 8. Verify AI Fleet Intelligence & Copilot query
+  const insights = await req('/api/ai/insights', { headers: authHeader });
+  assert.equal(insights.status, 200);
+  assert.ok(Array.isArray(insights.body.insights) && insights.body.insights.length > 0);
+
+  const aiAsk = await req('/api/ai/ask', {
+    method: 'POST',
+    headers: authHeader,
+    body: JSON.stringify({ question: 'What is my net profit?' }),
+  });
+  assert.equal(aiAsk.status, 200);
+  assert.ok(aiAsk.body.answer.includes('net operating profit'));
+
+  // 9. Verify minimum 1 vehicle deletion guard on seeded single-vehicle tenant
   const ownerLogin = await req('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email: 'owner@singhtransport.in', password: 'demo1234' }),

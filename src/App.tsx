@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles } from 'lucide-react';
 import { apiFetch, getToken, setToken, type PlanInfo, type Tenant, type User } from './api';
 import { AuthScreen } from './components/AuthScreen';
-import { DashboardView, type DashboardData } from './components/DashboardView';
+import { DashboardView, type AiInsight, type DashboardData } from './components/DashboardView';
 import { FleetView, type Driver, type Vehicle } from './components/FleetView';
 import { TripsView, type Customer, type Trip } from './components/TripsView';
 import { FinanceView, type Expense, type Invoice } from './components/FinanceView';
 import { SaasSettingsView } from './components/SaasSettingsView';
+import { AiCopilotDrawer } from './components/AiCopilotDrawer';
 
 type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'settings';
 
@@ -16,8 +17,10 @@ export function App() {
   const [plans, setPlans] = useState<Record<string, PlanInfo>>({});
   const [booting, setBooting] = useState(() => Boolean(getToken()));
   const [tab, setTab] = useState<TabKey>('dashboard');
+  const [aiOpen, setAiOpen] = useState(false);
 
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [aiInsights, setAiInsights] = useState<AiInsight[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -27,8 +30,9 @@ export function App() {
   const [team, setTeam] = useState<User[]>([]);
 
   const loadWorkspaceData = useCallback(async () => {
-    const [dRes, vRes, drRes, cRes, trRes, exRes, invRes, tRes] = await Promise.all([
+    const [dRes, aiRes, vRes, drRes, cRes, trRes, exRes, invRes, tRes] = await Promise.all([
       apiFetch<DashboardData>('/api/dashboard'),
+      apiFetch<{ insights: AiInsight[] }>('/api/ai/insights'),
       apiFetch<{ vehicles: Vehicle[] }>('/api/vehicles'),
       apiFetch<{ drivers: Driver[] }>('/api/drivers'),
       apiFetch<{ customers: Customer[] }>('/api/customers'),
@@ -38,6 +42,7 @@ export function App() {
       apiFetch<{ users: User[] }>('/api/team'),
     ]);
     setDashboard(dRes);
+    setAiInsights(aiRes.insights);
     setTenant(dRes.tenant);
     setVehicles(vRes.vehicles);
     setDrivers(drRes.drivers);
@@ -163,12 +168,22 @@ export function App() {
             </p>
           </div>
           <div className="topbar-actions">
+            <button id="open-ai-copilot-btn" type="button" className="ai-trigger-btn" onClick={() => setAiOpen(true)}>
+              <Sparkles size={15} /> Ask AI Copilot
+            </button>
             <span className="platform-chip">Web • Windows • Android</span>
           </div>
         </header>
 
         <main className="content">
-          {tab === 'dashboard' && dashboard && <DashboardView data={dashboard} onNavigate={(t) => setTab(t as TabKey)} />}
+          {tab === 'dashboard' && dashboard && (
+            <DashboardView
+              data={dashboard}
+              insights={aiInsights}
+              onNavigate={(t) => setTab(t as TabKey)}
+              onOpenCopilot={() => setAiOpen(true)}
+            />
+          )}
           {tab === 'fleet' && (
             <FleetView
               tenant={tenant}
@@ -210,6 +225,8 @@ export function App() {
           )}
         </main>
       </div>
+
+      <AiCopilotDrawer open={aiOpen} onClose={() => setAiOpen(false)} onNavigate={(t) => setTab(t as TabKey)} />
 
       <nav className="mobile-nav" aria-label="Mobile Navigation">
         {navItems.map((item) => {

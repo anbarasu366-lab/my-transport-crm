@@ -1,5 +1,14 @@
-import { Truck, Route, IndianRupee, AlertTriangle, CheckCircle2, ArrowUpRight, Plus, FileText, Fuel } from 'lucide-react';
+import { Truck, Route, IndianRupee, AlertTriangle, CheckCircle2, ArrowUpRight, Plus, FileText, Fuel, Sparkles } from 'lucide-react';
 import { formatMoney, type Tenant } from '../api';
+
+export interface AiInsight {
+  id: string;
+  level: 'info' | 'warning' | 'success';
+  title: string;
+  detail: string;
+  actionLabel: string;
+  actionTab: string;
+}
 
 export interface DashboardData {
   tenant: Tenant;
@@ -30,10 +39,12 @@ export interface DashboardData {
 
 interface DashboardViewProps {
   data: DashboardData;
+  insights?: AiInsight[];
   onNavigate: (tab: string) => void;
+  onOpenCopilot?: () => void;
 }
 
-export function DashboardView({ data, onNavigate }: DashboardViewProps) {
+export function DashboardView({ data, insights = [], onNavigate, onOpenCopilot }: DashboardViewProps) {
   const cur = data.tenant.currency || 'INR';
   const totalFreight = Number(data.tripStats.total_freight || 0);
   const totalExpenses = Number(data.expenseStats.total_expenses || 0);
@@ -85,6 +96,41 @@ export function DashboardView({ data, onNavigate }: DashboardViewProps) {
           </button>
         </div>
       </div>
+
+      {/* AI Fleet Intelligence Strip */}
+      {insights.length > 0 && (
+        <div style={{ marginBottom: 18 }}>
+          <div className="section-head" style={{ marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Sparkles size={16} color="var(--accent)" />
+              <h2 style={{ margin: 0, fontSize: '0.95rem' }}>AI Fleet Intelligence</h2>
+            </div>
+            {onOpenCopilot && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenCopilot}>
+                Ask Transport AI
+              </button>
+            )}
+          </div>
+          <div className="ai-insights-grid">
+            {insights.slice(0, 3).map((ins) => (
+              <div key={ins.id} className="ai-insight-card">
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+                    <strong style={{ fontSize: '0.88rem' }}>{ins.title}</strong>
+                    <span className={`badge badge-${ins.level}`}>{ins.level}</span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{ins.detail}</p>
+                </div>
+                <div>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate(ins.actionTab)}>
+                    {ins.actionLabel}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* KPI Grid */}
       <div className="kpi-grid">

@@ -661,6 +661,145 @@ app.post('/api/team', requireAuth, (req: AuthedRequest, res) => {
   });
 });
 
+// AI Fleet Intelligence & Dispatch Recommendations
+app.get('/api/ai/insights', requireAuth, (req: AuthedRequest, res) => {
+  const tid = req.auth!.tenantId;
+  const tenant = db.prepare('SELECT * FROM tenants WHERE id = ?').get(tid) as { currency: string; plan: string; max_vehicles: number };
+  const idleVehicles = db.prepare(`SELECT id, registration_no, type FROM vehicles WHERE tenant_id = ? AND status = 'active'`).all(tid) as Array<{ id: number; registration_no: string; type: string }>;
+  const maintVehicles = db.prepare(`SELECT id, registration_no FROM vehicles WHERE tenant_id = ? AND status = 'maintenance'`).all(tid) as Array<{ id: number; registration_no: string }>;
+  const pendingPods = db.prepare(`SELECT id, lr_number, origin, destination FROM trips WHERE tenant_id = ? AND status = 'delivered' AND pod_status != 'verified'`).all(tid) as Array<{ id: number; lr_number: string; origin: string; destination: string }>;
+  const unpaidInvoices = db.prepare(`
+    SELECT i.invoice_no, (i.total_amount - i.paid_amount) as balance, c.company
+    FROM invoices i JOIN customers c ON c.id = i.customer_id
+    WHERE i.tenant_id = ? AND i.status != 'paid' AND (i.total_amount - i.paid_amount) > 0
+  `).all(tid) as Array<{ invoice_no: string; balance: number; company: string }>;
+  const freightSum = (db.prepare(`SELECT COALESCE(SUM(freight_amount), 0) as s FROM trips WHERE tenant_id = ?`).get(tid) as { s: number }).s;
+  const expSum = (db.prepare(`SELECT COALESCE(SUM(amount), 0) as s FROM expenses WHERE tenant_id = ?`).get(tid) as { s: number }).s;
+  const marginPct = freightSum > 0 ? Math.round(((freightSum - expSum) / freightSum) * 100) : 0;
+
+  const insights: Array<{ id: string; level: 'info' | 'warning' | 'success'; title: string; detail: string; actionLabel: string; actionTab: string }> = [];
+
+  if (idleVehicles.length > 0) {
+    insights.push({
+      id: 'idle-fleet',
+      level: 'info',
+      title: `${idleVehicles.length} vehicle${idleVehicles.length > 1 ? 's' : ''} ready for dispatch`,
+      detail: `${idleVehicles.map((v) => v.registration_no).slice(0, 3).join(', ')} idle. Assign a new LR to maximize daily utilization.`,
+      actionLabel: 'Dispatch Now',
+      actionTab: 'trips',
+    });
+  }
+  if (unpaidInvoices.length > 0) {
+    const totalDue = unpaidInvoices.reduce((acc, inv) => acc + Number(inv.balance), 0);
+    insights.push({
+      id: 'receivables',
+      level: 'warning',
+      title: `${unpaidInvoices.length} pending GST invoice${unpaidInvoices.length > 1 ? 's' : ''}`,
+      detail: `Top receivable: ${unpaidInvoices[0].company} (${unpaidInvoices[0].invoice_no}). Total outstanding: ${tenant.currency === 'USD' ? '$' : '₹'}${totalDue.toLocaleString()}.`,
+      actionLabel: 'Collect Payment',
+      actionTab: 'finance',
+    });
+  }
+  if (maintVehicles.length > 0) {
+    insights.push({
+      id: 'maintenance',
+      level: 'warning',
+      title: `${maintVehicles.length} vehicle in workshop`,
+      detail: `${maintVehicles.map((v) => v.registration_no).join(', ')} currently marked Maintenance. Log repair costs or return to Ready.`,
+      actionLabel: 'Check Fleet',
+      actionTab: 'fleet',
+    });
+  }
+  if (pendingPods.length > 0) {
+    insights.push({
+      id: 'pod-pending',
+      level: 'warning',
+      title: `${pendingPods.length} delivered trip missing POD`,
+      detail: `${pendingPods[0].lr_number} (${pendingPods[0].origin} → ${pendingPods[0].destination}) needs POD verification before final settlement.`,
+      actionLabel: 'Verify POD',
+      actionTab: 'trips',
+    });
+  }
+  insights.push({
+    id: 'margin-health',
+    level: marginPct >= 50 ? 'success' : 'info',
+    title: `Operating margin at ${marginPct}%`,
+    detail: `Total freight ${tenant.currency === 'USD' ? '$' : '₹'}${freightSum.toLocaleString()} vs expenses ${tenant.currency === 'USD' ? '$' : '₹'}${expSum.toLocaleString()}.`,
+    actionLabel: 'View Ledger',
+    actionTab: 'finance',
+  });
+
+  res.json({ insights, marginPct });
+});
+
+// AI Operations Copilot Query
+app.post('/api/ai/ask', requireAuth, (req: AuthedRequest, res) => {
+  const tid = req.auth!.tenantId;
+  const question = String((req.body as { question?: string }).question || '').toLowerCase().trim();
+  if (!question) {
+    res.status(400).json({ error: 'Please enter a question for Transport AI.' });
+    return;
+  }
+
+  const tenant = db.prepare('SELECT * FROM tenants WHERE id = ?').get(tid) as { name: string; currency: string; plan: string; max_vehicles: number };
+  const cur = tenant.currency === 'USD' ? '$' : '₹';
+
+  if (question.includes('profit') || question.includes('margin') || question.includes('revenue') || question.includes('earn')) {
+    const freight = (db.prepare(`SELECT COALESCE(SUM(freight_amount), 0) as s FROM trips WHERE tenant_id = ?`).get(tid) as { s: number }).s;
+    const exp = (db.prepare(`SELECT COALESCE(SUM(amount), 0) as s FROM expenses WHERE tenant_id = ?`).get(tid) as { s: number }).s;
+    const net = freight - exp;
+    const pct = freight > 0 ? Math.round((net / freight) * 100) : 0;
+    res.json({
+      answer: `For ${tenant.name}, total freight revenue is ${cur}${freight.toLocaleString()} and operating expenses are ${cur}${exp.toLocaleString()}, giving a net operating profit of ${cur}${net.toLocaleString()} (${pct}% margin).`,
+      suggestedTab: 'finance',
+      suggestedLabel: 'Open Finance & GST',
+    });
+    return;
+  }
+
+  if (question.includes('available') || question.includes('idle') || question.includes('truck') || question.includes('vehicle') || question.includes('dispatch')) {
+    const ready = db.prepare(`SELECT registration_no, type, capacity_tons FROM vehicles WHERE tenant_id = ? AND status = 'active'`).all(tid) as Array<{ registration_no: string; type: string; capacity_tons: number }>;
+    const onTrip = db.prepare(`SELECT registration_no FROM vehicles WHERE tenant_id = ? AND status = 'on_trip'`).all(tid) as Array<{ registration_no: string }>;
+    const total = (db.prepare(`SELECT COUNT(*) as c FROM vehicles WHERE tenant_id = ?`).get(tid) as { c: number }).c;
+    const answer = ready.length > 0
+      ? `You have ${ready.length} vehicle(s) ready for dispatch: ${ready.map((v) => `${v.registration_no} (${v.type}, ${v.capacity_tons}T)`).join(', ')}. Currently ${onTrip.length} on trip out of ${total}/${tenant.max_vehicles} plan capacity.`
+      : `All ${total} vehicles are currently on trip or in maintenance (${onTrip.length} on trip).`;
+    res.json({ answer, suggestedTab: 'trips', suggestedLabel: 'Create New Dispatch (LR)' });
+    return;
+  }
+
+  if (question.includes('owe') || question.includes('due') || question.includes('invoice') || question.includes('payment') || question.includes('receivable')) {
+    const dues = db.prepare(`
+      SELECT c.company, i.invoice_no, (i.total_amount - i.paid_amount) as balance
+      FROM invoices i JOIN customers c ON c.id = i.customer_id
+      WHERE i.tenant_id = ? AND (i.total_amount - i.paid_amount) > 0
+    `).all(tid) as Array<{ company: string; invoice_no: string; balance: number }>;
+    const total = dues.reduce((s, d) => s + Number(d.balance), 0);
+    const answer = dues.length > 0
+      ? `Total receivables due: ${cur}${total.toLocaleString()} across ${dues.length} invoice(s): ${dues.map((d) => `${d.company} (${d.invoice_no}: ${cur}${Number(d.balance).toLocaleString()})`).join('; ')}.`
+      : `All GST invoices are fully paid! Zero receivables pending.`;
+    res.json({ answer, suggestedTab: 'finance', suggestedLabel: 'View GST Invoices' });
+    return;
+  }
+
+  if (question.includes('expir') || question.includes('doc') || question.includes('insurance') || question.includes('fitness') || question.includes('permit')) {
+    const docs = db.prepare(`SELECT registration_no, insurance_expiry, fitness_expiry FROM vehicles WHERE tenant_id = ? ORDER BY fitness_expiry ASC LIMIT 3`).all(tid) as Array<{ registration_no: string; insurance_expiry: string; fitness_expiry: string }>;
+    const answer = docs.length > 0
+      ? `Upcoming vehicle compliance dates: ${docs.map((d) => `${d.registration_no} (Ins: ${d.insurance_expiry}, Fit: ${d.fitness_expiry})`).join(' | ')}.`
+      : `No vehicles found in this workspace.`;
+    res.json({ answer, suggestedTab: 'fleet', suggestedLabel: 'Open Fleet & Compliance' });
+    return;
+  }
+
+  const vCount = (db.prepare(`SELECT COUNT(*) as c FROM vehicles WHERE tenant_id = ?`).get(tid) as { c: number }).c;
+  const activeTrips = (db.prepare(`SELECT COUNT(*) as c FROM trips WHERE tenant_id = ? AND status IN ('planned','dispatched','in_transit')`).get(tid) as { c: number }).c;
+  res.json({
+    answer: `${tenant.name} (${tenant.plan.toUpperCase()} plan) has ${vCount}/${tenant.max_vehicles} vehicles and ${activeTrips} active dispatch(es). Ask me about "profit", "available trucks", "receivables due", or "expiring documents".`,
+    suggestedTab: 'dashboard',
+    suggestedLabel: 'Back to Dashboard',
+  });
+});
+
 // Serve production build if dist exists (useful for standalone / Electron / Docker)
 const distDir = path.join(process.cwd(), 'dist');
 if (fs.existsSync(distDir)) {
