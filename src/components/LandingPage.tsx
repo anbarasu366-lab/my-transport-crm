@@ -26,6 +26,10 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
   const [showBrowserLink, setShowBrowserLink] = useState(false);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [simTrucks, setSimTrucks] = useState(40);
+  const [previewTab, setPreviewTab] = useState<'kpis' | 'gps' | 'ai'>('kpis');
+  const [heroAiAnswer, setHeroAiAnswer] = useState(
+    '40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS. 2 E-Way Bills ready for NIC sync.'
+  );
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -125,6 +129,9 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
       <section className="fp-hero">
         <div className="fp-container fp-hero-grid">
           <div>
+            <div className="fp-ai-pill">
+              <Sparkles size={14} /> AI-Powered Indian Fleet CRM • Web + Windows + Android
+            </div>
             <h1>Stop Paying Per-Truck Tax. Run 50 Trucks for ₹3,499/mo.</h1>
             <p className="fp-hero-sub">
               Founding Fleet Launch Offer: ₹2,499/mo for first 50 fleets. 1-Click TallyPrime XML + GSTR-1 CSV + Instant
@@ -149,7 +156,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
                 <ShieldCheck size={15} /> 14-Day Full-Feature Trial (No Card) • 1–500 Vehicles
               </span>
               <span>•</span>
-              <span>Web + Windows (.exe) + Android (.apk)</span>
+              <span>AIS-140 GPS • FASTag • WhatsApp • Tally XML</span>
             </div>
           </div>
 
@@ -157,36 +164,107 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
             <div className="fp-preview-head">
               <div>
                 <strong>Bharat Express Logistics Pvt Ltd</strong>
-                <span>Growth Plan • 5 / 50 Vehicles</span>
+                <span>Growth Plan • 36 / 50 Vehicles Active</span>
               </div>
               <span className="badge badge-info">
-                <Sparkles size={12} /> AI Copilot Ready
+                <Sparkles size={12} /> AI Live
               </span>
             </div>
 
-            <div className="fp-preview-kpis">
-              <div className="fp-preview-kpi">
-                <span>Freight Revenue</span>
-                <strong>₹2,80,000</strong>
-              </div>
-              <div className="fp-preview-kpi">
-                <span>Net Margin</span>
-                <strong style={{ color: 'var(--success)' }}>₹2,24,350 (80%)</strong>
-              </div>
-              <div className="fp-preview-kpi">
-                <span>Active Dispatches</span>
-                <strong>2 On Road</strong>
-              </div>
-              <div className="fp-preview-kpi">
-                <span>Receivables Due</span>
-                <strong>₹1,53,500</strong>
-              </div>
+            <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${previewTab === 'kpis' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setPreviewTab('kpis')}
+              >
+                Command KPIs
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${previewTab === 'gps' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setPreviewTab('gps')}
+              >
+                Live GPS
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${previewTab === 'ai' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setPreviewTab('ai')}
+              >
+                AI Copilot
+              </button>
             </div>
+
+            {previewTab === 'kpis' && (
+              <div className="fp-preview-kpis">
+                <div className="fp-preview-kpi">
+                  <span>Freight Revenue</span>
+                  <strong>₹24,80,000</strong>
+                </div>
+                <div className="fp-preview-kpi">
+                  <span>Net Margin</span>
+                  <strong style={{ color: 'var(--success)' }}>₹7,04,320 (28%)</strong>
+                </div>
+                <div className="fp-preview-kpi">
+                  <span>Active Dispatches</span>
+                  <strong>18 On Road</strong>
+                </div>
+                <div className="fp-preview-kpi">
+                  <span>UPI Receivables</span>
+                  <strong>₹3,18,400</strong>
+                </div>
+              </div>
+            )}
+
+            {previewTab === 'gps' && (
+              <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
+                  <div><strong className="mono">MH-12-TR-4401</strong> • Lonavala Expy</div>
+                  <span className="badge badge-success">64 km/h</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
+                  <div><strong className="mono">GJ-05-BX-8821</strong> • Vadodara NH-48</div>
+                  <span className="badge badge-success">58 km/h</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
+                  <div><strong className="mono">KA-01-AG-1094</strong> • Bengaluru Hub</div>
+                  <span className="badge badge-warning">Parked</span>
+                </div>
+              </div>
+            )}
+
+            {previewTab === 'ai' && (
+              <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setHeroAiAnswer('40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS.')}
+                  >
+                    40-Truck Savings?
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setHeroAiAnswer('Driver OCR extracted HPCL Diesel ₹5,150 (54.5 L) into Fleet Expenses.')}
+                  >
+                    Diesel OCR Demo
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setHeroAiAnswer('TallyPrime Voucher XML + GSTR-1 CSV ready for 1-click CA export.')}
+                  >
+                    Tally XML?
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="fp-preview-ai">
               <Sparkles size={15} color="var(--accent)" />
               <span>
-                <strong>AI Insight:</strong> Cloud Firestore &amp; Google Sign-In keep every dispatch synced live.
+                <strong>AI Insight:</strong> {heroAiAnswer}
               </span>
             </div>
           </div>
@@ -197,7 +275,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
         <div className="fp-container">
           <div className="fp-section-head">
             <h2>Everything transport owners &amp; dispatchers need</h2>
-            <p>Built for speed on the road and precision in the office—with automatic GST billing and cloud sync.</p>
+            <p>Built for speed on the road and precision in the office—with AI automation, Tally XML, and cloud sync.</p>
           </div>
 
           <div className="fp-features-grid">
@@ -207,38 +285,52 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
               </div>
               <h3 className="fp-card-title">Fleet &amp; Driver Compliance</h3>
               <p className="fp-card-text">
-                Track registration, capacity, odometer, assigned drivers, and 60-day insurance, permit, and fitness
-                expiry alerts.
+                Track registration, capacity, odometer, driver khata, and 60-day insurance, permit, and fitness expiry alerts.
               </p>
             </div>
             <div className="card">
               <div className="ai-badge-icon" style={{ marginBottom: 12 }}>
                 <Route size={18} />
               </div>
-              <h3 className="fp-card-title">Smart Dispatch &amp; Lorry Receipts</h3>
+              <h3 className="fp-card-title">Dispatch, LR &amp; NIC E-Way Sync</h3>
               <p className="fp-card-text">
-                Auto-assign drivers from selected vehicles, auto-generate 5% GST invoices on dispatch, verify PODs, and
-                print clean LRs.
+                Own + Market truck lorry hire, 1-click NIC E-Way Bill / IRN verification, WhatsApp LR dispatch, and POD tracking.
               </p>
             </div>
             <div className="card">
               <div className="ai-badge-icon" style={{ marginBottom: 12 }}>
                 <Receipt size={18} />
               </div>
-              <h3 className="fp-card-title">GST Billing &amp; Fuel Ledger</h3>
+              <h3 className="fp-card-title">GST, TallyPrime XML &amp; UPI Links</h3>
               <p className="fp-card-text">
-                Calculate 0%/5%/12%/18% GST invoices, track advances and receivables, and log diesel, toll, and workshop
-                expenses.
+                Generate GST invoices with instant UPI payment links, 1-click GSTR-1 CSV, and TallyPrime Voucher XML exports.
               </p>
             </div>
             <div className="card">
               <div className="ai-badge-icon" style={{ marginBottom: 12 }}>
                 <Sparkles size={18} />
               </div>
-              <h3 className="fp-card-title">AI Fleet Copilot</h3>
+              <h3 className="fp-card-title">AI Fleet Copilot &amp; Audit PDF</h3>
               <p className="fp-card-text">
-                Ask natural-language questions about net profit, idle trucks, pending invoices, and compliance renewals
-                anytime.
+                Ask natural-language questions about net margin, idle trucks, and download full AI Health Audit PDF reports.
+              </p>
+            </div>
+            <div className="card">
+              <div className="ai-badge-icon" style={{ marginBottom: 12 }}>
+                <Globe size={18} />
+              </div>
+              <h3 className="fp-card-title">AIS-140 GPS &amp; FASTag Auto-Sync</h3>
+              <p className="fp-card-text">
+                Bind hardware IMEIs to vehicles for live GPS webhooks and auto-reconcile NHAI FASTag CSV tolls to active trips.
+              </p>
+            </div>
+            <div className="card">
+              <div className="ai-badge-icon" style={{ marginBottom: 12 }}>
+                <Smartphone size={18} />
+              </div>
+              <h3 className="fp-card-title">Driver Mobile Mode (POD + OCR)</h3>
+              <p className="fp-card-text">
+                2-button field app for drivers: capture POD photos to close trips and snap diesel receipts with Gemini Vision OCR.
               </p>
             </div>
           </div>
