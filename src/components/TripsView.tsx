@@ -25,6 +25,8 @@ interface TripsViewProps {
 export function TripsView({ uid, workspace, trips, vehicles, drivers, customers, onRefresh }: TripsViewProps) {
   const [showCreate, setShowCreate] = useState(false);
   const [printTrip, setPrintTrip] = useState<TripDoc | null>(null);
+  const [settleTrip, setSettleTrip] = useState<TripDoc | null>(null);
+  const [copiedLr, setCopiedLr] = useState('');
   const [error, setError] = useState('');
 
   const [form, setForm] = useState(() => ({
@@ -295,6 +297,27 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                         >
                           WA
                         </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          title="Trip-Level P&L & Driver Settlement Slip"
+                          onClick={() => setSettleTrip(t)}
+                        >
+                          Settle
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          title="Copy Public Customer Tracking Link"
+                          onClick={() => {
+                            const url = `${window.location.origin}/?track=${encodeURIComponent(t.lrNumber)}`;
+                            navigator.clipboard?.writeText(url).catch(() => {});
+                            setCopiedLr(t.lrNumber);
+                            setTimeout(() => setCopiedLr(''), 2500);
+                          }}
+                        >
+                          {copiedLr === t.lrNumber ? 'Copied!' : 'Track'}
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -461,6 +484,48 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                 <span>Authorized Signatory</span>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {settleTrip && (
+        <div className="modal-backdrop">
+          <div className="modal" style={{ maxWidth: 620 }}>
+            <div className="modal-head no-print">
+              <h3>Trip-Level P&amp;L &amp; Driver Settlement Slip</h3>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => window.print()}>
+                  <Printer size={14} /> Print / PDF
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSettleTrip(null)}>
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+            {(() => {
+              const batta = Math.round(settleTrip.freightAmount * 0.08);
+              const hireOrAdv = settleTrip.truckSource === 'market' ? (settleTrip.lorryHireCost || 0) : settleTrip.advanceAmount;
+              const estNet = settleTrip.freightAmount - hireOrAdv - batta;
+              return (
+                <div style={{ border: '1px solid var(--border-strong)', borderRadius: 8, padding: 18 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <div>
+                      <strong>{workspace.name}</strong>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Settlement for {settleTrip.lrNumber} • {settleTrip.origin} → {settleTrip.destination}</div>
+                    </div>
+                    <span className="badge badge-info">{settleTrip.registrationNo}</span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: '0.86rem', marginBottom: 14 }}>
+                    <div><strong>Party Freight / Fare:</strong> {formatMoney(settleTrip.freightAmount, workspace.currency)}</div>
+                    <div><strong>Driver:</strong> {settleTrip.driverName || 'Assigned Driver'}</div>
+                    <div><strong>{settleTrip.truckSource === 'market' ? 'Broker Lorry Hire:' : 'Advance Paid:'}</strong> {formatMoney(hireOrAdv, workspace.currency)}</div>
+                    <div><strong>Est. Driver Batta (8%):</strong> {formatMoney(batta, workspace.currency)}</div>
+                    <div><strong>Net Trip Profit:</strong> <strong style={{ color: estNet >= 0 ? 'var(--success)' : 'var(--danger)' }}>{formatMoney(estNet, workspace.currency)}</strong></div>
+                    <div><strong>POD Status:</strong> {settleTrip.podStatus.toUpperCase()}</div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

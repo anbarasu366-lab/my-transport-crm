@@ -24,6 +24,7 @@ import { FinanceView } from './components/FinanceView';
 import { SaasSettingsView } from './components/SaasSettingsView';
 import { AutomationHubView } from './components/AutomationHubView';
 import { DriverModeView } from './components/DriverModeView';
+import { BrandLogo3D } from './components/BrandLogo3D';
 
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
@@ -37,6 +38,7 @@ export function App() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [booting, setBooting] = useState(true);
   const [tab, setTab] = useState<TabKey>('dashboard');
+  const [branchFilter, setBranchFilter] = useState('All Branches');
   const [theme, setTheme] = useState<ThemeKey>(() => {
     const saved = localStorage.getItem('mtcrm_theme');
     return saved === 'midnight' || saved === 'ocean' ? saved : 'light';
@@ -130,6 +132,47 @@ export function App() {
     await signOut(auth);
   }
 
+  const trackLr = new URLSearchParams(window.location.search).get('track');
+  if (trackLr) {
+    const demoMatch = getDemoData().trips.find((t) => t.lrNumber.toLowerCase() === trackLr.toLowerCase()) || trips.find((t) => t.lrNumber.toLowerCase() === trackLr.toLowerCase());
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: 'var(--bg-canvas)' }}>
+        <div className="card" style={{ maxWidth: 520, width: '100%', padding: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+            <BrandLogo3D size={40} />
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Live Consignment Tracking</h2>
+              <div className="mono" style={{ fontSize: '0.82rem', color: 'var(--accent)', fontWeight: 700 }}>{trackLr}</div>
+            </div>
+          </div>
+          {demoMatch ? (
+            <div style={{ display: 'grid', gap: 10, fontSize: '0.88rem', marginBottom: 16 }}>
+              <div><strong>Route:</strong> {demoMatch.origin} → {demoMatch.destination}</div>
+              <div><strong>Vehicle:</strong> <span className="mono">{demoMatch.registrationNo}</span> ({demoMatch.driverName})</div>
+              <div><strong>Status:</strong> <span className="badge badge-info">{demoMatch.status.replace('_', ' ').toUpperCase()}</span> • POD: <strong>{demoMatch.podStatus.toUpperCase()}</strong></div>
+              {demoMatch.ewayBillNo && <div><strong>E-Way Bill:</strong> <span className="mono">{demoMatch.ewayBillNo}</span></div>}
+            </div>
+          ) : (
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+              Consignment <strong>{trackLr}</strong> is active on My Transport CRM. Contact dispatch for live GPS coordinates.
+            </p>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              const u = new URL(window.location.href);
+              u.searchParams.delete('track');
+              window.location.href = u.toString();
+            }}
+          >
+            Open Full My Transport CRM
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (booting) {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--text-secondary)' }}>
@@ -167,9 +210,7 @@ export function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <div className="auth-brand-mark">
-            <Truck size={19} />
-          </div>
+          <BrandLogo3D size={34} />
           <div className="sidebar-brand-text">
             <strong>My Transport CRM</strong>
             <span>{workspace.businessType.toUpperCase()} • {workspace.plan.toUpperCase()}</span>
@@ -217,10 +258,24 @@ export function App() {
           <div className="topbar-title">
             <h1>{workspace.name}</h1>
             <p>
-              {demoMode ? 'Interactive Demo Mode' : fbUser?.displayName || fbUser?.email} • {navItems.find((n) => n.key === tab)?.label}
+              {demoMode ? 'Interactive Demo Mode' : fbUser?.displayName || fbUser?.email} • {branchFilter} • {navItems.find((n) => n.key === tab)?.label}
             </p>
           </div>
           <div className="topbar-actions">
+            <select
+              id="branch-filter"
+              aria-label="Branch Filter"
+              className="select"
+              style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
+              value={branchFilter}
+              onChange={(e) => setBranchFilter(e.target.value)}
+            >
+              <option value="All Branches">All Branches</option>
+              <option value="Mumbai HQ">Mumbai HQ</option>
+              <option value="Pune Hub">Pune Hub</option>
+              <option value="Ahmedabad Hub">Ahmedabad Hub</option>
+              <option value="Bengaluru Hub">Bengaluru Hub</option>
+            </select>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               <Palette size={14} />
               <select

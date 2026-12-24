@@ -14,6 +14,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
+import { BrandLogo3D } from './BrandLogo3D';
 
 interface LandingPageProps {
   onPreferredTypeSelected: (type: 'individual' | 'company' | 'enterprise') => void;
@@ -79,9 +80,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
       <header className="fp-nav">
         <div className="fp-container fp-nav-inner">
           <div className="fp-brand">
-            <div className="auth-brand-mark">
-              <Truck size={19} />
-            </div>
+            <BrandLogo3D size={36} />
             <span>My Transport CRM</span>
           </div>
 

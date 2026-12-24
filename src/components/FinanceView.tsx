@@ -30,7 +30,7 @@ interface FinanceViewProps {
 }
 
 export function FinanceView({ uid, workspace, invoices, expenses, customers, vehicles, trips, onRefresh }: FinanceViewProps) {
-  const [subTab, setSubTab] = useState<'invoices' | 'expenses' | 'customers'>('invoices');
+  const [subTab, setSubTab] = useState<'invoices' | 'expenses' | 'customers' | 'daily' | 'tds'>('invoices');
   const [showModal, setShowModal] = useState<'invoice' | 'expense' | 'customer' | null>(null);
   const [printInv, setPrintInv] = useState<InvoiceDoc | null>(null);
   const [error, setError] = useState('');
@@ -190,6 +190,12 @@ export function FinanceView({ uid, workspace, invoices, expenses, customers, veh
           </button>
           <button id="fin-tab-customers" type="button" className={`btn ${subTab === 'customers' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setSubTab('customers')}>
             <Building2 size={16} /> Customers ({customers.length})
+          </button>
+          <button id="fin-tab-daily" type="button" className={`btn ${subTab === 'daily' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setSubTab('daily')}>
+            Daily Profit &amp; Balance
+          </button>
+          <button id="fin-tab-tds" type="button" className={`btn ${subTab === 'tds' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setSubTab('tds')}>
+            TDS 194C &amp; Brokers
           </button>
         </div>
 
@@ -398,6 +404,182 @@ export function FinanceView({ uid, workspace, invoices, expenses, customers, veh
           </div>
         </div>
       )}
+
+      {subTab === 'daily' && (() => {
+        const allDates = Array.from(
+          new Set([
+            ...trips.map((t) => t.dispatchDate).filter(Boolean),
+            ...expenses.map((e) => e.expenseDate).filter(Boolean),
+          ])
+        ).sort();
+        let runningBalance = 0;
+        const dailyRows = allDates.map((dt) => {
+          const dayTrips = trips.filter((t) => t.dispatchDate === dt);
+          const dayExpenses = expenses.filter((e) => e.expenseDate === dt);
+          const revenue = dayTrips.reduce((s, t) => s + Number(t.freightAmount || 0), 0);
+          const expTotal = dayExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+          const net = revenue - expTotal;
+          runningBalance += net;
+          return { date: dt, tripsCount: dayTrips.length, revenue, expTotal, net, runningBalance };
+        });
+        const receivables = invoices.reduce((s, i) => s + Math.max(0, Number(i.totalAmount || 0) - Number(i.paidAmount || 0)), 0);
+        const brokerPayables = trips.filter((t) => t.truckSource === 'market').reduce((s, t) => s + Number(t.lorryHireCost || 0), 0);
+        const netWorth = runningBalance + receivables - brokerPayables;
+
+        return (
+          <div style={{ display: 'grid', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+              <div className="card">
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Operating Cash Balance</div>
+                <strong className="num" style={{ fontSize: '1.25rem', color: runningBalance >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                  {formatMoney(runningBalance, workspace.currency)}
+                </strong>
+              </div>
+              <div className="card">
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Assets: Receivables Due</div>
+                <strong className="num" style={{ fontSize: '1.25rem', color: 'var(--accent)' }}>
+                  {formatMoney(receivables, workspace.currency)}
+                </strong>
+              </div>
+              <div className="card">
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Liabilities: Broker Payables</div>
+                <strong className="num" style={{ fontSize: '1.25rem', color: 'var(--warning)' }}>
+                  {formatMoney(brokerPayables, workspace.currency)}
+                </strong>
+              </div>
+              <div className="card">
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Net Worth / Closing Balance</div>
+                <strong className="num" style={{ fontSize: '1.25rem' }}>{formatMoney(netWorth, workspace.currency)}</strong>
+              </div>
+            </div>
+
+            <div className="card">
+              <div className="section-head">
+                <div>
+                  <h2>All-Days Profit &amp; Balance Sheet (Trucks, Taxis &amp; Bikes)</h2>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                    Day-by-day revenue, fuel/toll expenses, net daily profit, and running cash balance.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={dailyRows.length === 0}
+                  onClick={() =>
+                    exportToCsv(
+                      `Daily-Profit-Balance-${new Date().toISOString().slice(0, 10)}.csv`,
+                      ['Date', 'Trips/Rides', 'Revenue', 'Expenses', 'Net Profit', 'Running Balance'],
+                      dailyRows.map((r) => [r.date, r.tripsCount, r.revenue, r.expTotal, r.net, r.runningBalance])
+                    )
+                  }
+                >
+                  <Download size={14} /> Export Daily P&amp;L CSV
+                </button>
+              </div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Trips / Rides</th>
+                      <th style={{ textAlign: 'right' }}>Gross Revenue</th>
+                      <th style={{ textAlign: 'right' }}>Fuel &amp; Expenses</th>
+                      <th style={{ textAlign: 'right' }}>Net Daily Profit</th>
+                      <th style={{ textAlign: 'right' }}>Running Balance</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dailyRows.length === 0 ? (
+                      <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>No daily trips or expenses logged yet.</td></tr>
+                    ) : (
+                      [...dailyRows].reverse().map((r) => (
+                        <tr key={r.date}>
+                          <td className="mono" style={{ fontWeight: 700 }}>{r.date}</td>
+                          <td>{r.tripsCount}</td>
+                          <td className="num">{formatMoney(r.revenue, workspace.currency)}</td>
+                          <td className="num">{formatMoney(r.expTotal, workspace.currency)}</td>
+                          <td className="num" style={{ fontWeight: 700, color: r.net >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                            {formatMoney(r.net, workspace.currency)}
+                          </td>
+                          <td className="num" style={{ fontWeight: 700 }}>{formatMoney(r.runningBalance, workspace.currency)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {subTab === 'tds' && (() => {
+        const marketTrips = trips.filter((t) => t.truckSource === 'market' || (t.lorryHireCost && t.lorryHireCost > 0));
+        return (
+          <div className="card">
+            <div className="section-head">
+              <div>
+                <h2>TDS Section 194C &amp; Broker Ledger Reconciliation</h2>
+                <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                  Automatic 1% Individual / 2% Company TDS 194C calculation on market truck lorry hire payments.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={marketTrips.length === 0}
+                onClick={() =>
+                  exportToCsv(
+                    `TDS-194C-Brokers-${new Date().toISOString().slice(0, 10)}.csv`,
+                    ['LR No', 'Broker', 'Vehicle', 'Lorry Hire', 'TDS 194C (1%)', 'Net Payable'],
+                    marketTrips.map((t) => {
+                      const hire = Number(t.lorryHireCost || 0);
+                      const tds = Math.round(hire * 0.01);
+                      return [t.lrNumber, t.brokerName || 'Market Broker', t.registrationNo, hire, tds, hire - tds];
+                    })
+                  )
+                }
+              >
+                <Download size={14} /> Export TDS 194C CSV
+              </button>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>LR No</th>
+                    <th>Broker / Partner</th>
+                    <th>Vehicle</th>
+                    <th style={{ textAlign: 'right' }}>Lorry Hire</th>
+                    <th style={{ textAlign: 'right' }}>TDS 194C (1%)</th>
+                    <th style={{ textAlign: 'right' }}>Net Payable</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {marketTrips.length === 0 ? (
+                    <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>No market truck hires recorded yet.</td></tr>
+                  ) : (
+                    marketTrips.map((t) => {
+                      const hire = Number(t.lorryHireCost || 0);
+                      const tds = Math.round(hire * 0.01);
+                      return (
+                        <tr key={t.id}>
+                          <td className="mono" style={{ fontWeight: 700 }}>{t.lrNumber}</td>
+                          <td>{t.brokerName || 'Market Broker'}</td>
+                          <td className="mono">{t.registrationNo}</td>
+                          <td className="num">{formatMoney(hire, workspace.currency)}</td>
+                          <td className="num" style={{ color: 'var(--warning)' }}>{formatMoney(tds, workspace.currency)}</td>
+                          <td className="num" style={{ fontWeight: 700 }}>{formatMoney(hire - tds, workspace.currency)}</td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
       {showModal === 'invoice' && (
         <div className="modal-backdrop">
