@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from 'firebase/auth';
-import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone } from 'lucide-react';
+import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import {
   ensureWorkspace,
@@ -28,6 +28,7 @@ import { DriverModeView } from './components/DriverModeView';
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
 type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'automation' | 'driver' | 'settings';
+type ThemeKey = 'light' | 'midnight' | 'ocean';
 
 export function App() {
   const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
@@ -36,9 +37,18 @@ export function App() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [booting, setBooting] = useState(true);
   const [tab, setTab] = useState<TabKey>('dashboard');
+  const [theme, setTheme] = useState<ThemeKey>(() => {
+    const saved = localStorage.getItem('mtcrm_theme');
+    return saved === 'midnight' || saved === 'ocean' ? saved : 'light';
+  });
   const [aiOpen, setAiOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
   const preferredTypeRef = useRef<'individual' | 'company' | 'enterprise'>('individual');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('mtcrm_theme', theme);
+  }, [theme]);
 
   const [vehicles, setVehicles] = useState<VehicleDoc[]>([]);
   const [drivers, setDrivers] = useState<DriverDoc[]>([]);
@@ -211,6 +221,21 @@ export function App() {
             </p>
           </div>
           <div className="topbar-actions">
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              <Palette size={14} />
+              <select
+                id="theme-switcher"
+                aria-label="Application Theme"
+                className="select"
+                style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as ThemeKey)}
+              >
+                <option value="light">Daylight</option>
+                <option value="midnight">Midnight Dark</option>
+                <option value="ocean">Ocean Logistics</option>
+              </select>
+            </label>
             {demoMode && (
               <button type="button" className="btn btn-primary btn-sm" onClick={handleGoogleSignInFromDemo}>
                 Sign In with Google to Save

@@ -35,6 +35,53 @@
   --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
 }
 
+[data-theme='midnight'] {
+  --bg-canvas: hsl(222, 32%, 9%);
+  --bg-surface: hsl(222, 28%, 14%);
+  --bg-subtle: hsl(222, 24%, 19%);
+  --bg-sidebar: hsl(224, 38%, 7%);
+  --bg-sidebar-hover: hsl(224, 30%, 15%);
+  --bg-sidebar-active: hsl(214, 82%, 48%);
+
+  --text-primary: hsl(210, 35%, 94%);
+  --text-secondary: hsl(215, 18%, 72%);
+  --text-muted: hsl(215, 14%, 56%);
+
+  --border-subtle: hsl(222, 22%, 24%);
+  --border-strong: hsl(222, 22%, 34%);
+
+  --accent: hsl(210, 92%, 58%);
+  --accent-hover: hsl(210, 92%, 50%);
+  --accent-soft: hsla(210, 90%, 55%, 0.16);
+
+  --success: hsl(152, 65%, 48%);
+  --success-soft: hsla(152, 65%, 45%, 0.16);
+  --warning: hsl(38, 92%, 56%);
+  --warning-soft: hsla(38, 92%, 50%, 0.16);
+  --danger: hsl(0, 78%, 62%);
+  --danger-soft: hsla(0, 78%, 55%, 0.16);
+}
+
+[data-theme='ocean'] {
+  --bg-canvas: hsl(192, 30%, 96%);
+  --bg-surface: hsl(0, 0%, 100%);
+  --bg-subtle: hsl(190, 24%, 92%);
+  --bg-sidebar: hsl(192, 54%, 14%);
+  --bg-sidebar-hover: hsl(192, 46%, 20%);
+  --bg-sidebar-active: hsl(174, 72%, 36%);
+
+  --text-primary: hsl(195, 40%, 13%);
+  --text-secondary: hsl(195, 18%, 40%);
+  --text-muted: hsl(195, 14%, 56%);
+
+  --border-subtle: hsl(192, 22%, 87%);
+  --border-strong: hsl(192, 20%, 76%);
+
+  --accent: hsl(174, 75%, 36%);
+  --accent-hover: hsl(174, 75%, 30%);
+  --accent-soft: hsl(174, 65%, 92%);
+}
+
 *,
 *::before,
 *::after {
