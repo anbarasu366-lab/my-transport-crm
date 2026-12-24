@@ -555,6 +555,7 @@ tr:hover td {
   font-family: inherit;
   font-size: 0.86rem;
   font-weight: 600;
+  text-decoration: none;
   border: 1px solid transparent;
   cursor: pointer;
   transition: all 0.14s ease;
@@ -1201,6 +1202,13 @@ tr:hover td {
 @media (max-width: 600px) {
   .fp-features-grid {
     grid-template-columns: 1fr;
+  }
+  .fp-container {
+    padding: 0 14px;
+  }
+  .fp-brand {
+    white-space: nowrap;
+    font-size: 0.9rem;
   }
 }
 
