@@ -5,6 +5,7 @@ import {
   doc,
   getDocs,
   query,
+  setDoc,
   updateDoc,
   where,
 } from 'firebase/firestore';
@@ -27,6 +28,15 @@ export interface Workspace {
   address: string;
   phone: string;
   currency: string;
+  createdAt: string;
+}
+
+export interface MemberDoc {
+  id: string;
+  uid: string;
+  email: string;
+  displayName: string;
+  role: 'dispatcher' | 'accountant' | 'driver';
   createdAt: string;
 }
 
@@ -92,6 +102,11 @@ export interface TripDoc {
   dispatchDate: string;
   deliveryDate: string;
   podStatus: string;
+  ewayBillNo?: string;
+  ewayExpiry?: string;
+  truckSource?: 'own' | 'market';
+  brokerName?: string;
+  lorryHireCost?: number;
   createdAt: string;
 }
 
@@ -687,3 +702,74 @@ export const DEMO_SNAPSHOT: {
     { id: 'i2', ownerId: 'demo', invoiceNo: 'INV-BEL-2026-88', customerId: 'c3', customerCompany: 'IndoAgro Exports', customerName: 'Deepak Agarwal', customerGst: '08AAACI4410P1Z8', tripId: 'tr3', lrNumber: 'LR-BEL-398', subtotal: 46000, gstRate: 5, gstAmount: 2300, totalAmount: 48300, paidAmount: 48300, status: 'paid', dueDate: '2026-12-28', issuedDate: '2026-12-18', createdAt: '2026-12-18T00:00:00Z' },
   ],
 };
+
+let demoMembers: MemberDoc[] = [
+  { id: 'm1', uid: 'm1', email: 'dispatch@bharatlogistics.in', displayName: 'Sanjay Kulkarni', role: 'dispatcher', createdAt: '2026-12-02T00:00:00Z' },
+  { id: 'm2', uid: 'm2', email: 'accounts@bharatlogistics.in', displayName: 'Neha Deshmukh', role: 'accountant', createdAt: '2026-12-03T00:00:00Z' },
+];
+
+export async function loadWorkspaceMembers(workspaceId: string): Promise<MemberDoc[]> {
+  if (demoActive) return [...demoMembers];
+  try {
+    const snap = await getDocs(collection(db, 'workspaces', workspaceId, 'members'));
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Record<string, unknown>) }) as MemberDoc);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `workspaces/${workspaceId}/members`);
+  }
+}
+
+export async function addWorkspaceMember(
+  workspaceId: string,
+  workspace: Workspace,
+  currentCount: number,
+  input: { uid: string; email: string; displayName: string; role: 'dispatcher' | 'accountant' | 'driver' }
+) {
+  const maxUsers = PLAN_LIMITS[workspace.plan]?.maxUsers ?? 2;
+  if (currentCount + 1 >= maxUsers) {
+    throw new Error(`Team member limit reached (${maxUsers} users on ${workspace.plan} plan). Upgrade your SaaS plan.`);
+  }
+  const cleanUid = input.uid.trim() || `user-${Date.now()}`;
+  const memberData = {
+    uid: cleanUid,
+    email: input.email.trim().toLowerCase(),
+    displayName: input.displayName.trim(),
+    role: input.role,
+    createdAt: new Date().toISOString(),
+  };
+  if (demoActive) {
+    demoMembers.unshift({ id: cleanUid, ...memberData });
+    return;
+  }
+  try {
+    await setDoc(doc(db, 'workspaces', workspaceId, 'members', cleanUid), memberData);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `workspaces/${workspaceId}/members/${cleanUid}`);
+  }
+}
+
+export async function removeWorkspaceMember(workspaceId: string, memberUid: string) {
+  if (demoActive) {
+    demoMembers = demoMembers.filter((m) => m.uid !== memberUid);
+    return;
+  }
+  try {
+    await deleteDoc(doc(db, 'workspaces', workspaceId, 'members', memberUid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `workspaces/${workspaceId}/members/${memberUid}`);
+  }
+}
+
+export function exportToCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
+  const escape = (val: string | number) => {
+    const s = String(val ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}

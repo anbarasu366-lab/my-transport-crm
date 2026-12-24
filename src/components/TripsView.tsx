@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Plus, Printer, X, CheckCircle2 } from 'lucide-react';
+import { Plus, Printer, X, CheckCircle2, Download } from 'lucide-react';
 import {
   addTripDoc,
+  exportToCsv,
   formatMoney,
   updateTripStatusDoc,
   type CustomerDoc,
@@ -27,7 +28,11 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
   const [error, setError] = useState('');
 
   const [form, setForm] = useState(() => ({
+    truckSource: 'own' as 'own' | 'market',
     vehicleId: vehicles[0]?.id || '',
+    marketRegNo: '',
+    brokerName: '',
+    lorryHireCost: '0',
     driverId: vehicles[0]?.assignedDriverId || drivers[0]?.id || '',
     customerId: customers[0]?.id || '',
     origin: '',
@@ -36,6 +41,8 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
     weightTons: '18',
     freightAmount: '45000',
     advanceAmount: '15000',
+    ewayBillNo: '',
+    ewayExpiry: '',
     dispatchDate: new Date().toISOString().slice(0, 10),
     autoInvoice: true,
   }));
@@ -53,21 +60,22 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
     e.preventDefault();
     setError('');
     try {
+      const isMarket = form.truckSource === 'market';
       const veh = vehicles.find((v) => v.id === (form.vehicleId || vehicles[0]?.id));
       const drv = drivers.find((d) => d.id === form.driverId);
       const cust = customers.find((c) => c.id === (form.customerId || customers[0]?.id));
-      if (!veh || !cust) {
+      if ((!isMarket && !veh) || !cust) {
         setError('Please select a vehicle and customer.');
         return;
       }
       await addTripDoc(
         uid,
         {
-          vehicleId: veh.id,
-          driverId: drv?.id || '',
+          vehicleId: isMarket ? 'market' : veh!.id,
+          driverId: isMarket ? '' : drv?.id || '',
           customerId: cust.id,
-          registrationNo: veh.registrationNo,
-          driverName: drv?.name || '',
+          registrationNo: isMarket ? form.marketRegNo.toUpperCase().trim() || 'MARKET-TRUCK' : veh!.registrationNo,
+          driverName: isMarket ? form.brokerName || 'Market Broker' : drv?.name || '',
           customerCompany: cust.company,
           origin: form.origin,
           destination: form.destination,
@@ -77,12 +85,17 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
           advanceAmount: Number(form.advanceAmount),
           status: 'dispatched',
           dispatchDate: form.dispatchDate,
+          ewayBillNo: form.ewayBillNo.trim(),
+          ewayExpiry: form.ewayExpiry,
+          truckSource: form.truckSource,
+          brokerName: isMarket ? form.brokerName.trim() : '',
+          lorryHireCost: isMarket ? Number(form.lorryHireCost || 0) : 0,
         },
         form.autoInvoice,
         cust
       );
       setShowCreate(false);
-      setForm((prev) => ({ ...prev, origin: '', destination: '', cargoDesc: '' }));
+      setForm((prev) => ({ ...prev, origin: '', destination: '', cargoDesc: '', ewayBillNo: '', marketRegNo: '', brokerName: '' }));
       onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create dispatch');
@@ -99,20 +112,50 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
     }
   }
 
+  function handleExportCsv() {
+    exportToCsv(
+      `LR-Register-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['LR Number', 'Dispatch Date', 'Source', 'Vehicle', 'Driver/Broker', 'Customer', 'Origin', 'Destination', 'Cargo', 'Weight (T)', 'Freight', 'Advance', 'Lorry Hire', 'E-Way Bill', 'Status', 'POD'],
+      trips.map((t) => [
+        t.lrNumber,
+        t.dispatchDate,
+        t.truckSource || 'own',
+        t.registrationNo,
+        t.driverName,
+        t.customerCompany,
+        t.origin,
+        t.destination,
+        t.cargoDesc,
+        t.weightTons,
+        t.freightAmount,
+        t.advanceAmount,
+        t.lorryHireCost || 0,
+        t.ewayBillNo || '',
+        t.status,
+        t.podStatus,
+      ])
+    );
+  }
+
   return (
     <div>
       {error && <div className="alert alert-error">{error}</div>}
 
       <div className="card" style={{ marginBottom: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: '1.02rem' }}>Dispatch Board &amp; Lorry Receipts (LR)</h2>
+          <h2 style={{ margin: 0, fontSize: '1.02rem' }}>Dispatch Board, E-Way Bills &amp; Lorry Receipts (LR)</h2>
           <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-            Track active loads, update transit status, verify PODs, and print Lorry Receipts.
+            Dispatch Own Fleet or Market/Broker Trucks, track E-Way Bills, verify PODs, and export LR registers.
           </p>
         </div>
-        <button id="new-trip-btn" type="button" className="btn btn-primary" onClick={() => setShowCreate(true)} disabled={customers.length === 0}>
-          <Plus size={16} /> New Dispatch (LR)
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button id="export-trips-csv-btn" type="button" className="btn btn-secondary btn-sm" onClick={handleExportCsv} disabled={trips.length === 0}>
+            <Download size={14} /> Export LR CSV
+          </button>
+          <button id="new-trip-btn" type="button" className="btn btn-primary" onClick={() => setShowCreate(true)} disabled={customers.length === 0}>
+            <Plus size={16} /> New Dispatch (LR)
+          </button>
+        </div>
       </div>
 
       {customers.length === 0 && (
@@ -124,11 +167,11 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
           <table>
             <thead>
               <tr>
-                <th>LR Number</th>
+                <th>LR &amp; E-Way Bill</th>
                 <th>Route &amp; Customer</th>
-                <th>Vehicle / Driver</th>
+                <th>Vehicle / Source</th>
                 <th>Cargo</th>
-                <th>Freight / Adv</th>
+                <th>Freight / Margin</th>
                 <th>Status &amp; POD</th>
                 <th>Print LR</th>
               </tr>
@@ -146,13 +189,17 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                     <td>
                       <div className="mono" style={{ fontWeight: 700 }}>{t.lrNumber}</div>
                       <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{t.dispatchDate}</div>
+                      {t.ewayBillNo && <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--accent)' }}>EWB: {t.ewayBillNo}</div>}
                     </td>
                     <td>
                       <div style={{ fontWeight: 600 }}>{t.origin} → {t.destination}</div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t.customerCompany}</div>
                     </td>
                     <td>
-                      <div className="mono" style={{ fontWeight: 600 }}>{t.registrationNo}</div>
+                      <div className="mono" style={{ fontWeight: 600 }}>
+                        {t.registrationNo}{' '}
+                        {t.truckSource === 'market' && <span className="badge badge-warning">Market</span>}
+                      </div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t.driverName || 'Unassigned'}</div>
                     </td>
                     <td>
@@ -161,7 +208,13 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                     </td>
                     <td className="num">
                       <div style={{ fontWeight: 600 }}>{formatMoney(t.freightAmount, workspace.currency)}</div>
-                      <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>Adv: {formatMoney(t.advanceAmount, workspace.currency)}</div>
+                      {t.truckSource === 'market' && t.lorryHireCost ? (
+                        <div style={{ fontSize: '0.75rem', color: 'var(--success)' }}>
+                          Net: {formatMoney(t.freightAmount - t.lorryHireCost, workspace.currency)}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>Adv: {formatMoney(t.advanceAmount, workspace.currency)}</div>
+                      )}
                     </td>
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -210,24 +263,46 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
               </button>
             </div>
             <form onSubmit={handleCreate}>
+              <div className="form-group">
+                <label htmlFor="t-src">Truck Source</label>
+                <select id="t-src" className="select" value={form.truckSource} onChange={(e) => setForm({ ...form, truckSource: e.target.value as 'own' | 'market' })}>
+                  <option value="own">Own Fleet Vehicle</option>
+                  <option value="market">Market / Attached Broker Truck</option>
+                </select>
+              </div>
               <div className="form-grid">
-                <div className="form-group">
-                  <label htmlFor="t-veh">Vehicle (Auto-selects Driver)</label>
-                  <select id="t-veh" className="select" value={form.vehicleId} onChange={(e) => handleVehicleChange(e.target.value)}>
-                    {vehicles.map((v) => (
-                      <option key={v.id} value={v.id}>{v.registrationNo} ({v.type})</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label htmlFor="t-drv">Driver</label>
-                  <select id="t-drv" className="select" value={form.driverId} onChange={(e) => setForm({ ...form, driverId: e.target.value })}>
-                    <option value="">-- Unassigned --</option>
-                    {drivers.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
-                    ))}
-                  </select>
-                </div>
+                {form.truckSource === 'own' ? (
+                  <>
+                    <div className="form-group">
+                      <label htmlFor="t-veh">Vehicle (Auto-selects Driver)</label>
+                      <select id="t-veh" className="select" value={form.vehicleId} onChange={(e) => handleVehicleChange(e.target.value)}>
+                        {vehicles.map((v) => (
+                          <option key={v.id} value={v.id}>{v.registrationNo} ({v.type})</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="t-drv">Driver</label>
+                      <select id="t-drv" className="select" value={form.driverId} onChange={(e) => setForm({ ...form, driverId: e.target.value })}>
+                        <option value="">-- Unassigned --</option>
+                        {drivers.map((d) => (
+                          <option key={d.id} value={d.id}>{d.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="form-group">
+                      <label htmlFor="t-mreg">Market Truck No</label>
+                      <input id="t-mreg" className="input mono" required placeholder="GJ-01-XX-9988" value={form.marketRegNo} onChange={(e) => setForm({ ...form, marketRegNo: e.target.value })} />
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="t-brk">Broker / Fleet Owner Name</label>
+                      <input id="t-brk" className="input" required placeholder="e.g. Patel Roadlines" value={form.brokerName} onChange={(e) => setForm({ ...form, brokerName: e.target.value })} />
+                    </div>
+                  </>
+                )}
                 <div className="form-group">
                   <label htmlFor="t-cust">Customer / Consignor</label>
                   <select id="t-cust" className="select" value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })}>
@@ -257,17 +332,32 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                   <input id="t-wt" type="number" step="0.1" className="input" value={form.weightTons} onChange={(e) => setForm({ ...form, weightTons: e.target.value })} />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="t-fr">Freight Amount</label>
+                  <label htmlFor="t-fr">Party Freight Amount</label>
                   <input id="t-fr" type="number" className="input" value={form.freightAmount} onChange={(e) => setForm({ ...form, freightAmount: e.target.value })} />
                 </div>
+                {form.truckSource === 'market' ? (
+                  <div className="form-group">
+                    <label htmlFor="t-hire">Lorry Hire Cost (Broker)</label>
+                    <input id="t-hire" type="number" className="input" value={form.lorryHireCost} onChange={(e) => setForm({ ...form, lorryHireCost: e.target.value })} />
+                  </div>
+                ) : (
+                  <div className="form-group">
+                    <label htmlFor="t-adv">Advance Paid</label>
+                    <input id="t-adv" type="number" className="input" value={form.advanceAmount} onChange={(e) => setForm({ ...form, advanceAmount: e.target.value })} />
+                  </div>
+                )}
                 <div className="form-group">
-                  <label htmlFor="t-adv">Advance Paid</label>
-                  <input id="t-adv" type="number" className="input" value={form.advanceAmount} onChange={(e) => setForm({ ...form, advanceAmount: e.target.value })} />
+                  <label htmlFor="t-ewb">E-Way Bill No (Optional)</label>
+                  <input id="t-ewb" className="input mono" placeholder="12-digit EWB" value={form.ewayBillNo} onChange={(e) => setForm({ ...form, ewayBillNo: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="t-ewbe">E-Way Bill Expiry</label>
+                  <input id="t-ewbe" type="date" className="input" value={form.ewayExpiry} onChange={(e) => setForm({ ...form, ewayExpiry: e.target.value })} />
                 </div>
               </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.84rem', marginBottom: 14, cursor: 'pointer' }}>
                 <input type="checkbox" checked={form.autoInvoice} onChange={(e) => setForm({ ...form, autoInvoice: e.target.checked })} />
-                <span>Auto-generate 5% GST Invoice &amp; mark vehicle On Trip</span>
+                <span>Auto-generate 5% GST Invoice</span>
               </label>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setShowCreate(false)}>Cancel</button>
@@ -303,6 +393,7 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                   <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Consignment Note / LR</div>
                   <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 700 }}>{printTrip.lrNumber}</div>
                   <div style={{ fontSize: '0.8rem' }}>Date: {printTrip.dispatchDate}</div>
+                  {printTrip.ewayBillNo && <div className="mono" style={{ fontSize: '0.76rem' }}>EWB: {printTrip.ewayBillNo}</div>}
                 </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: '0.86rem', marginBottom: 14 }}>

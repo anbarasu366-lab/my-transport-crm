@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, Truck, Users, X } from 'lucide-react';
+import { Plus, Trash2, Truck, Users, X, Wallet, Printer } from 'lucide-react';
 import {
   addDriverDoc,
   addVehicleDoc,
@@ -8,6 +8,7 @@ import {
   formatMoney,
   updateVehicleStatusDoc,
   type DriverDoc,
+  type TripDoc,
   type VehicleDoc,
   type Workspace,
 } from '../crmStore';
@@ -17,14 +18,16 @@ interface FleetViewProps {
   workspace: Workspace;
   vehicles: VehicleDoc[];
   drivers: DriverDoc[];
+  trips: TripDoc[];
   onRefresh: () => void;
   onNavigatePlans: () => void;
 }
 
-export function FleetView({ uid, workspace, vehicles, drivers, onRefresh, onNavigatePlans }: FleetViewProps) {
-  const [subTab, setSubTab] = useState<'vehicles' | 'drivers'>('vehicles');
+export function FleetView({ uid, workspace, vehicles, drivers, trips, onRefresh, onNavigatePlans }: FleetViewProps) {
+  const [subTab, setSubTab] = useState<'vehicles' | 'drivers' | 'khata'>('vehicles');
   const [showVehicleModal, setShowVehicleModal] = useState(false);
   const [showDriverModal, setShowDriverModal] = useState(false);
+  const [slipDriver, setSlipDriver] = useState<DriverDoc | null>(null);
   const [error, setError] = useState('');
 
   const [vForm, setVForm] = useState({
@@ -147,7 +150,7 @@ export function FleetView({ uid, workspace, vehicles, drivers, onRefresh, onNavi
       )}
 
       <div className="card" style={{ marginBottom: 18, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             id="fleet-tab-vehicles"
             type="button"
@@ -164,6 +167,14 @@ export function FleetView({ uid, workspace, vehicles, drivers, onRefresh, onNavi
           >
             <Users size={16} /> Drivers ({drivers.length})
           </button>
+          <button
+            id="fleet-tab-khata"
+            type="button"
+            className={`btn ${subTab === 'khata' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setSubTab('khata')}
+          >
+            <Wallet size={16} /> Driver Khata
+          </button>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -176,15 +187,15 @@ export function FleetView({ uid, workspace, vehicles, drivers, onRefresh, onNavi
             <button id="add-vehicle-btn" type="button" className="btn btn-primary" onClick={() => setShowVehicleModal(true)}>
               <Plus size={16} /> Add Vehicle
             </button>
-          ) : (
+          ) : subTab === 'drivers' ? (
             <button id="add-driver-btn" type="button" className="btn btn-primary" onClick={() => setShowDriverModal(true)}>
               <Plus size={16} /> Add Driver
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
-      {subTab === 'vehicles' ? (
+      {subTab === 'vehicles' && (
         <div className="card">
           <div className="table-wrap">
             <table>
@@ -243,7 +254,9 @@ export function FleetView({ uid, workspace, vehicles, drivers, onRefresh, onNavi
             </table>
           </div>
         </div>
-      ) : (
+      )}
+
+      {subTab === 'drivers' && (
         <div className="card">
           <div className="table-wrap">
             <table>
@@ -288,6 +301,88 @@ export function FleetView({ uid, workspace, vehicles, drivers, onRefresh, onNavi
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {subTab === 'khata' && (
+        <div className="card">
+          <div className="section-head">
+            <h2>Driver Settlement &amp; Trip Khata</h2>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Driver</th>
+                  <th>Monthly Salary</th>
+                  <th>Trips Handled</th>
+                  <th>Freight Value</th>
+                  <th>Advances Paid</th>
+                  <th>Settlement Slip</th>
+                </tr>
+              </thead>
+              <tbody>
+                {drivers.length === 0 ? (
+                  <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>No drivers registered.</td></tr>
+                ) : (
+                  drivers.map((d) => {
+                    const dTrips = trips.filter((t) => t.driverId === d.id || t.driverName === d.name);
+                    const totalFr = dTrips.reduce((s, t) => s + Number(t.freightAmount || 0), 0);
+                    const totalAdv = dTrips.reduce((s, t) => s + Number(t.advanceAmount || 0), 0);
+                    return (
+                      <tr key={d.id}>
+                        <td>
+                          <div style={{ fontWeight: 600 }}>{d.name}</div>
+                          <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{d.phone}</div>
+                        </td>
+                        <td className="num">{formatMoney(d.salaryMonthly, workspace.currency)}</td>
+                        <td className="num">{dTrips.length}</td>
+                        <td className="num">{formatMoney(totalFr, workspace.currency)}</td>
+                        <td className="num">{formatMoney(totalAdv, workspace.currency)}</td>
+                        <td>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSlipDriver(d)}>
+                            <Printer size={14} /> Slip
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {slipDriver && (
+        <div className="modal-backdrop" onClick={() => setSlipDriver(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head no-print">
+              <h3>Driver Settlement Slip</h3>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => window.print()}>
+                  <Printer size={14} /> Print / PDF
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSlipDriver(null)}>
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+            <div style={{ border: '1px solid var(--border-strong)', borderRadius: 8, padding: 20 }}>
+              <strong style={{ fontSize: '1.05rem' }}>{workspace.name} — Driver Khata</strong>
+              <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginBottom: 14 }}>
+                Driver: <strong>{slipDriver.name}</strong> • License: <span className="mono">{slipDriver.licenseNo}</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: '0.86rem', marginBottom: 14 }}>
+                <div><strong>Base Salary:</strong> {formatMoney(slipDriver.salaryMonthly, workspace.currency)}</div>
+                <div><strong>Trips Assigned:</strong> {trips.filter((t) => t.driverId === slipDriver.id || t.driverName === slipDriver.name).length}</div>
+              </div>
+              <div style={{ borderTop: '1px dashed var(--border-strong)', paddingTop: 12, display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                <span>Driver Signature</span>
+                <span>Authorized Signatory</span>
+              </div>
+            </div>
           </div>
         </div>
       )}

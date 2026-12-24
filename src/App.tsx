@@ -250,6 +250,7 @@ export function App() {
                 workspace={workspace}
                 vehicles={vehicles}
                 drivers={drivers}
+                trips={trips}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
                 onNavigatePlans={() => setTab('settings')}
               />

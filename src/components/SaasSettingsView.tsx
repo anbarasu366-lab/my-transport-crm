@@ -1,6 +1,15 @@
-import { useState } from 'react';
-import { Check, Laptop, Smartphone, Globe } from 'lucide-react';
-import { formatMoney, PLAN_LIMITS, updateWorkspaceDoc, type Workspace } from '../crmStore';
+import { useCallback, useEffect, useState } from 'react';
+import { Check, Laptop, Smartphone, Globe, UserPlus, Trash2 } from 'lucide-react';
+import {
+  addWorkspaceMember,
+  formatMoney,
+  loadWorkspaceMembers,
+  PLAN_LIMITS,
+  removeWorkspaceMember,
+  updateWorkspaceDoc,
+  type MemberDoc,
+  type Workspace,
+} from '../crmStore';
 
 interface SaasSettingsViewProps {
   workspace: Workspace;
@@ -17,8 +26,36 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
     phone: workspace.phone || '',
     currency: workspace.currency || 'INR',
   });
+  const [members, setMembers] = useState<MemberDoc[]>([]);
+  const [memberForm, setMemberForm] = useState({
+    displayName: '',
+    email: '',
+    uid: '',
+    role: 'dispatcher' as 'dispatcher' | 'accountant' | 'driver',
+  });
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+
+  const refreshMembers = useCallback(async () => {
+    try {
+      const list = await loadWorkspaceMembers(workspace.id);
+      setMembers(list);
+    } catch {
+      // ignore initial load error in non-member contexts
+    }
+  }, [workspace.id]);
+
+  useEffect(() => {
+    let active = true;
+    loadWorkspaceMembers(workspace.id)
+      .then((list) => {
+        if (active) setMembers(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [workspace.id]);
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -48,6 +85,30 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
       onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Plan change failed');
+    }
+  }
+
+  async function handleAddMember(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setMsg('');
+    try {
+      await addWorkspaceMember(workspace.id, workspace, members.length, memberForm);
+      setMemberForm({ displayName: '', email: '', uid: '', role: 'dispatcher' });
+      setMsg('Team member added to workspace.');
+      await refreshMembers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add team member');
+    }
+  }
+
+  async function handleRemoveMember(memberUid: string) {
+    setError('');
+    try {
+      await removeWorkspaceMember(workspace.id, memberUid);
+      await refreshMembers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove team member');
     }
   }
 
@@ -100,34 +161,88 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
         </div>
       </div>
 
-      <div className="card">
-        <div className="section-head">
-          <h2>Workspace &amp; Business Profile</h2>
-        </div>
-        <form onSubmit={saveProfile}>
-          <div className="form-group">
-            <label htmlFor="s-name">Company / Fleet Name</label>
-            <input id="s-name" className="input" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
+      <div className="grid-2">
+        <div className="card">
+          <div className="section-head">
+            <h2>Workspace &amp; Business Profile</h2>
           </div>
-          <div className="form-grid">
+          <form onSubmit={saveProfile}>
             <div className="form-group">
-              <label htmlFor="s-gst">GSTIN / Tax ID</label>
-              <input id="s-gst" className="input mono" value={profile.gstNumber} onChange={(e) => setProfile({ ...profile, gstNumber: e.target.value })} />
+              <label htmlFor="s-name">Company / Fleet Name</label>
+              <input id="s-name" className="input" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
+            </div>
+            <div className="form-grid">
+              <div className="form-group">
+                <label htmlFor="s-gst">GSTIN / Tax ID</label>
+                <input id="s-gst" className="input mono" value={profile.gstNumber} onChange={(e) => setProfile({ ...profile, gstNumber: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label htmlFor="s-cur">Currency</label>
+                <select id="s-cur" className="select" value={profile.currency} onChange={(e) => setProfile({ ...profile, currency: e.target.value })}>
+                  <option value="INR">INR (₹)</option>
+                  <option value="USD">USD ($)</option>
+                </select>
+              </div>
             </div>
             <div className="form-group">
-              <label htmlFor="s-cur">Currency</label>
-              <select id="s-cur" className="select" value={profile.currency} onChange={(e) => setProfile({ ...profile, currency: e.target.value })}>
-                <option value="INR">INR (₹)</option>
-                <option value="USD">USD ($)</option>
+              <label htmlFor="s-addr">Registered Office Address</label>
+              <input id="s-addr" className="input" value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} />
+            </div>
+            <button type="submit" className="btn btn-primary">Save Workspace Settings</button>
+          </form>
+        </div>
+
+        <div className="card">
+          <div className="section-head">
+            <h2>Team &amp; Role-Based Access ({members.length + 1} / {PLAN_LIMITS[workspace.plan]?.maxUsers === 999 ? '∞' : PLAN_LIMITS[workspace.plan]?.maxUsers})</h2>
+          </div>
+          <div className="table-wrap" style={{ marginBottom: 14 }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {members.length === 0 ? (
+                  <tr><td colSpan={4} style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>Only Workspace Owner active. Add staff below.</td></tr>
+                ) : (
+                  members.map((m) => (
+                    <tr key={m.uid}>
+                      <td style={{ fontWeight: 600 }}>{m.displayName || m.uid}</td>
+                      <td style={{ fontSize: '0.8rem' }}>{m.email}</td>
+                      <td><span className="badge badge-info">{m.role}</span></td>
+                      <td>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => handleRemoveMember(m.uid)} title="Remove member">
+                          <Trash2 size={13} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <form onSubmit={handleAddMember} style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: 8 }}>Add Team Member</div>
+            <div className="form-grid">
+              <input className="input" placeholder="Full Name" required value={memberForm.displayName} onChange={(e) => setMemberForm({ ...memberForm, displayName: e.target.value })} />
+              <input className="input" type="email" placeholder="Work Email" required value={memberForm.email} onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })} />
+              <input className="input mono" placeholder="Firebase UID (optional)" value={memberForm.uid} onChange={(e) => setMemberForm({ ...memberForm, uid: e.target.value })} />
+              <select className="select" value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value as 'dispatcher' | 'accountant' | 'driver' })}>
+                <option value="dispatcher">Dispatcher</option>
+                <option value="accountant">Accountant</option>
+                <option value="driver">Driver</option>
               </select>
             </div>
-          </div>
-          <div className="form-group">
-            <label htmlFor="s-addr">Registered Office Address</label>
-            <input id="s-addr" className="input" value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} />
-          </div>
-          <button type="submit" className="btn btn-primary">Save Workspace Settings</button>
-        </form>
+            <button id="add-member-btn" type="submit" className="btn btn-secondary btn-sm" style={{ marginTop: 10 }}>
+              <UserPlus size={14} /> Add Team Member
+            </button>
+          </form>
+        </div>
       </div>
 
       <div className="card">

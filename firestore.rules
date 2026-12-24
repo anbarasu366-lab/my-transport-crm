@@ -106,7 +106,7 @@ service cloud.firestore {
 
     function isValidTrip(data) {
       return hasRequiredFields(['ownerId', 'lrNumber', 'vehicleId', 'customerId', 'origin', 'destination', 'cargoDesc', 'status', 'createdAt'])
-        && hasOnlyAllowedFields(['ownerId', 'lrNumber', 'vehicleId', 'driverId', 'customerId', 'registrationNo', 'driverName', 'customerCompany', 'origin', 'destination', 'cargoDesc', 'weightTons', 'freightAmount', 'advanceAmount', 'status', 'dispatchDate', 'deliveryDate', 'podStatus', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'lrNumber', 'vehicleId', 'driverId', 'customerId', 'registrationNo', 'driverName', 'customerCompany', 'origin', 'destination', 'cargoDesc', 'weightTons', 'freightAmount', 'advanceAmount', 'status', 'dispatchDate', 'deliveryDate', 'podStatus', 'ewayBillNo', 'ewayExpiry', 'truckSource', 'brokerName', 'lorryHireCost', 'createdAt'])
         && validStr(data.ownerId, 128)
         && validStr(data.lrNumber, 40)
         && validStr(data.vehicleId, 128)
@@ -125,6 +125,11 @@ service cloud.firestore {
         && validStr(data.get('dispatchDate', ''), 32)
         && validStr(data.get('deliveryDate', ''), 32)
         && validStr(data.get('podStatus', ''), 32)
+        && validStr(data.get('ewayBillNo', ''), 40)
+        && validStr(data.get('ewayExpiry', ''), 32)
+        && validStr(data.get('truckSource', 'own'), 16)
+        && validStr(data.get('brokerName', ''), 120)
+        && data.get('lorryHireCost', 0) is number
         && validStr(data.createdAt, 64);
     }
 

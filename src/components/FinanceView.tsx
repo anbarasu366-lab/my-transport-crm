@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Plus, Receipt, Fuel, Building2, Printer, X, Trash2 } from 'lucide-react';
+import { Plus, Receipt, Fuel, Building2, Printer, X, Trash2, Download } from 'lucide-react';
 import {
   addCustomerDoc,
   addExpenseDoc,
   addInvoiceDoc,
   deleteExpenseDoc,
+  exportToCsv,
   formatMoney,
   markInvoicePaidDoc,
   type CustomerDoc,
@@ -190,16 +191,64 @@ export function FinanceView({ uid, workspace, invoices, expenses, customers, veh
           </button>
         </div>
 
-        <div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {subTab === 'invoices' && (
-            <button id="add-invoice-btn" type="button" className="btn btn-primary" onClick={() => setShowModal('invoice')} disabled={customers.length === 0}>
-              <Plus size={16} /> New Invoice
-            </button>
+            <>
+              <button
+                id="export-gstr1-csv-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={invoices.length === 0}
+                onClick={() =>
+                  exportToCsv(
+                    `GSTR1-Invoices-${new Date().toISOString().slice(0, 10)}.csv`,
+                    ['Invoice No', 'Issued Date', 'Due Date', 'Customer', 'GSTIN', 'LR No', 'Subtotal', 'GST %', 'GST Amount', 'Total', 'Paid', 'Balance', 'Status'],
+                    invoices.map((i) => [
+                      i.invoiceNo,
+                      i.issuedDate,
+                      i.dueDate,
+                      i.customerCompany,
+                      i.customerGst,
+                      i.lrNumber,
+                      i.subtotal,
+                      i.gstRate,
+                      i.gstAmount,
+                      i.totalAmount,
+                      i.paidAmount,
+                      i.totalAmount - i.paidAmount,
+                      i.status,
+                    ])
+                  )
+                }
+              >
+                <Download size={14} /> Export GSTR-1 CSV
+              </button>
+              <button id="add-invoice-btn" type="button" className="btn btn-primary" onClick={() => setShowModal('invoice')} disabled={customers.length === 0}>
+                <Plus size={16} /> New Invoice
+              </button>
+            </>
           )}
           {subTab === 'expenses' && (
-            <button id="add-expense-btn" type="button" className="btn btn-primary" onClick={() => setShowModal('expense')}>
-              <Plus size={16} /> Log Expense
-            </button>
+            <>
+              <button
+                id="export-expenses-csv-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={expenses.length === 0}
+                onClick={() =>
+                  exportToCsv(
+                    `Expenses-${new Date().toISOString().slice(0, 10)}.csv`,
+                    ['Date', 'Category', 'Vehicle', 'LR No', 'Description', 'Amount'],
+                    expenses.map((ex) => [ex.expenseDate, ex.category, ex.registrationNo || 'Fleet', ex.lrNumber || '', ex.description, ex.amount])
+                  )
+                }
+              >
+                <Download size={14} /> Export CSV
+              </button>
+              <button id="add-expense-btn" type="button" className="btn btn-primary" onClick={() => setShowModal('expense')}>
+                <Plus size={16} /> Log Expense
+              </button>
+            </>
           )}
           {subTab === 'customers' && (
             <button id="add-customer-btn" type="button" className="btn btn-primary" onClick={() => setShowModal('customer')}>
