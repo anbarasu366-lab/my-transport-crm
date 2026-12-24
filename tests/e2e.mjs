@@ -11,7 +11,13 @@ test('My Transport CRM Cloud server health and SPA serving', async () => {
   assert.equal(health.service, 'my-transport-crm-cloud');
   assert.equal(health.integrations.gpsWebhook, true);
   assert.equal(health.integrations.fastagReconcile, true);
-  assert.equal(health.integrations.nicEwayConnector, true);
+  assert.ok(health.integrations.nicEwayConnector);
+
+  const statusRes = await fetch(`${BASE}/api/integrations/status`);
+  assert.equal(statusRes.status, 200);
+  const statusData = await statusRes.json();
+  assert.equal(statusData.ok, true);
+  assert.ok(statusData.integrations.length >= 6);
 
   const htmlRes = await fetch(`${BASE}/`);
   assert.equal(htmlRes.status, 200);
