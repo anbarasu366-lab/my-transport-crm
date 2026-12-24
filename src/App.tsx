@@ -18,13 +18,13 @@ import {
 import { LandingPage } from './components/LandingPage';
 import { DashboardView } from './components/DashboardView';
 import { AiCopilotDrawer } from './components/AiCopilotDrawer';
+import { FleetView } from './components/FleetView';
+import { TripsView } from './components/TripsView';
+import { FinanceView } from './components/FinanceView';
+import { SaasSettingsView } from './components/SaasSettingsView';
+import { AutomationHubView } from './components/AutomationHubView';
+import { DriverModeView } from './components/DriverModeView';
 
-const FleetView = lazy(() => import('./components/FleetView').then((m) => ({ default: m.FleetView })));
-const TripsView = lazy(() => import('./components/TripsView').then((m) => ({ default: m.TripsView })));
-const FinanceView = lazy(() => import('./components/FinanceView').then((m) => ({ default: m.FinanceView })));
-const SaasSettingsView = lazy(() => import('./components/SaasSettingsView').then((m) => ({ default: m.SaasSettingsView })));
-const AutomationHubView = lazy(() => import('./components/AutomationHubView').then((m) => ({ default: m.AutomationHubView })));
-const DriverModeView = lazy(() => import('./components/DriverModeView').then((m) => ({ default: m.DriverModeView })));
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
 type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'automation' | 'driver' | 'settings';
