@@ -72,7 +72,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
 
-  async function switchPlan(planKey: 'starter' | 'growth' | 'enterprise') {
+  async function switchPlan(planKey: 'personal' | 'starter' | 'growth' | 'enterprise') {
     setError('');
     setMsg('');
     const maxVehicles = PLAN_LIMITS[planKey].maxVehicles;
@@ -94,7 +94,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
         }),
       });
       const checkoutData = await checkoutRes.json();
-      const businessType = planKey === 'starter' ? 'individual' : planKey === 'growth' ? 'company' : 'enterprise';
+      const businessType = planKey === 'personal' || planKey === 'starter' ? 'individual' : planKey === 'growth' ? 'company' : 'enterprise';
       await updateWorkspaceDoc(workspace.id, { plan: planKey, businessType, maxVehicles });
       setMsg(
         `Switched to ${PLAN_LIMITS[planKey].label} (${billingCycle === 'annual' ? 'Annual • 2 Months Free' : 'Monthly'}: ${formatMoney(
@@ -191,7 +191,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
                   type="button"
                   className={`btn ${isCurrent ? 'btn-secondary' : 'btn-primary'}`}
                   disabled={isCurrent}
-                  onClick={() => switchPlan(key as 'starter' | 'growth' | 'enterprise')}
+                  onClick={() => switchPlan(key as 'personal' | 'starter' | 'growth' | 'enterprise')}
                 >
                   {isCurrent ? 'Active Plan' : `Switch (${billingCycle === 'annual' ? 'Annual' : 'Monthly'})`}
                 </button>

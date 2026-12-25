@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from 'firebase/auth';
-import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette } from 'lucide-react';
+import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette, Bike } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import {
   ensureWorkspace,
@@ -24,11 +24,12 @@ import { FinanceView } from './components/FinanceView';
 import { SaasSettingsView } from './components/SaasSettingsView';
 import { AutomationHubView } from './components/AutomationHubView';
 import { DriverModeView } from './components/DriverModeView';
+import { PersonalBikeView } from './components/PersonalBikeView';
 import { BrandLogo3D } from './components/BrandLogo3D';
 
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
-type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'automation' | 'driver' | 'settings';
+type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'bike' | 'automation' | 'driver' | 'settings';
 type ThemeKey = 'light' | 'midnight' | 'ocean';
 
 export function App() {
@@ -199,6 +200,7 @@ export function App() {
     { key: 'fleet', label: 'Fleet & Drivers', icon: Truck },
     { key: 'trips', label: 'Dispatch & LR', icon: Route },
     { key: 'finance', label: 'Finance & GST', icon: Wallet },
+    { key: 'bike', label: 'Personal Bike', icon: Bike },
     { key: 'automation', label: 'GPS, FASTag & WA', icon: Radio },
     { key: 'driver', label: 'Driver Mode', icon: Smartphone },
     { key: 'settings', label: 'SaaS & Setup', icon: Settings },
@@ -360,6 +362,13 @@ export function App() {
                 vehicles={vehicles}
                 trips={trips}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+              />
+            )}
+            {tab === 'bike' && (
+              <PersonalBikeView
+                uid={activeUid}
+                workspace={workspace}
+                vehicles={vehicles}
               />
             )}
             {tab === 'automation' && (

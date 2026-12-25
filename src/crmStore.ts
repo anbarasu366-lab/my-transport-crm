@@ -12,6 +12,7 @@ import {
 import { db, handleFirestoreError, OperationType } from './firebase';
 
 export const PLAN_LIMITS: Record<string, { label: string; maxVehicles: number; maxUsers: number; maxBranches: number; priceInr: number }> = {
+  personal: { label: 'Personal (1 Bike / Scooter)', maxVehicles: 1, maxUsers: 1, maxBranches: 1, priceInr: 99 },
   starter: { label: 'Starter (Individual Owner)', maxVehicles: 5, maxUsers: 2, maxBranches: 1, priceInr: 499 },
   growth: { label: 'Growth (Transport Company)', maxVehicles: 50, maxUsers: 15, maxBranches: 5, priceInr: 3499 },
   enterprise: { label: 'Enterprise (SaaS Fleet)', maxVehicles: 500, maxUsers: 999, maxBranches: 999, priceInr: 11999 },
@@ -22,7 +23,7 @@ export interface Workspace {
   ownerId: string;
   name: string;
   businessType: 'individual' | 'company' | 'enterprise';
-  plan: 'starter' | 'growth' | 'enterprise';
+  plan: 'personal' | 'starter' | 'growth' | 'enterprise';
   maxVehicles: number;
   gstNumber: string;
   address: string;
@@ -885,5 +886,60 @@ export function generateUpiPayUri(params: {
     1,
     params.amount
   ).toFixed(2)}&cu=INR&tn=${encodeURIComponent(params.note)}`;
+}
+
+export interface BikeLogDoc {
+  id: string;
+  ownerId: string;
+  vehicleId: string;
+  registrationNo: string;
+  logDate: string;
+  dailyKm: number;
+  fuelLiters: number;
+  fuelAmount: number;
+  repairAmount: number;
+  repairNotes: string;
+  createdAt: string;
+}
+
+const demoBikeLogs: BikeLogDoc[] = [
+  { id: 'bl1', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', logDate: '2026-12-24', dailyKm: 48, fuelLiters: 1.2, fuelAmount: 126, repairAmount: 0, repairNotes: 'Daily commute + express parcel', createdAt: '2026-12-24T09:00:00Z' },
+  { id: 'bl2', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', logDate: '2026-12-22', dailyKm: 62, fuelLiters: 1.5, fuelAmount: 158, repairAmount: 850, repairNotes: 'Chain Sprocket & Brake Pad Service', createdAt: '2026-12-22T09:00:00Z' },
+  { id: 'bl3', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', logDate: '2026-12-18', dailyKm: 55, fuelLiters: 1.3, fuelAmount: 136, repairAmount: 0, repairNotes: 'City office & delivery run', createdAt: '2026-12-18T09:00:00Z' },
+  { id: 'bl4', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', logDate: '2026-12-14', dailyKm: 70, fuelLiters: 1.6, fuelAmount: 168, repairAmount: 420, repairNotes: 'Engine Oil Change (10W-30)', createdAt: '2026-12-14T09:00:00Z' },
+  { id: 'bl5', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', logDate: '2026-11-28', dailyKm: 190, fuelLiters: 4.2, fuelAmount: 441, repairAmount: 1200, repairNotes: 'Rear Tyre Puncture & Clutch Cable', createdAt: '2026-11-28T09:00:00Z' },
+];
+
+export async function loadBikeLogs(uid: string): Promise<BikeLogDoc[]> {
+  if (demoActive) return [...demoBikeLogs].sort((a, b) => b.logDate.localeCompare(a.logDate));
+  try {
+    const rows = await listOwned<BikeLogDoc>('bikeLogs', uid);
+    return rows.sort((a, b) => b.logDate.localeCompare(a.logDate));
+  } catch {
+    return [];
+  }
+}
+
+export async function addBikeLogDoc(uid: string, input: Omit<BikeLogDoc, 'id' | 'ownerId' | 'createdAt'>) {
+  const row: BikeLogDoc = {
+    ...input,
+    id: `bl-${Date.now()}`,
+    ownerId: uid,
+    createdAt: new Date().toISOString(),
+  };
+  if (demoActive) {
+    demoBikeLogs.unshift(row);
+    return row;
+  }
+  try {
+    await addDoc(collection(db, 'bikeLogs'), {
+      ...input,
+      ownerId: uid,
+      createdAt: row.createdAt,
+    });
+    return row;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'bikeLogs');
+  }
 }
 

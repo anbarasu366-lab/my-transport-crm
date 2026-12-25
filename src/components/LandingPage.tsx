@@ -362,6 +362,26 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
           <div className="plans-grid">
             <div className="plan-card">
               <div>
+                <strong>Personal — 1 Bike / Scooter</strong>
+                <div className="plan-price" style={{ marginTop: 8 }}>
+                  {billingCycle === 'annual' ? '₹990' : '₹99'}{' '}
+                  <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                    / {billingCycle === 'annual' ? 'yr' : 'mo'}
+                  </span>
+                </div>
+              </div>
+              <ul className="plan-features">
+                <li><Check size={14} color="var(--success)" /> 1 Personal Bike / Scooter / Auto</li>
+                <li><Check size={14} color="var(--success)" /> Daily KM, Petrol &amp; Mileage Tracker</li>
+                <li><Check size={14} color="var(--success)" /> Weekly &amp; Monthly Repair Reports</li>
+              </ul>
+              <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => handleGoogleSignIn('individual')}>
+                Start Personal (₹99/mo)
+              </button>
+            </div>
+
+            <div className="plan-card">
+              <div>
                 <strong>Starter — Individual Owner</strong>
                 <div className="plan-price" style={{ marginTop: 8 }}>
                   {billingCycle === 'annual' ? '₹4,990' : '₹499'}{' '}
