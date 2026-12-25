@@ -41,6 +41,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
   const [otpSent, setOtpSent] = useState(false);
   const [otpMsg, setOtpMsg] = useState('');
   const [showReelModal, setShowReelModal] = useState(false);
+  const [reelMode, setReelMode] = useState<'rider' | 'fleet'>('rider');
   const [reelLang, setReelLang] = useState<LangCode>(lang);
   const [loginCategory, setLoginCategory] = useState<'rider' | 'fleet'>(() => {
     const saved = localStorage.getItem('mtcrm_app_mode');
@@ -232,12 +233,26 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 {t.openDemo} ({loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'})
               </button>
               <button
-                id="watch-reel-btn"
+                id="watch-rider-reel-btn"
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => setShowReelModal(true)}
+                onClick={() => {
+                  setReelMode('rider');
+                  setShowReelModal(true);
+                }}
               >
-                <Play size={15} /> Watch Rider &amp; Taxi + Transport Demo (60s)
+                <Play size={15} /> Rider &amp; Taxi Demo Video (60s)
+              </button>
+              <button
+                id="watch-fleet-reel-btn"
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setReelMode('fleet');
+                  setShowReelModal(true);
+                }}
+              >
+                <Play size={15} /> Trucks &amp; Transport Demo Video (60s)
               </button>
             </div>
             <div className="fp-hero-meta">
@@ -767,20 +782,39 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
       {showReelModal && (
         <div className="modal-backdrop" onClick={() => setShowReelModal(false)}>
           <div className="modal card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680, width: '100%' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8, flexWrap: 'wrap' }}>
               <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Play size={18} color="var(--accent)" /> 60-Second Demo — Rider &amp; Taxi Operators + Trucks &amp; Transport
+                <Play size={18} color="var(--accent)" /> 60-Second Demo — {reelMode === 'rider' ? 'Rider & Taxi Operators' : 'Trucks & Transport'}
               </h3>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowReelModal(false)}>
                 <X size={16} />
               </button>
             </div>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+              <button
+                id="modal-rider-video-btn"
+                type="button"
+                className={`btn btn-sm ${reelMode === 'rider' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setReelMode('rider')}
+              >
+                Rider &amp; Taxi Operators Video
+              </button>
+              <button
+                id="modal-fleet-video-btn"
+                type="button"
+                className={`btn btn-sm ${reelMode === 'fleet' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setReelMode('fleet')}
+              >
+                Trucks &amp; Transport Video
+              </button>
+            </div>
             <DemoReelPlayer
               lang={reelLang}
               onLangChange={setReelLang}
+              mode={reelMode}
               onTryLive={() => {
                 setShowReelModal(false);
-                onOpenDemo(loginCategory);
+                onOpenDemo(reelMode);
               }}
             />
           </div>

@@ -6,6 +6,7 @@ interface Props {
   lang: LangCode;
   onLangChange: (l: LangCode) => void;
   onTryLive: () => void;
+  mode?: 'rider' | 'fleet';
 }
 
 interface ReelScene {
@@ -18,50 +19,97 @@ interface ReelScene {
 
 type SixScenes = [ReelScene, ReelScene, ReelScene, ReelScene, ReelScene, ReelScene];
 
-const BASE_EN_SCENES: SixScenes = [
+const RIDER_EN_SCENES: SixScenes = [
   {
-    title: 'Step 1: Rider & Taxi Operators + 14-Language Login',
-    subtitle: 'Pick Rider & Taxi Operator or Trucks & Transport, sign in via +91 OTP, & start with 1 Bike/Cab (MH-12-BK-2041).',
+    title: 'Step 1: Rider & Taxi Login + 1 Sample Bike (MH-12-BK-2041)',
+    subtitle: 'Select Rider & Taxi Operator, sign in with +91 OTP, pick from 14 languages & start with 1 Bike/Auto/Cab.',
     badge: 'Rider & Taxi • 0:00–0:10',
     stat: '14 Languages • 10s Setup',
-    phoneHeader: 'Rider & Taxi Operators • Setup',
+    phoneHeader: 'Rider & Taxi • Onboarding',
   },
   {
-    title: 'Step 2: Rider & Taxi Operators — 1-Week Rapido / Uber / Ola Log',
-    subtitle: '1-Tap Preset: 16 rides, Cash ₹650 + Wallet ₹520, Petrol/CNG ₹155, EMI ₹150. Works offline & calculates True Net Profit!',
+    title: 'Step 2: 1-Week Rapido / Uber / Ola & Personal Ride Log',
+    subtitle: '1-Tap Preset: 14 rides, Cash ₹680 + Wallet ₹500, Petrol ₹158, EMI ₹150. Add & delete any daily shift.',
     badge: 'Rider & Taxi • 0:10–0:20',
-    stat: 'Net Profit: ₹725 (₹11.3/km)',
+    stat: '7-Day Weekly Log • Offline Ready',
     phoneHeader: 'Rider & Taxi • 1-Week Log',
   },
   {
-    title: 'Step 3: Trucks & Transport — LR, NIC E-Way & Live GPS',
-    subtitle: 'Create Sample Trip LR-BEL-401 (Nhava Sheva→Bengaluru), sync NIC E-Way Bill & track live AIS-140 GPS.',
-    badge: 'Trucks & Transport • 0:20–0:30',
-    stat: 'LR-BEL-401 • 64 km/h Live',
-    phoneHeader: 'Trucks & Transport • Dispatch',
+    title: 'Step 3: True Net Profit (After Fuel, Comm & EMI)',
+    subtitle: 'Automatically deducts Petrol/CNG, Rapido/Uber commission, daily EMI & repairs to show real net profit per km.',
+    badge: 'Rider & Taxi • 0:20–0:30',
+    stat: 'Net Profit: ₹732 (₹10.8/km)',
+    phoneHeader: 'Rider & Taxi • True Profit',
   },
   {
-    title: 'Step 4: FASTag, UPI Pay Link & TallyPrime XML',
-    subtitle: 'Auto-match FASTag tolls, check Daily Balance Sheet, send UPI Link & export TallyPrime XML.',
-    badge: 'Trucks & Transport • 0:30–0:40',
-    stat: '1-Click Tally & GST Ready',
-    phoneHeader: 'Trucks & Transport • Finance',
+    title: 'Step 4: Rider Mobile & Petrol / CNG AI Receipt OCR',
+    subtitle: 'Snap any Petrol, CNG, or Repair bill in Rider Mobile & OCR — Gemini AI auto-fills liters & ₹ amount.',
+    badge: 'Rider & Taxi • 0:30–0:40',
+    stat: '1-Snap Fuel OCR • Zero Typing',
+    phoneHeader: 'Rider Mobile & OCR',
   },
   {
-    title: 'Step 5: Rider Petrol/CNG OCR, DL KYC & Alerts',
-    subtitle: 'Snap Petrol/CNG or Diesel bills with AI OCR & track DL, Insurance expiry & Engine Oil countdown.',
+    title: 'Step 5: DL, RC, Insurance KYC & Engine Oil Countdown',
+    subtitle: 'Store Driving Licence, RC, PUC & Insurance expiry dates with automatic alerts + Engine Oil service countdown.',
     badge: 'Rider & Taxi • 0:40–0:50',
     stat: 'Oil Due in 450 km • 0 Missed',
-    phoneHeader: 'Rider & Taxi • OCR & KYC',
+    phoneHeader: 'Rider & Taxi • KYC & Alerts',
   },
   {
-    title: 'Step 6: WhatsApp Profit Card, ₹99 Plan & Referral',
-    subtitle: 'Share Rider/Taxi Profit on WhatsApp, scale with +1 Vehicle (₹49/mo) & earn +30 Free Days per referral.',
+    title: 'Step 6: Rider SaaS ₹99/mo, +1 Vehicle ₹49 & WhatsApp Card',
+    subtitle: 'Start for ₹99/mo (₹3.30/day), add a 2nd bike/cab for ₹49/mo, share profit on WhatsApp & earn +30 Free Days.',
     badge: 'Rider & Taxi • 0:50–1:00',
-    stat: '₹99/mo (₹3.30/day)',
-    phoneHeader: 'Rider & Taxi • Share & Grow',
+    stat: '₹99/mo • +30 Free Referral Days',
+    phoneHeader: 'Rider SaaS & Setup',
   },
 ];
+
+const FLEET_EN_SCENES: SixScenes = [
+  {
+    title: 'Step 1: Trucks & Transport Setup + Sample Truck (MH-43-BP-9012)',
+    subtitle: 'Select Trucks & Transport, sign in via Google/OTP, & manage 1 to 500+ trucks, trailers & containers.',
+    badge: 'Trucks & Transport • 0:00–0:10',
+    stat: '1–500+ Trucks • Multi-Branch',
+    phoneHeader: 'Trucks & Transport • Fleet',
+  },
+  {
+    title: 'Step 2: Dispatch LR / Bilty & NIC E-Way Bill Sync',
+    subtitle: 'Create Sample Trip LR-BEL-401 (Nhava Sheva→Bengaluru ₹92,000), print Lorry Receipt & verify NIC E-Way Bill.',
+    badge: 'Trucks & Transport • 0:10–0:20',
+    stat: 'LR-BEL-401 • NIC EWB Verified',
+    phoneHeader: 'Trucks & Transport • Dispatch LR',
+  },
+  {
+    title: 'Step 3: Live AIS-140 GPS & FASTag Toll Auto-Match',
+    subtitle: 'Track live truck speed & route via AIS-140 GPS webhook and auto-reconcile NHAI FASTag toll deductions.',
+    badge: 'Trucks & Transport • 0:20–0:30',
+    stat: '64 km/h Live • FASTag Synced',
+    phoneHeader: 'Trucks & Transport • GPS & FASTag',
+  },
+  {
+    title: 'Step 4: Driver Mode — Diesel Bill OCR & POD Verification',
+    subtitle: 'Drivers upload Diesel Pump bills via AI OCR and capture verified Proof of Delivery (POD) from mobile.',
+    badge: 'Trucks & Transport • 0:30–0:40',
+    stat: 'POD Verified • Diesel OCR',
+    phoneHeader: 'Trucks & Transport • Driver Mode',
+  },
+  {
+    title: 'Step 5: GST Invoices, NPCI UPI Pay Link & TallyPrime XML',
+    subtitle: 'Auto-generate 5% GST invoices, send instant WhatsApp UPI payment links & export 1-click TallyPrime XML.',
+    badge: 'Trucks & Transport • 0:40–0:50',
+    stat: 'Tally XML + GSTR-1 CSV Ready',
+    phoneHeader: 'Trucks & Transport • Finance & GST',
+  },
+  {
+    title: 'Step 6: AI Fleet Copilot, 4-Pillar Audit & ₹499–₹4,999 Plans',
+    subtitle: 'Ask AI Copilot about truck profit, run Audit PDF reports & scale without paying per-truck ₹500 fees.',
+    badge: 'Trucks & Transport • 0:50–1:00',
+    stat: 'Save ₹1.98L/yr vs Per-Truck SaaS',
+    phoneHeader: 'Trucks & Transport • AI Copilot',
+  },
+];
+
+const BASE_EN_SCENES = RIDER_EN_SCENES;
 
 const LOCALIZED_SCENES: Partial<Record<LangCode, SixScenes>> = {
   en: BASE_EN_SCENES,
@@ -199,11 +247,12 @@ const LOCALIZED_SCENES: Partial<Record<LangCode, SixScenes>> = {
   ],
 };
 
-function getScenesForLang(lang: LangCode): SixScenes {
-  return LOCALIZED_SCENES[lang] || BASE_EN_SCENES;
+function getScenesForLang(lang: LangCode, mode: 'rider' | 'fleet' = 'rider'): SixScenes {
+  if (mode === 'fleet') return FLEET_EN_SCENES;
+  return LOCALIZED_SCENES[lang] || RIDER_EN_SCENES;
 }
 
-export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
+export function DemoReelPlayer({ lang, onLangChange, onTryLive, mode = 'rider' }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(true);
@@ -213,7 +262,7 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
   const lastSpokenKeyRef = useRef<string>('');
 
   const sceneIdx = Math.min(5, Math.floor(elapsedSec / 10));
-  const scenes = getScenesForLang(lang);
+  const scenes = getScenesForLang(lang, mode);
   const currentScene = scenes[sceneIdx];
 
   const stopAllSpeech = useCallback(() => {
@@ -227,9 +276,15 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
     }
   }, []);
 
+  useEffect(() => {
+    setElapsedSec(0);
+    lastSpokenKeyRef.current = '';
+    stopAllSpeech();
+  }, [mode, stopAllSpeech]);
+
   const speakScene = useCallback(
     (targetLang: LangCode, idx: number) => {
-      const sc = getScenesForLang(targetLang)[idx];
+      const sc = getScenesForLang(targetLang, mode)[idx];
       const text = `${sc.title}. ${sc.subtitle}`;
       stopAllSpeech();
 
@@ -254,7 +309,7 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
         setVoiceStatus(`Tap Voice to hear ${LANG_LABELS[targetLang]}`);
       });
     },
-    [stopAllSpeech]
+    [stopAllSpeech, mode]
   );
 
   // Auto-advance 60-second video timer
@@ -271,11 +326,11 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
 
   useEffect(() => {
     if (!voiceOn || !playing) return;
-    const key = `${lang}:${sceneIdx}`;
+    const key = `${mode}:${lang}:${sceneIdx}`;
     if (lastSpokenKeyRef.current === key) return;
     lastSpokenKeyRef.current = key;
     speakScene(lang, sceneIdx);
-  }, [voiceOn, playing, lang, sceneIdx, speakScene]);
+  }, [voiceOn, playing, mode, lang, sceneIdx, speakScene]);
 
   useEffect(() => {
     return () => stopAllSpeech();
