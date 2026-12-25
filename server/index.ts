@@ -614,6 +614,107 @@ app.post('/api/driver/ocr-receipt', async (req, res) => {
   });
 });
 
+// 7. RouteLedger AI Copilot (Gemini 2.5 Flash + Smart Indian Rider/Fleet Fallback)
+app.post('/api/ai/copilot', async (req, res) => {
+  const { question, mode = 'fleet', lang = 'en', context = {} } = req.body || {};
+  const q = String(question || '').trim();
+  if (!q) {
+    res.status(400).json({ ok: false, error: 'Question is required' });
+    return;
+  }
+
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (geminiKey) {
+    try {
+      const systemPrompt =
+        `You are RouteLedger AI Copilot for Indian transport operators (${mode === 'rider' ? 'Rapido/Uber/Ola Riders & Taxi Operators' : 'Truck Owners & Fleet Agencies'}). ` +
+        `Reply concisely in 2-4 sentences in language code "${lang}" using ₹ INR formatting. Only use the provided live workspace metrics:\n` +
+        JSON.stringify(context);
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `${systemPrompt}\n\nUser Question: ${q}` }] }],
+          }),
+        }
+      );
+      const gJson = (await gRes.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = gJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (text) {
+        res.json({ ok: true, engine: 'gemini_2_5_flash', answer: text });
+        return;
+      }
+    } catch (err) {
+      console.error('Gemini Copilot fallback:', err);
+    }
+  }
+
+  const lower = q.toLowerCase();
+  const c = (context || {}) as Record<string, unknown>;
+  if (mode === 'rider') {
+    const netProfit = Number(c.riderNetProfit || 0);
+    const totalKm = Number(c.riderTotalKm || 0);
+    const netPerKm = totalKm > 0 ? (netProfit / totalKm).toFixed(2) : '0.00';
+    const topPlatform = String(c.riderTopPlatform || 'Rapido');
+    const riderVehicles = Number(c.vehicleCount || 1);
+    const expiring = Number(c.expiringCount || 0);
+
+    let answer = `Rider AI Summary: ${riderVehicles} active vehicle(s), Net Profit ₹${netProfit.toLocaleString('en-IN')} across ${totalKm} km (₹${netPerKm}/km). Top platform: ${topPlatform}.`;
+    let suggestedTab = 'bike';
+    let suggestedLabel = 'Open Personal Bike Log';
+
+    if (lower.includes('km') || lower.includes('mileage') || lower.includes('petrol') || lower.includes('fuel')) {
+      answer = `Your current net earning is ₹${netPerKm}/km across ${totalKm} km. Snap Petrol/CNG bills in Rider Mobile & OCR to prevent hidden ₹1,200+/mo fuel leakage.`;
+      suggestedTab = 'rider-driver';
+      suggestedLabel = 'Open Rider Mobile & OCR';
+    } else if (lower.includes('rapido') || lower.includes('uber') || lower.includes('ola') || lower.includes('platform')) {
+      answer = `Based on your logged shifts, ${topPlatform} is generating your highest net payout per km. Keep logging Cash + Wallet separately to spot commission spikes.`;
+    } else if (lower.includes('expir') || lower.includes('dl') || lower.includes('oil') || lower.includes('alert') || lower.includes('doc')) {
+      answer = expiring > 0
+        ? `Alert: ${expiring} rider vehicle document(s) (Insurance/PUC/Permit) are expiring within 60 days. Renew soon to avoid ₹2,000+ traffic challans.`
+        : 'All rider vehicle documents (Insurance, PUC, Fitness) are valid beyond 60 days.';
+    }
+
+    res.json({ ok: true, engine: 'smart_copilot', answer, suggestedTab, suggestedLabel });
+    return;
+  }
+
+  const freight = Number(c.totalFreight || 0);
+  const exp = Number(c.totalExpenses || 0);
+  const net = freight - exp;
+  const receivable = Number(c.receivable || 0);
+  const readyCount = Number(c.readyCount || 0);
+  const expiring = Number(c.expiringCount || 0);
+
+  let answer = `Fleet AI Summary: Freight ₹${freight.toLocaleString('en-IN')}, Fuel & Toll Burn ₹${exp.toLocaleString('en-IN')}, Net Margin ₹${net.toLocaleString('en-IN')}.`;
+  let suggestedTab = 'dashboard';
+  let suggestedLabel = 'View Fleet Dashboard';
+
+  if (lower.includes('truck') || lower.includes('available') || lower.includes('idle') || lower.includes('fleet')) {
+    answer = readyCount > 0
+      ? `${readyCount} truck(s) are currently Ready & idle for dispatch. Assign an active LR to maximize monthly utilization.`
+      : 'All active fleet trucks are currently on_trip or scheduled.';
+    suggestedTab = 'trips';
+    suggestedLabel = 'Open Dispatch & LR';
+  } else if (lower.includes('owe') || lower.includes('due') || lower.includes('gst') || lower.includes('receivable') || lower.includes('money')) {
+    answer = `Pending GST Receivables: ₹${receivable.toLocaleString('en-IN')}. Send NPCI UPI payment links via WhatsApp from Finance & GST to collect faster.`;
+    suggestedTab = 'finance';
+    suggestedLabel = 'Open Finance & GST';
+  } else if (lower.includes('expir') || lower.includes('doc') || lower.includes('permit') || lower.includes('insurance')) {
+    answer = expiring > 0
+      ? `${expiring} fleet vehicle(s) have Insurance, Permit, or Fitness expiring within 60 days.`
+      : 'All fleet vehicle documents are compliant beyond 60 days.';
+    suggestedTab = 'fleet';
+    suggestedLabel = 'Open Fleet & Drivers';
+  }
+
+  res.json({ ok: true, engine: 'smart_copilot', answer, suggestedTab, suggestedLabel });
+});
+
 const distDir = path.join(process.cwd(), 'dist');
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));

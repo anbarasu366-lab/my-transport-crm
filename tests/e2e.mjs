@@ -86,4 +86,32 @@ test('GPS webhook, FASTag reconcile, WhatsApp, NIC E-Way, UPI checkout, and Driv
   assert.equal(ocrData.ok, true);
   assert.equal(ocrData.extracted.amount, 4750);
   assert.equal(ocrData.extracted.liters, 50);
+
+  const aiRiderRes = await fetch(`${BASE}/api/ai/copilot`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      question: 'What is my net ₹/km?',
+      mode: 'rider',
+      lang: 'ta',
+      context: { riderNetProfit: 4200, riderTotalKm: 350, riderTopPlatform: 'Rapido', vehicleCount: 1 },
+    }),
+  });
+  const aiRiderData = await aiRiderRes.json();
+  assert.equal(aiRiderData.ok, true);
+  assert.ok(aiRiderData.answer.length > 10);
+
+  const aiFleetRes = await fetch(`${BASE}/api/ai/copilot`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      question: 'Who owes me money?',
+      mode: 'fleet',
+      lang: 'en',
+      context: { totalFreight: 192000, totalExpenses: 44200, receivable: 62000, readyCount: 1 },
+    }),
+  });
+  const aiFleetData = await aiFleetRes.json();
+  assert.equal(aiFleetData.ok, true);
+  assert.ok(aiFleetData.answer.length > 10);
 });

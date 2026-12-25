@@ -601,6 +601,7 @@ export function App() {
       </div>
 
       <AiCopilotDrawer
+        key={activeNotifMode}
         open={aiOpen}
         onClose={() => setAiOpen(false)}
         onNavigate={(t) => setTab(t as TabKey)}
@@ -610,6 +611,9 @@ export function App() {
         trips={activeTripsForAlerts}
         expenses={isRiderSection ? [] : fleetExpenses}
         invoices={invoices}
+        mode={activeNotifMode}
+        lang={lang}
+        uid={activeUid}
       />
 
       <NotificationsDrawer
