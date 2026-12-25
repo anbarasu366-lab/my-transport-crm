@@ -20,6 +20,7 @@ import { auth, googleProvider } from '../firebase';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from '../i18n';
 import { BrandLogo3D } from './BrandLogo3D';
 import { DemoReelPlayer } from './DemoReelPlayer';
+import { RouteLedgerIndiaGraphic } from './RouteLedgerIndiaGraphic';
 
 interface LandingPageProps {
   onPreferredTypeSelected: (type: 'individual' | 'company' | 'enterprise') => void;
@@ -512,9 +513,11 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
       <section id="features" className="fp-section">
         <div className="fp-container">
           <div className="fp-section-head">
-            <h2>Everything transport owners &amp; dispatchers need</h2>
-            <p>Built for speed on the road and precision in the office—with AI automation, Tally XML, and cloud sync.</p>
+            <h2>Everything Indian riders, taxi operators &amp; transport owners need</h2>
+            <p>Built for speed on Indian highways and precision in the office—with ₹ INR profit tracking, AI automation, Tally XML, and cloud sync.</p>
           </div>
+
+          <RouteLedgerIndiaGraphic />
 
           <div className="fp-features-grid">
             <div className="card">
