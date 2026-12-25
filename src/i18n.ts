@@ -23,6 +23,10 @@ export interface UiStrings {
   openDemo: string;
   featuresTitle: string;
   plansTitle: string;
+  weeklyReport: string;
+  monthlyReport: string;
+  saveDailyLog: string;
+  tyresServiceTitle: string;
 }
 
 export const TRANSLATIONS: Record<LangCode, UiStrings> = {
@@ -41,6 +45,10 @@ export const TRANSLATIONS: Record<LangCode, UiStrings> = {
     openDemo: 'Open All-Feature Demo',
     featuresTitle: 'Everything transport owners & dispatchers need',
     plansTitle: 'Stop Paying Per-Truck Tax — Simple Flat Pricing',
+    weeklyReport: 'Weekly Report',
+    monthlyReport: 'Monthly Report',
+    saveDailyLog: 'Save Daily Log',
+    tyresServiceTitle: 'Tyres & Workshop Maintenance Log',
   },
   hi: {
     navDashboard: 'डैशबोर्ड',
@@ -57,6 +65,10 @@ export const TRANSLATIONS: Record<LangCode, UiStrings> = {
     openDemo: 'पूरा डेमो देखें',
     featuresTitle: 'ट्रांसपोर्ट मालिकों और मुंशी के लिए सब कुछ',
     plansTitle: 'आसान फ्लैट प्राइसिंग — ₹99 से ₹11,999/माह',
+    weeklyReport: 'साप्ताहिक रिपोर्ट',
+    monthlyReport: 'मासिक रिपोर्ट',
+    saveDailyLog: 'दैनिक लॉग सेव करें',
+    tyresServiceTitle: 'टायर और वर्कशॉप मेंटेनेंस लॉग',
   },
   mr: {
     navDashboard: 'डॅशबोर्ड',
@@ -73,6 +85,10 @@ export const TRANSLATIONS: Record<LangCode, UiStrings> = {
     openDemo: 'संपूर्ण डेमो पहा',
     featuresTitle: 'ट्रान्सपोर्ट मालक आणि डिस्पॅचरसाठी सर्व काही',
     plansTitle: 'सोपी फ्लॅट किंमत — ₹99 ते ₹11,999/महिना',
+    weeklyReport: 'साप्ताहिक अहवाल',
+    monthlyReport: 'मासिक अहवाल',
+    saveDailyLog: 'दैनिक नोंद जतन करा',
+    tyresServiceTitle: 'टायर आणि वर्कशॉप देखभाल नोंद',
   },
   gu: {
     navDashboard: 'ડેશબોર્ડ',
@@ -89,6 +105,10 @@ export const TRANSLATIONS: Record<LangCode, UiStrings> = {
     openDemo: 'સંપૂર્ણ ડેમો જુઓ',
     featuresTitle: 'ટ્રાન્સપોર્ટ માલિકો અને ડિસ્પેચર માટે બધું જ',
     plansTitle: 'સરળ ફ્લેટ કિંમત — ₹99 થી ₹11,999/મહિનો',
+    weeklyReport: 'સાપ્તાહિક રિપોર્ટ',
+    monthlyReport: 'માસિક રિપોર્ટ',
+    saveDailyLog: 'દૈનિક લોગ સેવ કરો',
+    tyresServiceTitle: 'ટાયર અને વર્કશોપ મેન્ટેનન્સ લોગ',
   },
   ta: {
     navDashboard: 'டாஷ்போர்டு',
@@ -105,5 +125,9 @@ export const TRANSLATIONS: Record<LangCode, UiStrings> = {
     openDemo: 'முழு டெமோ பார்க்க',
     featuresTitle: 'போக்குவரத்து உரிமையாளர்களுக்கு தேவையான அனைத்தும்',
     plansTitle: 'எளிய கட்டணம் — ₹99 முதல் ₹11,999/மாதம்',
+    weeklyReport: 'வாராந்திர அறிக்கை',
+    monthlyReport: 'மாதாந்திர அறிக்கை',
+    saveDailyLog: 'தினசரி பதிவு சேமி',
+    tyresServiceTitle: 'டயர் & சர்வீஸ் பராமரிப்பு பதிவு',
   },
 };

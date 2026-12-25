@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2, Truck, Users, X, Wallet, Printer } from 'lucide-react';
 import {
   addDriverDoc,
+  addMaintenanceLogDoc,
   addVehicleDoc,
   deleteDriverDoc,
   deleteVehicleDoc,
   formatMoney,
+  loadMaintenanceLogs,
   updateVehicleStatusDoc,
   type DriverDoc,
+  type MaintenanceLogDoc,
   type TripDoc,
   type VehicleDoc,
   type Workspace,
@@ -25,12 +28,18 @@ interface FleetViewProps {
 
 export function FleetView({ uid, workspace, vehicles, drivers, trips, onRefresh, onNavigatePlans }: FleetViewProps) {
   const [subTab, setSubTab] = useState<'vehicles' | 'drivers' | 'khata' | 'maintenance'>('vehicles');
-  const [maintLogs, setMaintLogs] = useState<Array<{ id: string; regNo: string; item: string; tyreSerial: string; serviceKm: number; nextKm: number; cost: number; date: string }>>([
-    { id: 'm1', regNo: 'MH-43-BP-9012', item: 'Front Radial Tyre Pair + Alignment', tyreSerial: 'MRF-295-80R-8821', serviceKm: 208000, nextKm: 248000, cost: 34500, date: '2026-12-15' },
-    { id: 'm2', regNo: 'MH-01-TX-7788', item: 'CNG Kit Service & Engine Oil', tyreSerial: 'CEAT-185-65R-104', serviceKm: 60000, nextKm: 70000, cost: 3200, date: '2026-12-19' },
-    { id: 'm3', regNo: 'MH-12-BK-2041', item: 'Chain Sprocket & Brake Pad', tyreSerial: 'TVS-90-90-17', serviceKm: 18500, nextKm: 23500, cost: 850, date: '2026-12-22' },
-  ]);
+  const [maintLogs, setMaintLogs] = useState<MaintenanceLogDoc[]>([]);
   const [maintForm, setMaintForm] = useState({ regNo: vehicles[0]?.registrationNo || 'MH-43-BP-9012', item: '', tyreSerial: '', serviceKm: '50000', nextKm: '60000', cost: '2500' });
+
+  useEffect(() => {
+    let active = true;
+    loadMaintenanceLogs(uid).then((rows) => {
+      if (active) setMaintLogs(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, [uid]);
   const [showVehicleModal, setShowVehicleModal] = useState(false);
   const [showDriverModal, setShowDriverModal] = useState(false);
   const [slipDriver, setSlipDriver] = useState<DriverDoc | null>(null);
@@ -380,22 +389,20 @@ export function FleetView({ uid, workspace, vehicles, drivers, trips, onRefresh,
             </div>
           </div>
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (!maintForm.item.trim()) return;
-              setMaintLogs((prev) => [
-                {
-                  id: `m-${Date.now()}`,
-                  regNo: maintForm.regNo,
-                  item: maintForm.item.trim(),
-                  tyreSerial: maintForm.tyreSerial.trim() || 'N/A',
-                  serviceKm: Number(maintForm.serviceKm || 0),
-                  nextKm: Number(maintForm.nextKm || 0),
-                  cost: Number(maintForm.cost || 0),
-                  date: new Date().toISOString().slice(0, 10),
-                },
-                ...prev,
-              ]);
+              await addMaintenanceLogDoc(uid, {
+                regNo: maintForm.regNo,
+                item: maintForm.item.trim(),
+                tyreSerial: maintForm.tyreSerial.trim() || 'N/A',
+                serviceKm: Number(maintForm.serviceKm || 0),
+                nextKm: Number(maintForm.nextKm || 0),
+                cost: Number(maintForm.cost || 0),
+                date: new Date().toISOString().slice(0, 10),
+              });
+              const updated = await loadMaintenanceLogs(uid);
+              setMaintLogs(updated);
               setMaintForm((f) => ({ ...f, item: '', tyreSerial: '' }));
             }}
             style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, marginBottom: 14 }}

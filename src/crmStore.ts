@@ -945,3 +945,55 @@ export async function addBikeLogDoc(uid: string, input: Omit<BikeLogDoc, 'id' | 
   }
 }
 
+export interface MaintenanceLogDoc {
+  id: string;
+  ownerId: string;
+  regNo: string;
+  item: string;
+  tyreSerial: string;
+  serviceKm: number;
+  nextKm: number;
+  cost: number;
+  date: string;
+  createdAt: string;
+}
+
+const demoMaintenanceLogs: MaintenanceLogDoc[] = [
+  { id: 'm1', ownerId: 'demo', regNo: 'MH-43-BP-9012', item: 'Front Radial Tyre Pair + Alignment', tyreSerial: 'MRF-295-80R-8821', serviceKm: 208000, nextKm: 248000, cost: 34500, date: '2026-12-15', createdAt: '2026-12-15T00:00:00Z' },
+  { id: 'm2', ownerId: 'demo', regNo: 'MH-01-TX-7788', item: 'CNG Kit Service & Engine Oil', tyreSerial: 'CEAT-185-65R-104', serviceKm: 60000, nextKm: 70000, cost: 3200, date: '2026-12-19', createdAt: '2026-12-19T00:00:00Z' },
+  { id: 'm3', ownerId: 'demo', regNo: 'MH-12-BK-2041', item: 'Chain Sprocket & Brake Pad', tyreSerial: 'TVS-90-90-17', serviceKm: 18500, nextKm: 23500, cost: 850, date: '2026-12-22', createdAt: '2026-12-22T00:00:00Z' },
+];
+
+export async function loadMaintenanceLogs(uid: string): Promise<MaintenanceLogDoc[]> {
+  if (demoActive) return [...demoMaintenanceLogs];
+  try {
+    const rows = await listOwned<MaintenanceLogDoc>('maintenanceLogs', uid);
+    return rows.sort((a, b) => b.date.localeCompare(a.date));
+  } catch {
+    return [];
+  }
+}
+
+export async function addMaintenanceLogDoc(uid: string, input: Omit<MaintenanceLogDoc, 'id' | 'ownerId' | 'createdAt'>) {
+  const row: MaintenanceLogDoc = {
+    ...input,
+    id: `maint-${Date.now()}`,
+    ownerId: uid,
+    createdAt: new Date().toISOString(),
+  };
+  if (demoActive) {
+    demoMaintenanceLogs.unshift(row);
+    return row;
+  }
+  try {
+    await addDoc(collection(db, 'maintenanceLogs'), {
+      ...input,
+      ownerId: uid,
+      createdAt: row.createdAt,
+    });
+    return row;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'maintenanceLogs');
+  }
+}
+
