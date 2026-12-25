@@ -472,6 +472,7 @@ export function App() {
                 trips={trips}
                 vehicles={vehicles}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+                mode={appMode}
               />
             )}
             {tab === 'settings' && (
@@ -544,6 +545,16 @@ export function App() {
             </button>
           );
         })}
+        {appMode === 'rider' && (
+          <button
+            type="button"
+            className="mobile-nav-btn"
+            onClick={() => setNotifOpen(true)}
+          >
+            <Bell size={18} />
+            <span>Alerts</span>
+          </button>
+        )}
       </nav>
     </div>
   );
