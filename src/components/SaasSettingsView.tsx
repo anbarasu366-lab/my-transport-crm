@@ -39,6 +39,20 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportB
   const [error, setError] = useState('');
   const [autopayEnabled, setAutopayEnabled] = useState(true);
   const [friendRefCode, setFriendRefCode] = useState('');
+  const [riderSetup, setRiderSetup] = useState(() => {
+    try {
+      const raw = localStorage.getItem('mtc_rider_setup_v1');
+      if (raw) return JSON.parse(raw) as { primaryPlatform: string; upiId: string; defaultDailyEmi: string; oilIntervalKm: string };
+    } catch {
+      // ignore
+    }
+    return {
+      primaryPlatform: 'Rapido',
+      upiId: 'rider@ybl',
+      defaultDailyEmi: '150',
+      oilIntervalKm: '2500',
+    };
+  });
   const [bonusDays, setBonusDays] = useState<number>(() => {
     if (typeof workspace.bonusDays === 'number' && workspace.bonusDays > 0) return workspace.bonusDays;
     try {
@@ -75,7 +89,16 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportB
     setMsg('');
     try {
       await updateWorkspaceDoc(workspace.id, profile);
-      setMsg('Workspace profile saved to Cloud Firestore.');
+      if (mode === 'rider') {
+        try {
+          localStorage.setItem('mtc_rider_setup_v1', JSON.stringify(riderSetup));
+        } catch {
+          // ignore
+        }
+        setMsg('Rider & Taxi Operator setup saved.');
+      } else {
+        setMsg('Workspace profile saved to Cloud Firestore.');
+      }
       onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update profile');
@@ -152,9 +175,11 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportB
       <div className="card">
         <div className="section-head" style={{ flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <h2>SaaS Plans &amp; Vehicle Capacity</h2>
+            <h2>{mode === 'rider' ? 'Rider & Taxi SaaS Plans & Vehicle Slots' : 'SaaS Plans & Vehicle Capacity'}</h2>
             <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Active Fleet: <strong>{vehicleCount}</strong> / <strong>{workspace.maxVehicles}</strong> vehicles • 14-Day Growth Trial (No Card).
+              {mode === 'rider'
+                ? `Active Rider Vehicles: ${vehicleCount} / ${workspace.maxVehicles} • Personal Bike ₹99/mo (₹3.30/day) or Starter ₹499/mo.`
+                : `Active Fleet: ${vehicleCount} / ${workspace.maxVehicles} vehicles • 14-Day Growth Trial (No Card).`}
             </p>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -285,89 +310,181 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportB
         )}
       </div>
 
-      <div className="grid-2">
-        <div className="card">
-          <div className="section-head">
-            <h2>Workspace &amp; Business Profile</h2>
-          </div>
-          <form onSubmit={saveProfile}>
-            <div className="form-group">
-              <label htmlFor="s-name">Company / Fleet Name</label>
-              <input id="s-name" className="input" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
+      {mode === 'rider' ? (
+        <div className="grid-2">
+          <div className="card">
+            <div className="section-head">
+              <h2>Rider &amp; Taxi Operator Setup</h2>
             </div>
-            <div className="form-grid">
-              <div className="form-group">
-                <label htmlFor="s-gst">GSTIN / Tax ID</label>
-                <input id="s-gst" className="input mono" value={profile.gstNumber} onChange={(e) => setProfile({ ...profile, gstNumber: e.target.value })} />
+            <form onSubmit={saveProfile}>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label htmlFor="r-name">Rider / Operator Name</label>
+                  <input id="r-name" className="input" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="r-phone">Mobile / WhatsApp No.</label>
+                  <input id="r-phone" className="input mono" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
+                </div>
+              </div>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label htmlFor="r-platform">Primary Ride Platform</label>
+                  <select
+                    id="r-platform"
+                    className="select"
+                    value={riderSetup.primaryPlatform}
+                    onChange={(e) => setRiderSetup({ ...riderSetup, primaryPlatform: e.target.value })}
+                  >
+                    <option value="Rapido">Rapido (Bike / Auto)</option>
+                    <option value="Uber">Uber (Moto / Premier / Cab)</option>
+                    <option value="Ola">Ola (Bike / Auto / Cab)</option>
+                    <option value="Auto / Cab">Independent Auto / Taxi</option>
+                    <option value="Personal & Direct">Personal &amp; Direct Clients</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="r-upi">Settlement UPI ID</label>
+                  <input
+                    id="r-upi"
+                    className="input mono"
+                    placeholder="rider@ybl"
+                    value={riderSetup.upiId}
+                    onChange={(e) => setRiderSetup({ ...riderSetup, upiId: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label htmlFor="r-emi">Default Daily EMI / Rent (₹)</label>
+                  <input
+                    id="r-emi"
+                    type="number"
+                    className="input mono"
+                    value={riderSetup.defaultDailyEmi}
+                    onChange={(e) => setRiderSetup({ ...riderSetup, defaultDailyEmi: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="r-oil">Engine Oil Service Interval (km)</label>
+                  <input
+                    id="r-oil"
+                    type="number"
+                    className="input mono"
+                    value={riderSetup.oilIntervalKm}
+                    onChange={(e) => setRiderSetup({ ...riderSetup, oilIntervalKm: e.target.value })}
+                  />
+                </div>
               </div>
               <div className="form-group">
-                <label htmlFor="s-cur">Currency</label>
-                <select id="s-cur" className="select" value={profile.currency} onChange={(e) => setProfile({ ...profile, currency: e.target.value })}>
-                  <option value="INR">INR (₹)</option>
-                  <option value="USD">USD ($)</option>
+                <label htmlFor="r-zone">City / Operating Zone</label>
+                <input id="r-zone" className="input" value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} />
+              </div>
+              <button id="save-rider-setup-btn" type="submit" className="btn btn-primary">
+                Save Rider &amp; Taxi Setup
+              </button>
+            </form>
+          </div>
+
+          <div className="card">
+            <div className="section-head">
+              <h2>Rider &amp; Taxi Features Included</h2>
+            </div>
+            <ul className="plan-features" style={{ marginTop: 6 }}>
+              <li><Check size={14} color="var(--success)" /> <strong>1-Week Daily Ride &amp; Fuel Log</strong> — Rapido, Uber, Ola, Personal &amp; Direct Clients with Cash + Wallet split</li>
+              <li><Check size={14} color="var(--success)" /> <strong>True Net Profit Engine</strong> — Deducts Petrol/CNG, Platform Commission, EMI &amp; Repairs automatically</li>
+              <li><Check size={14} color="var(--success)" /> <strong>Offline Ride Queue</strong> — Logs rides without network and auto-syncs to Cloud Firestore when online</li>
+              <li><Check size={14} color="var(--success)" /> <strong>Petrol / CNG AI Receipt OCR</strong> — Snap fuel bills in Rider Mobile &amp; OCR to auto-fill expenses</li>
+              <li><Check size={14} color="var(--success)" /> <strong>DL, RC &amp; Insurance KYC Vault</strong> — Alerts before Driving Licence, PUC, Insurance or Engine Oil expires</li>
+              <li><Check size={14} color="var(--success)" /> <strong>14 Indian Languages + Voice</strong> — Works in English, Hindi, Tamil, Marathi, Telugu, Kannada &amp; more</li>
+            </ul>
+          </div>
+        </div>
+      ) : (
+        <div className="grid-2">
+          <div className="card">
+            <div className="section-head">
+              <h2>Workspace &amp; Business Profile</h2>
+            </div>
+            <form onSubmit={saveProfile}>
+              <div className="form-group">
+                <label htmlFor="s-name">Company / Fleet Name</label>
+                <input id="s-name" className="input" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
+              </div>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label htmlFor="s-gst">GSTIN / Tax ID</label>
+                  <input id="s-gst" className="input mono" value={profile.gstNumber} onChange={(e) => setProfile({ ...profile, gstNumber: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="s-cur">Currency</label>
+                  <select id="s-cur" className="select" value={profile.currency} onChange={(e) => setProfile({ ...profile, currency: e.target.value })}>
+                    <option value="INR">INR (₹)</option>
+                    <option value="USD">USD ($)</option>
+                  </select>
+                </div>
+              </div>
+              <div className="form-group">
+                <label htmlFor="s-addr">Registered Office Address</label>
+                <input id="s-addr" className="input" value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} />
+              </div>
+              <button type="submit" className="btn btn-primary">Save Workspace Settings</button>
+            </form>
+          </div>
+
+          <div className="card">
+            <div className="section-head">
+              <h2>Team &amp; Role-Based Access ({members.length + 1} / {PLAN_LIMITS[workspace.plan]?.maxUsers === 999 ? '∞' : PLAN_LIMITS[workspace.plan]?.maxUsers})</h2>
+            </div>
+            <div className="table-wrap" style={{ marginBottom: 14 }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {members.length === 0 ? (
+                    <tr><td colSpan={4} style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>Only Workspace Owner active. Add staff below.</td></tr>
+                  ) : (
+                    members.map((m) => (
+                      <tr key={m.uid}>
+                        <td style={{ fontWeight: 600 }}>{m.displayName || m.uid}</td>
+                        <td style={{ fontSize: '0.8rem' }}>{m.email}</td>
+                        <td><span className="badge badge-info">{m.role}</span></td>
+                        <td>
+                          <button type="button" className="btn btn-danger btn-sm" onClick={() => handleRemoveMember(m.uid)} title="Remove member">
+                            <Trash2 size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <form onSubmit={handleAddMember} style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: 8 }}>Add Team Member</div>
+              <div className="form-grid">
+                <input className="input" placeholder="Full Name" required value={memberForm.displayName} onChange={(e) => setMemberForm({ ...memberForm, displayName: e.target.value })} />
+                <input className="input" type="email" placeholder="Work Email" required value={memberForm.email} onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })} />
+                <input className="input mono" placeholder="Firebase UID (optional)" value={memberForm.uid} onChange={(e) => setMemberForm({ ...memberForm, uid: e.target.value })} />
+                <select className="select" value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value as 'dispatcher' | 'accountant' | 'driver' })}>
+                  <option value="dispatcher">Dispatcher</option>
+                  <option value="accountant">Accountant</option>
+                  <option value="driver">Driver</option>
                 </select>
               </div>
-            </div>
-            <div className="form-group">
-              <label htmlFor="s-addr">Registered Office Address</label>
-              <input id="s-addr" className="input" value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} />
-            </div>
-            <button type="submit" className="btn btn-primary">Save Workspace Settings</button>
-          </form>
-        </div>
-
-        <div className="card">
-          <div className="section-head">
-            <h2>Team &amp; Role-Based Access ({members.length + 1} / {PLAN_LIMITS[workspace.plan]?.maxUsers === 999 ? '∞' : PLAN_LIMITS[workspace.plan]?.maxUsers})</h2>
+              <button id="add-member-btn" type="submit" className="btn btn-secondary btn-sm" style={{ marginTop: 10 }}>
+                <UserPlus size={14} /> Add Team Member
+              </button>
+            </form>
           </div>
-          <div className="table-wrap" style={{ marginBottom: 14 }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Member</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.length === 0 ? (
-                  <tr><td colSpan={4} style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>Only Workspace Owner active. Add staff below.</td></tr>
-                ) : (
-                  members.map((m) => (
-                    <tr key={m.uid}>
-                      <td style={{ fontWeight: 600 }}>{m.displayName || m.uid}</td>
-                      <td style={{ fontSize: '0.8rem' }}>{m.email}</td>
-                      <td><span className="badge badge-info">{m.role}</span></td>
-                      <td>
-                        <button type="button" className="btn btn-danger btn-sm" onClick={() => handleRemoveMember(m.uid)} title="Remove member">
-                          <Trash2 size={13} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          <form onSubmit={handleAddMember} style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
-            <div style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: 8 }}>Add Team Member</div>
-            <div className="form-grid">
-              <input className="input" placeholder="Full Name" required value={memberForm.displayName} onChange={(e) => setMemberForm({ ...memberForm, displayName: e.target.value })} />
-              <input className="input" type="email" placeholder="Work Email" required value={memberForm.email} onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })} />
-              <input className="input mono" placeholder="Firebase UID (optional)" value={memberForm.uid} onChange={(e) => setMemberForm({ ...memberForm, uid: e.target.value })} />
-              <select className="select" value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value as 'dispatcher' | 'accountant' | 'driver' })}>
-                <option value="dispatcher">Dispatcher</option>
-                <option value="accountant">Accountant</option>
-                <option value="driver">Driver</option>
-              </select>
-            </div>
-            <button id="add-member-btn" type="submit" className="btn btn-secondary btn-sm" style={{ marginTop: 10 }}>
-              <UserPlus size={14} /> Add Team Member
-            </button>
-          </form>
         </div>
-      </div>
+      )}
 
       <div className="card">
         <div className="section-head">
@@ -441,7 +558,9 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportB
           <div>
             <h2>Refer &amp; Earn 1 Month Free</h2>
             <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Share your referral link in Transport WhatsApp groups. Both you and the referred fleet get 1 month free on any paid plan!
+              {mode === 'rider'
+                ? 'Share your referral link in Rapido / Uber / Ola Driver WhatsApp groups. Both you and your friend get +30 Free Days!'
+                : 'Share your referral link in Transport WhatsApp groups. Both you and the referred fleet get 1 month free on any paid plan!'}
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

@@ -32,7 +32,7 @@ import { buildNotifications } from './utils/notifications';
 
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
-type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'bike' | 'rider-driver' | 'automation' | 'driver' | 'settings';
+type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'bike' | 'rider-driver' | 'rider-settings' | 'automation' | 'driver' | 'settings';
 type ThemeKey = 'light' | 'midnight' | 'ocean';
 export type AppMode = 'rider' | 'fleet';
 
@@ -249,7 +249,7 @@ export function App() {
   const fleetTrips = trips.filter((tr) => !isRiderTripOrExp(tr.registrationNo, tr.lrNumber));
   const fleetExpenses = expenses.filter((ex) => !isRiderTripOrExp(ex.registrationNo, ex.lrNumber || ex.description));
 
-  const isRiderSection = tab === 'bike' || tab === 'rider-driver';
+  const isRiderSection = tab === 'bike' || tab === 'rider-driver' || tab === 'rider-settings';
   const activeNotifMode: 'rider' | 'fleet' = isRiderSection ? 'rider' : 'fleet';
   const activeVehiclesForAlerts = isRiderSection ? riderVehicles : fleetVehicles;
   const activeTripsForAlerts = isRiderSection ? riderTrips : fleetTrips;
@@ -257,6 +257,7 @@ export function App() {
   const riderNavItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
     { key: 'bike', label: t.navBike, icon: Bike },
     { key: 'rider-driver', label: 'Rider Mobile & OCR', icon: Smartphone },
+    { key: 'rider-settings', label: 'Rider SaaS & Setup', icon: Settings },
   ];
 
   const fleetNavItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
@@ -520,6 +521,31 @@ export function App() {
                 trips={riderTrips}
                 vehicles={riderVehicles}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+                mode="rider"
+              />
+            )}
+            {tab === 'rider-settings' && (
+              <SaasSettingsView
+                workspace={workspace}
+                vehicleCount={riderVehicles.length}
+                onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+                onExportBackup={() => {
+                  const snapshot = {
+                    exportedAt: new Date().toISOString(),
+                    category: 'Rider & Taxi Operators',
+                    workspace: { id: workspace.id, name: workspace.name, plan: workspace.plan, maxVehicles: workspace.maxVehicles },
+                    vehicles: riderVehicles,
+                    drivers: riderDrivers,
+                    trips: riderTrips,
+                  };
+                  const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `MyTransportCRM-Rider-Backup-${new Date().toISOString().slice(0, 10)}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
                 mode="rider"
               />
             )}
