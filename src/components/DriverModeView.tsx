@@ -131,7 +131,7 @@ export function DriverModeView({ uid, trips, vehicles, onRefresh, mode = 'fleet'
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
         {mode === 'rider' ? (
           /* Rider Mode Action 1: Quick Shift & Odometer Check-In */
           <div className="card" style={{ borderTop: '4px solid #0284c7' }}>
@@ -150,18 +150,18 @@ export function DriverModeView({ uid, trips, vehicles, onRefresh, mode = 'fleet'
                   <option value="Direct Client">Direct Client</option>
                 </select>
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-                <label className="field">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: 8 }}>
+                <label className="field" style={{ minWidth: 0 }}>
                   <span>KM Driven</span>
-                  <input type="number" value={shiftKm} onChange={(e) => setShiftKm(e.target.value)} />
+                  <input style={{ width: '100%', minWidth: 0 }} type="number" value={shiftKm} onChange={(e) => setShiftKm(e.target.value)} />
                 </label>
-                <label className="field">
+                <label className="field" style={{ minWidth: 0 }}>
                   <span>Gross (₹)</span>
-                  <input type="number" value={shiftEarnings} onChange={(e) => setShiftEarnings(e.target.value)} />
+                  <input style={{ width: '100%', minWidth: 0 }} type="number" value={shiftEarnings} onChange={(e) => setShiftEarnings(e.target.value)} />
                 </label>
-                <label className="field">
+                <label className="field" style={{ minWidth: 0 }}>
                   <span>Fuel (₹)</span>
-                  <input type="number" value={shiftFuel} onChange={(e) => setShiftFuel(e.target.value)} />
+                  <input style={{ width: '100%', minWidth: 0 }} type="number" value={shiftFuel} onChange={(e) => setShiftFuel(e.target.value)} />
                 </label>
               </div>
               <button id="mobile-shift-checkin-btn" type="button" className="btn btn-primary" onClick={handleQuickShiftCheckIn}>
