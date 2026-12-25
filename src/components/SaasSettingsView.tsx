@@ -15,9 +15,10 @@ interface SaasSettingsViewProps {
   workspace: Workspace;
   vehicleCount: number;
   onRefresh: () => void;
+  mode?: 'rider' | 'fleet';
 }
 
-export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSettingsViewProps) {
+export function SaasSettingsView({ workspace, vehicleCount, onRefresh, mode = 'fleet' }: SaasSettingsViewProps) {
   const [profile, setProfile] = useState({
     name: workspace.name,
     businessType: workspace.businessType,
@@ -172,46 +173,48 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
           </div>
         </div>
         <div className="plans-grid">
-          {Object.entries(PLAN_LIMITS).map(([key, info]) => {
-            const isCurrent = workspace.plan === key;
-            const displayPrice = billingCycle === 'annual' ? info.priceInr * 10 : info.priceInr;
-            return (
-              <div key={key} className={`plan-card ${isCurrent ? 'current' : ''}`}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <strong style={{ fontSize: '0.96rem' }}>{info.label}</strong>
-                    {isCurrent && <span className="badge badge-info">Current</span>}
-                  </div>
-                  <div className="plan-price">
-                    {formatMoney(displayPrice, 'INR')}
-                    <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                      {' '}
-                      / {billingCycle === 'annual' ? 'yr' : 'mo'}
-                    </span>
-                  </div>
-                  {key === 'personal' && (
-                    <div style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, marginTop: 2 }}>
-                      Just ₹3.30 / day • +1 Vehicle @ ₹49/mo
+          {Object.entries(PLAN_LIMITS)
+            .filter(([key]) => (mode === 'rider' ? key === 'personal' || key === 'starter' : key !== 'personal'))
+            .map(([key, info]) => {
+              const isCurrent = workspace.plan === key;
+              const displayPrice = billingCycle === 'annual' ? info.priceInr * 10 : info.priceInr;
+              return (
+                <div key={key} className={`plan-card ${isCurrent ? 'current' : ''}`}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                      <strong style={{ fontSize: '0.96rem' }}>{info.label}</strong>
+                      {isCurrent && <span className="badge badge-info">Current</span>}
                     </div>
-                  )}
+                    <div className="plan-price">
+                      {formatMoney(displayPrice, 'INR')}
+                      <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+                        {' '}
+                        / {billingCycle === 'annual' ? 'yr' : 'mo'}
+                      </span>
+                    </div>
+                    {key === 'personal' && (
+                      <div style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, marginTop: 2 }}>
+                        Just ₹3.30 / day • +1 Vehicle @ ₹49/mo
+                      </div>
+                    )}
+                  </div>
+                  <ul className="plan-features">
+                    <li><Check size={14} color="var(--success)" /> 1 – {info.maxVehicles} Vehicles</li>
+                    <li><Check size={14} color="var(--success)" /> Up to {info.maxUsers === 999 ? 'Unlimited' : info.maxUsers} Team Users</li>
+                    <li><Check size={14} color="var(--success)" /> {info.maxBranches === 999 ? 'Unlimited' : info.maxBranches} Branch(es)</li>
+                    <li><Check size={14} color="var(--success)" /> {mode === 'rider' ? 'Rapido/Uber Log + Offline + OCR' : 'Tally XML + UPI + AI Copilot'}</li>
+                  </ul>
+                  <button
+                    type="button"
+                    className={`btn ${isCurrent ? 'btn-secondary' : 'btn-primary'}`}
+                    disabled={isCurrent}
+                    onClick={() => switchPlan(key as 'personal' | 'starter' | 'growth' | 'enterprise')}
+                  >
+                    {isCurrent ? 'Active Plan' : `Switch (${billingCycle === 'annual' ? 'Annual' : 'Monthly'})`}
+                  </button>
                 </div>
-                <ul className="plan-features">
-                  <li><Check size={14} color="var(--success)" /> 1 – {info.maxVehicles} Vehicles</li>
-                  <li><Check size={14} color="var(--success)" /> Up to {info.maxUsers === 999 ? 'Unlimited' : info.maxUsers} Team Users</li>
-                  <li><Check size={14} color="var(--success)" /> {info.maxBranches === 999 ? 'Unlimited' : info.maxBranches} Branch(es)</li>
-                  <li><Check size={14} color="var(--success)" /> Tally XML + UPI + AI Copilot</li>
-                </ul>
-                <button
-                  type="button"
-                  className={`btn ${isCurrent ? 'btn-secondary' : 'btn-primary'}`}
-                  disabled={isCurrent}
-                  onClick={() => switchPlan(key as 'personal' | 'starter' | 'growth' | 'enterprise')}
-                >
-                  {isCurrent ? 'Active Plan' : `Switch (${billingCycle === 'annual' ? 'Annual' : 'Monthly'})`}
-                </button>
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
         <div
           style={{
@@ -229,7 +232,15 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
           }}
         >
           <div>
-            <strong>High-Margin Fleet Add-Ons:</strong> +1 Extra Personal Vehicle (<code>₹49/mo</code>) • WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
+            {mode === 'rider' ? (
+              <>
+                <strong>Rider &amp; Taxi Add-On:</strong> Own a 2nd bike, auto, or cab? Add <strong>+1 Extra Vehicle Slot</strong> for just <code>₹49/mo</code> with instant UPI AutoPay.
+              </>
+            ) : (
+              <>
+                <strong>High-Margin Fleet Add-Ons:</strong> WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
+              </>
+            )}
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', cursor: 'pointer' }}>

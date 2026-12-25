@@ -16,6 +16,7 @@ interface Props {
   onDismiss: (id: string) => void;
   onDismissAll: (ids: string[]) => void;
   lang?: LangCode;
+  mode?: 'rider' | 'fleet';
 }
 
 export function NotificationsDrawer({
@@ -30,11 +31,12 @@ export function NotificationsDrawer({
   onDismiss,
   onDismissAll,
   lang = 'en',
+  mode = 'fleet',
 }: Props) {
   const [filter, setFilter] = useState<'all' | 'pending' | 'compliance'>('all');
   if (!open) return null;
 
-  const allItems = buildNotifications(workspace, vehicles, trips, invoices).filter(
+  const allItems = buildNotifications(workspace, vehicles, trips, invoices, mode).filter(
     (item) => !dismissedIds.includes(item.id)
   );
   const visibleItems =

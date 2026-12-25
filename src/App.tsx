@@ -246,7 +246,7 @@ export function App() {
   const navItems =
     appMode === 'rider'
       ? allNavItems.filter((item) => item.key === 'bike' || item.key === 'driver' || item.key === 'settings')
-      : allNavItems;
+      : allNavItems.filter((item) => item.key !== 'bike');
 
   const quotaPct = Math.min(100, Math.round((vehicles.length / Math.max(1, workspace.maxVehicles)) * 100));
 
@@ -257,7 +257,7 @@ export function App() {
           <BrandLogo3D size={34} />
           <div className="sidebar-brand-text">
             <strong>My Transport CRM</strong>
-            <span>{workspace.businessType.toUpperCase()} • {workspace.plan.toUpperCase()}</span>
+            <span>{appMode === 'rider' ? 'RIDERS & TAXI • ₹99/MO' : `${workspace.businessType.toUpperCase()} • ${workspace.plan.toUpperCase()}`}</span>
           </div>
         </div>
 
@@ -282,13 +282,24 @@ export function App() {
         <div className="sidebar-footer">
           <div className="quota-pill">
             <div className="quota-pill-row">
-              <span>Vehicle Quota</span>
+              <span>{appMode === 'rider' ? 'Vehicles' : 'Vehicle Quota'}</span>
               <strong className="mono">{vehicles.length}/{workspace.maxVehicles}</strong>
             </div>
             <div className="quota-bar">
               <div className="quota-bar-fill" style={{ width: `${quotaPct}%` }} />
             </div>
           </div>
+
+          <button
+            id="switch-door-btn"
+            type="button"
+            className="nav-item"
+            onClick={() => switchAppMode(appMode === 'rider' ? 'fleet' : 'rider')}
+            style={{ fontSize: '0.78rem', opacity: 0.85 }}
+          >
+            {appMode === 'rider' ? <Truck size={16} /> : <Bike size={16} />}
+            <span>{appMode === 'rider' ? 'Switch to Fleet Agency' : 'Switch to Riders & Taxi'}</span>
+          </button>
 
           <button id="logout-btn" type="button" className="nav-item" onClick={handleLogout}>
             <LogOut size={17} />
@@ -300,36 +311,14 @@ export function App() {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-title">
-            <h1>{workspace.name}</h1>
+            <h1>{appMode === 'rider' ? 'Riders & Taxi Workspace' : workspace.name}</h1>
             <p>
-              {demoMode ? 'Interactive Demo Mode' : fbUser?.displayName || fbUser?.email} • {branchFilter} • {navItems.find((n) => n.key === tab)?.label}
+              {appMode === 'rider'
+                ? `Rapido / Uber / Ola / Personal • ${navItems.find((n) => n.key === tab)?.label || ''}`
+                : `${demoMode ? 'Interactive Demo Mode' : fbUser?.displayName || fbUser?.email} • ${branchFilter} • ${navItems.find((n) => n.key === tab)?.label || ''}`}
             </p>
           </div>
           <div className="topbar-actions">
-            <div
-              role="group"
-              aria-label="Workspace Mode Switcher"
-              style={{ display: 'inline-flex', gap: 4, background: 'var(--bg-muted)', padding: 3, borderRadius: 8, border: '1px solid var(--border)' }}
-            >
-              <button
-                id="mode-switch-rider"
-                type="button"
-                className={`btn btn-sm ${appMode === 'rider' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '4px 9px', fontSize: '0.76rem' }}
-                onClick={() => switchAppMode('rider')}
-              >
-                Riders &amp; Taxi
-              </button>
-              <button
-                id="mode-switch-fleet"
-                type="button"
-                className={`btn btn-sm ${appMode === 'fleet' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '4px 9px', fontSize: '0.76rem' }}
-                onClick={() => switchAppMode('fleet')}
-              >
-                Fleet Agency
-              </button>
-            </div>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               <Languages size={14} />
               <select
@@ -345,20 +334,22 @@ export function App() {
                 ))}
               </select>
             </label>
-            <select
-              id="branch-filter"
-              aria-label="Branch Filter"
-              className="select"
-              style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
-              value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-            >
-              <option value="All Branches">All Branches</option>
-              <option value="Mumbai HQ">Mumbai HQ</option>
-              <option value="Pune Hub">Pune Hub</option>
-              <option value="Ahmedabad Hub">Ahmedabad Hub</option>
-              <option value="Bengaluru Hub">Bengaluru Hub</option>
-            </select>
+            {appMode === 'fleet' && (
+              <select
+                id="branch-filter"
+                aria-label="Branch Filter"
+                className="select"
+                style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+              >
+                <option value="All Branches">All Branches</option>
+                <option value="Mumbai HQ">Mumbai HQ</option>
+                <option value="Pune Hub">Pune Hub</option>
+                <option value="Ahmedabad Hub">Ahmedabad Hub</option>
+                <option value="Bengaluru Hub">Bengaluru Hub</option>
+              </select>
+            )}
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               <Palette size={14} />
               <select
@@ -388,7 +379,7 @@ export function App() {
               title="Notifications & Pending Items"
             >
               <Bell size={15} />
-              <span>Alerts ({buildNotifications(workspace, vehicles, trips, invoices).filter((i) => !dismissedNotifs.includes(i.id)).length})</span>
+              <span>Alerts ({buildNotifications(workspace, vehicles, trips, invoices, appMode).filter((i) => !dismissedNotifs.includes(i.id)).length})</span>
             </button>
             <button id="open-ai-copilot-btn" type="button" className="ai-trigger-btn" onClick={() => setAiOpen(true)}>
               <Sparkles size={15} /> {t.askCopilot}
@@ -488,6 +479,7 @@ export function App() {
                 workspace={workspace}
                 vehicleCount={vehicles.length}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+                mode={appMode}
               />
             )}
           </Suspense>
@@ -518,6 +510,7 @@ export function App() {
         onDismiss={(id) => setDismissedNotifs((prev) => [...prev, id])}
         onDismissAll={(ids) => setDismissedNotifs((prev) => [...prev, ...ids])}
         lang={lang}
+        mode={appMode}
       />
 
       <Suspense fallback={null}>
