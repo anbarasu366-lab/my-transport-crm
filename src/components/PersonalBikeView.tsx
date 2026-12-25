@@ -304,24 +304,40 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
       </div>
 
       {/* Next Service KM Countdown & Compliance Status Banner */}
-      <div className="alert alert-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 10,
+          padding: '11px 16px',
+          borderRadius: 12,
+          background: '#FFFBEB',
+          border: '1px solid #FDE68A',
+          color: '#92400E',
+          fontSize: '0.84rem',
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <AlertTriangle size={16} color="var(--warning)" />
+          <AlertTriangle size={16} color="#D97706" />
           <span>
             <strong>Next Service:</strong> Due in <strong>{kmToNextService.toLocaleString('en-IN')} km</strong> •{' '}
             <strong className="mono">{docsForm.registrationNo}</strong>
           </span>
           <span className={`badge ${expiryStatus(docsForm.insuranceExpiry).cls}`}>
-            Insurance: {expiryStatus(docsForm.insuranceExpiry).label}
+            ✓ Insurance: {expiryStatus(docsForm.insuranceExpiry).label}
           </span>
           <span className={`badge ${expiryStatus(docsForm.licenseExpiry).cls}`}>
-            DL: {expiryStatus(docsForm.licenseExpiry).label}
+            ✓ DL: {expiryStatus(docsForm.licenseExpiry).label}
           </span>
           <span className={`badge ${expiryStatus(docsForm.permitExpiry).cls}`}>
-            PUC/Permit: {expiryStatus(docsForm.permitExpiry).label}
+            ✓ PUC/Permit: {expiryStatus(docsForm.permitExpiry).label}
           </span>
         </div>
-        <span className="badge badge-info mono">Avg Mileage: {avgMileage} km/L</span>
+        <span style={{ fontWeight: 700, color: '#92400E', display: 'inline-flex', alignItems: 'center', gap: 5 }} className="mono">
+          <Fuel size={14} color="#D97706" /> Avg Mileage: {avgMileage} Km/L
+        </span>
       </div>
 
       {/* My Bike / Auto / Cab, License & Insurance Editor */}
@@ -683,36 +699,71 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
       )}
 
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
-        <div className="card">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: 12 }}>
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tExtra(lang, 'trueNetProfit')}</div>
-          <strong className="num" style={{ fontSize: '1.25rem', color: trueNetProfit >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+          <strong className="num" style={{ fontSize: '1.35rem', color: trueNetProfit >= 0 ? 'var(--success)' : 'var(--danger)' }}>
             {formatMoney(trueNetProfit, workspace.currency)}
           </strong>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>Net ₹{netPerKm} / km</div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+            <span className="badge badge-success" style={{ fontSize: '0.72rem' }}>+ Net ₹{netPerKm} / km</span>
+            <svg width="44" height="20" viewBox="0 0 44 20" fill="none" aria-hidden="true">
+              <path d="M2 16 L12 12 L22 14 L32 7 L42 3" stroke="#16A34A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
         </div>
-        <div className="card">
+
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tExtra(lang, 'cashVsWallet')}</div>
-          <strong className="num" style={{ fontSize: '1.1rem', color: 'var(--accent)' }}>
+          <strong className="num" style={{ fontSize: '1.15rem', color: 'var(--accent)' }}>
             {formatMoney(totalCash, workspace.currency)} / {formatMoney(totalOnline, workspace.currency)}
           </strong>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>Gross: {formatMoney(totalEarnings, workspace.currency)}</div>
+          <div>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginBottom: 5 }}>
+              Gross: {formatMoney(totalEarnings, workspace.currency)}
+            </div>
+            <div style={{ height: 5, borderRadius: 99, background: 'var(--bg-subtle)', overflow: 'hidden', display: 'flex' }}>
+              <div style={{ width: `${totalEarnings > 0 ? Math.round((totalCash / totalEarnings) * 100) : 50}%`, background: '#3B82F6' }} />
+            </div>
+          </div>
         </div>
-        <div className="card">
+
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tExtra(lang, 'ridesDistance')}</div>
           <strong className="num" style={{ fontSize: '1.2rem' }}>{totalRides} Rides • {totalKm.toLocaleString('en-IN')} km</strong>
+          <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+            Ride counting &nbsp;|&nbsp; Distance
+          </div>
         </div>
-        <div className="card">
+
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Commission &amp; EMI Share</div>
-          <strong className="num" style={{ fontSize: '1.15rem', color: 'var(--warning)' }}>
+          <strong className="num" style={{ fontSize: '1.2rem', color: 'var(--warning)' }}>
             {formatMoney(totalCommission + totalEmi, workspace.currency)}
           </strong>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>Comm: {formatMoney(totalCommission, workspace.currency)} • EMI: {formatMoney(totalEmi, workspace.currency)}</div>
+          <div>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginBottom: 5 }}>
+              Comm: {formatMoney(totalCommission, workspace.currency)} • EMI: {formatMoney(totalEmi, workspace.currency)}
+            </div>
+            <div style={{ height: 5, borderRadius: 99, background: 'var(--bg-subtle)', overflow: 'hidden', display: 'flex' }}>
+              <div style={{ width: `${totalCommission + totalEmi > 0 ? Math.round((totalCommission / (totalCommission + totalEmi)) * 100) : 50}%`, background: '#0EA5E9' }} />
+              <div style={{ flex: 1, background: '#F59E0B' }} />
+            </div>
+          </div>
         </div>
-        <div className="card">
+
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tExtra(lang, 'fuelRepairs')}</div>
-          <strong className="num" style={{ fontSize: '1.15rem' }}>{formatMoney(totalFuel + totalRepair, workspace.currency)}</strong>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>Fuel: {formatMoney(totalFuel, workspace.currency)} • Repair: {formatMoney(totalRepair, workspace.currency)}</div>
+          <strong className="num" style={{ fontSize: '1.2rem' }}>{formatMoney(totalFuel + totalRepair, workspace.currency)}</strong>
+          <div>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginBottom: 5 }}>
+              Fuel: {formatMoney(totalFuel, workspace.currency)} • Repair: {formatMoney(totalRepair, workspace.currency)}
+            </div>
+            <div style={{ height: 5, borderRadius: 99, background: 'var(--bg-subtle)', overflow: 'hidden', display: 'flex' }}>
+              <div style={{ width: `${totalFuel + totalRepair > 0 ? Math.round((totalFuel / (totalFuel + totalRepair)) * 100) : 65}%`, background: '#64748B' }} />
+              <div style={{ flex: 1, background: '#EF4444' }} />
+            </div>
+          </div>
         </div>
       </div>
 

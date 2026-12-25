@@ -282,8 +282,10 @@ export function App() {
         <div className="sidebar-brand">
           <BrandLogo3D size={34} />
           <div className="sidebar-brand-text">
-            <strong>RouteLedger</strong>
-            <span>{workspace.businessType.toUpperCase()} • {workspace.plan.toUpperCase()}</span>
+            <strong>
+              RouteLedger <span className="rl-pro-pill">v3.0 Pro</span>
+            </strong>
+            <span className="sub">{workspace.businessType.toUpperCase()} • {workspace.plan.toUpperCase()}</span>
           </div>
         </div>
 
@@ -370,12 +372,19 @@ export function App() {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-title">
-            <h1>{workspace.name}</h1>
+            <h1>
+              {workspace.name}{' '}
+              {demoMode && (
+                <span className="badge badge-info" style={{ fontSize: '0.68rem', verticalAlign: 'middle', marginLeft: 4 }}>
+                  Demo
+                </span>
+              )}
+            </h1>
             <p>
               {demoMode ? 'Interactive Demo Mode' : fbUser?.displayName || fbUser?.email}
               {!isRiderSection ? ` • ${branchFilter}` : ' • Rider & Taxi Operators'}
               {' • '}
-              {navItems.find((n) => n.key === tab)?.label || ''}
+              <span style={{ color: 'var(--success)', fontWeight: 700 }}>● Live Updates Enabled</span>
             </p>
           </div>
           <div className="topbar-actions">

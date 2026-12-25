@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Truck, Route, IndianRupee, AlertTriangle, CheckCircle2, ArrowUpRight, Plus, FileText, Fuel, Sparkles } from 'lucide-react';
+import { Truck, Route, IndianRupee, AlertTriangle, CheckCircle2, ArrowUpRight, Plus, FileText, Fuel, Sparkles, Navigation, X, Clock } from 'lucide-react';
 import { formatMoney, type ExpenseDoc, type InvoiceDoc, type TripDoc, type VehicleDoc, type Workspace } from '../crmStore';
 
 export interface AiInsight {
@@ -32,6 +32,7 @@ export function DashboardView({
   onOpenCopilot,
   onOpenAudit,
 }: DashboardViewProps) {
+  const [showLiveLogs, setShowLiveLogs] = useState(true);
   const cur = workspace.currency || 'INR';
   const chartRef = useRef<HTMLCanvasElement | null>(null);
   const totalFreight = trips.reduce((s, t) => s + Number(t.freightAmount || 0), 0);
@@ -158,6 +159,10 @@ export function DashboardView({
     actionTab: 'finance',
   });
 
+  const featuredTrip = trips.find((t) => t.status === 'in_transit' || t.status === 'dispatched') || trips[0];
+  const fleetCapPct = Math.min(100, Math.round((vehicles.length / Math.max(1, workspace.maxVehicles)) * 100));
+  const warningInsight = insights.find((i) => i.id === 'receivables') || insights[0];
+
   return (
     <div>
       <div
@@ -177,7 +182,7 @@ export function DashboardView({
           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
             Plan: <span className="mono" style={{ fontWeight: 600 }}>{workspace.plan.toUpperCase()}</span> • Net Margin:{' '}
             <strong style={{ color: netMargin >= 0 ? 'var(--success)' : 'var(--danger)' }}>
-              {formatMoney(netMargin, cur)} ({marginPct}%)
+              {formatMoney(netMargin, cur)} ({marginPct}%) ↗
             </strong>
           </div>
         </div>
@@ -199,6 +204,9 @@ export function DashboardView({
               <Sparkles size={14} /> Export AI PDF
             </button>
           )}
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('automation')}>
+            <Navigation size={14} /> Live Tracking
+          </button>
         </div>
       </div>
 
@@ -206,31 +214,102 @@ export function DashboardView({
         <div className="section-head" style={{ marginBottom: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Sparkles size={16} color="var(--accent)" />
-            <h2 style={{ margin: 0, fontSize: '0.95rem' }}>AI Fleet Intelligence</h2>
+            <h2 style={{ margin: 0, fontSize: '0.96rem' }}>AI Fleet Intelligence</h2>
           </div>
           {onOpenCopilot && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenCopilot}>
-              Ask Transport AI
+              <Sparkles size={13} color="var(--accent)" /> Ask Transport AI
             </button>
           )}
         </div>
         <div className="ai-insights-grid">
-          {insights.slice(0, 3).map((ins) => (
-            <div key={ins.id} className="ai-insight-card">
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-                  <strong style={{ fontSize: '0.88rem' }}>{ins.title}</strong>
-                  <span className={`badge badge-${ins.level}`}>{ins.level}</span>
-                </div>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{ins.detail}</p>
+          {/* Card 1: Warning / Receivables or Idle Fleet */}
+          <div className="ai-insight-card">
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                <strong style={{ fontSize: '0.9rem' }}>{warningInsight?.title || 'Fleet Status'}</strong>
+                <span className={`badge badge-${warningInsight?.level || 'info'}`}>
+                  {warningInsight?.level === 'warning' ? 'Warning' : 'Info'}
+                </span>
               </div>
-              <div>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate(ins.actionTab)}>
-                  {ins.actionLabel}
-                </button>
+              <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  {warningInsight?.detail}
+                </p>
+                <svg width="56" height="22" viewBox="0 0 56 22" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+                  <rect x="2" y="16" width="5" height="6" rx="1.5" fill="#FDE68A" />
+                  <rect x="10" y="13" width="5" height="9" rx="1.5" fill="#FCD34D" />
+                  <rect x="18" y="11" width="5" height="11" rx="1.5" fill="#FBBF24" />
+                  <rect x="26" y="8" width="5" height="14" rx="1.5" fill="#F59E0B" />
+                  <rect x="34" y="5" width="5" height="17" rx="1.5" fill="#D97706" />
+                  <rect x="42" y="2" width="5" height="20" rx="1.5" fill="#B45309" />
+                </svg>
               </div>
             </div>
-          ))}
+            <div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => onNavigate(warningInsight?.actionTab || 'finance')}
+              >
+                {warningInsight?.actionLabel || 'Collect Payment'}
+              </button>
+            </div>
+          </div>
+
+          {/* Card 2: Operating Margin (Featured Gradient Border) */}
+          <div className="ai-insight-card ai-insight-featured">
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                <strong style={{ fontSize: '0.9rem' }}>Operating Margin at {marginPct}%</strong>
+                <span className="badge badge-success">Success</span>
+              </div>
+              <p style={{ margin: '0 0 10px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                Freight {formatMoney(totalFreight, cur)} vs expenses {formatMoney(totalExpenses, cur)}
+              </p>
+              <div style={{ height: 6, borderRadius: 99, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${Math.max(12, Math.min(100, marginPct))}%`,
+                    background: 'linear-gradient(90deg, #2563EB, #38BDF8)',
+                    borderRadius: 99,
+                  }}
+                />
+              </div>
+            </div>
+            <div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('finance')}>
+                View Ledger
+              </button>
+            </div>
+          </div>
+
+          {/* Card 3: Live Route Map Preview Card */}
+          <div
+            className="ai-insight-card"
+            style={{ padding: 0, overflow: 'hidden', cursor: 'pointer' }}
+            onClick={() => onNavigate('trips')}
+            title="Open Dispatch & LR"
+          >
+            <div style={{ position: 'relative', height: 92, background: '#E2ECFA' }}>
+              <svg viewBox="0 0 320 96" width="100%" height="92" preserveAspectRatio="none" aria-hidden="true">
+                <rect width="320" height="96" fill="#E6EEF8" />
+                <path d="M0 24 L320 72 M60 0 L130 96 M200 0 L170 96 M0 68 L320 30" stroke="#CBD5E1" strokeWidth="1.5" />
+                <path d="M44 48 C95 44, 128 74, 174 44 C210 22, 238 40, 268 42" stroke="#6366F1" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+                <circle cx="44" cy="48" r="9" fill="rgba(14, 165, 233, 0.25)" />
+                <circle cx="44" cy="48" r="4.5" fill="#0EA5E9" stroke="#FFFFFF" strokeWidth="1.5" />
+                <circle cx="268" cy="42" r="9" fill="rgba(99, 102, 241, 0.25)" />
+                <circle cx="268" cy="42" r="4.5" fill="#6366F1" stroke="#FFFFFF" strokeWidth="1.5" />
+              </svg>
+            </div>
+            <div style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <strong style={{ fontSize: '0.84rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {featuredTrip ? `${featuredTrip.origin} → ${featuredTrip.destination}` : 'Nhava Sheva Port → Bengaluru'}
+              </strong>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#0EA5E9', flexShrink: 0 }} />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -240,10 +319,26 @@ export function DashboardView({
             <span>Fleet Capacity</span>
             <Truck size={16} color="var(--accent)" />
           </div>
-          <div className="kpi-value">
-            {vehicles.length} / {workspace.maxVehicles}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div className="kpi-value">
+              {vehicles.length} / {workspace.maxVehicles}
+            </div>
+            <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="14" fill="none" stroke="var(--bg-subtle)" strokeWidth="4" />
+              <circle
+                cx="18"
+                cy="18"
+                r="14"
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="4"
+                strokeDasharray={`${Math.max(8, Math.round((fleetCapPct / 100) * 88))} 88`}
+                strokeLinecap="round"
+                transform="rotate(-90 18 18)"
+              />
+            </svg>
           </div>
-          <div style={{ display: 'flex', height: 6, borderRadius: 99, overflow: 'hidden', background: 'var(--bg-subtle)', margin: '8px 0 6px' }}>
+          <div style={{ display: 'flex', height: 6, borderRadius: 99, overflow: 'hidden', background: 'var(--bg-subtle)', margin: '6px 0' }}>
             <div style={{ width: `${onTripPct}%`, background: 'var(--accent)' }} title="On Trip" />
             <div style={{ width: `${readyPct}%`, background: 'var(--success)' }} title="Ready" />
             <div style={{ width: `${maintPct}%`, background: 'var(--warning)' }} title="Maintenance" />
@@ -258,7 +353,15 @@ export function DashboardView({
             <span>Active Dispatches</span>
             <Route size={16} color="var(--accent)" />
           </div>
-          <div className="kpi-value">{activeTrips}</div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div className="kpi-value">{activeTrips}</div>
+            <svg width="56" height="24" viewBox="0 0 56 24" fill="none" aria-hidden="true">
+              <path d="M4 18 C16 18, 22 8, 32 13 C40 17, 45 7, 52 6" stroke="#6366F1" strokeWidth="2" strokeLinecap="round" />
+              <circle cx="4" cy="18" r="3" fill="#8B5CF6" />
+              <circle cx="32" cy="13" r="2.5" fill="#38BDF8" />
+              <circle cx="52" cy="6" r="3" fill="#0066FF" />
+            </svg>
+          </div>
           <div className="kpi-sub">
             {deliveredTrips} delivered • {trips.length} total LRs
           </div>
@@ -269,7 +372,15 @@ export function DashboardView({
             <span>Freight Revenue</span>
             <IndianRupee size={16} color="var(--success)" />
           </div>
-          <div className="kpi-value">{formatMoney(totalFreight, cur)}</div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="kpi-value">{formatMoney(totalFreight, cur)}</div>
+              <span className="badge badge-success" style={{ fontSize: '0.7rem' }}>↗</span>
+            </div>
+            <svg width="46" height="22" viewBox="0 0 46 22" fill="none" aria-hidden="true">
+              <path d="M2 18 L12 13 L21 15 L32 7 L44 3" stroke="#16A34A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
           <div className="kpi-sub">
             Expenses: {formatMoney(totalExpenses, cur)} • Net: {formatMoney(netMargin, cur)}
           </div>
@@ -280,7 +391,15 @@ export function DashboardView({
             <span>Receivables Due</span>
             <ArrowUpRight size={16} color="var(--warning)" />
           </div>
-          <div className="kpi-value">{formatMoney(receivable, cur)}</div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="kpi-value">{formatMoney(receivable, cur)}</div>
+              <span className="badge badge-success" style={{ fontSize: '0.7rem' }}>↗</span>
+            </div>
+            <svg width="46" height="22" viewBox="0 0 46 22" fill="none" aria-hidden="true">
+              <path d="M2 16 L13 11 L24 14 L34 6 L44 4" stroke="#10B981" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
           <div className="kpi-sub">Collected: {formatMoney(collected, cur)}</div>
         </div>
       </div>
@@ -410,6 +529,36 @@ export function DashboardView({
           </div>
         </div>
       </div>
+
+      {showLiveLogs && (
+        <div className="live-logs-toast" role="status" aria-label="Live Dispatch Updates">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <strong style={{ fontSize: '0.86rem' }}>Live Dispatch Updates &amp; Logs</strong>
+            <button
+              type="button"
+              onClick={() => setShowLiveLogs(false)}
+              aria-label="Close live logs"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 2 }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <div style={{ display: 'grid', gap: 9, fontSize: '0.8rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ width: 9, height: 9, borderRadius: '50%', border: '2px solid var(--accent)', flexShrink: 0 }} />
+              <span>{featuredTrip ? `${featuredTrip.lrNumber}: Left ${featuredTrip.origin}` : 'LR-BEL-401: Left Nhava Sheva'}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Clock size={13} color="var(--warning)" style={{ flexShrink: 0 }} />
+              <span>FASTag toll synced at Expressway</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Navigation size={13} color="var(--success)" style={{ flexShrink: 0 }} />
+              <span>GPS Signal Active • {vehicles.length} vehicle(s)</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
