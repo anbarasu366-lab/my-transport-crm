@@ -15,7 +15,6 @@ import {
   Phone,
   Play,
   X,
-  Bike,
 } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from '../i18n';
@@ -198,61 +197,6 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 onClick={() => setShowReelModal(true)}
               >
                 <Play size={15} /> Watch Full Demo Video (60s)
-              </button>
-            </div>
-
-            {/* 2 Split Entry Doors (Stacked Vertically: TOP = Riders & Taxi, BELOW = Fleet Agencies) */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
-              <button
-                id="door-rider-btn"
-                type="button"
-                className="card"
-                onClick={() => onOpenDemo('rider')}
-                style={{
-                  textAlign: 'left',
-                  padding: '13px 16px',
-                  cursor: 'pointer',
-                  border: '1.5px solid #38bdf8',
-                  borderLeft: '5px solid #38bdf8',
-                  background: 'rgba(15, 23, 42, 0.90)',
-                  color: '#ffffff',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.96rem', color: '#ffffff' }}>
-                    <Bike size={17} color="#38bdf8" /> Riders &amp; Taxi Operators
-                  </strong>
-                  <span className="badge badge-info">₹99/mo • ₹3.30/day</span>
-                </div>
-                <div style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
-                  Rapido, Uber, Ola, Auto, Personal Bike &amp; Cab Drivers • Bike/DL/Insurance + 1-Tap Profit Log →
-                </div>
-              </button>
-
-              <button
-                id="door-fleet-btn"
-                type="button"
-                className="card"
-                onClick={() => onOpenDemo('fleet')}
-                style={{
-                  textAlign: 'left',
-                  padding: '13px 16px',
-                  cursor: 'pointer',
-                  border: '1.5px solid rgba(16, 185, 129, 0.65)',
-                  borderLeft: '5px solid #10b981',
-                  background: 'rgba(15, 23, 42, 0.84)',
-                  color: '#ffffff',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.96rem', color: '#ffffff' }}>
-                    <Truck size={17} color="#34d399" /> Fleet Agencies
-                  </strong>
-                  <span className="badge badge-success">5–500 Trucks • ₹499–₹11,999</span>
-                </div>
-                <div style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
-                  Transport Companies &amp; Agencies • LR/Bilty, NIC E-Way, FASTag, AIS-140 GPS &amp; Tally XML →
-                </div>
               </button>
             </div>
             <div className="fp-hero-meta">

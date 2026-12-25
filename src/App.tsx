@@ -32,7 +32,7 @@ import { buildNotifications } from './utils/notifications';
 
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
-type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'bike' | 'automation' | 'driver' | 'settings';
+type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'bike' | 'rider-driver' | 'automation' | 'driver' | 'settings';
 type ThemeKey = 'light' | 'midnight' | 'ocean';
 export type AppMode = 'rider' | 'fleet';
 
@@ -42,7 +42,7 @@ export function App() {
   const [authNotice, setAuthNotice] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [booting, setBooting] = useState(true);
-  const [appMode, setAppMode] = useState<AppMode>(() => {
+  const [, setAppMode] = useState<AppMode>(() => {
     const param = new URLSearchParams(window.location.search).get('mode');
     if (param === 'rider' || param === 'fleet') return param;
     const saved = localStorage.getItem('mtcrm_app_mode');
@@ -232,18 +232,44 @@ export function App() {
 
   const activeUid = fbUser?.uid || 'demo';
 
-  const allNavItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
+  const isRiderVehicle = (v: VehicleDoc) => /bike|2-wheeler|scooter|auto|taxi|cab/i.test(v.type || '');
+  const riderVehicles = vehicles.filter(isRiderVehicle);
+  const fleetVehicles = vehicles.filter((v) => !isRiderVehicle(v));
+  const riderVehicleNums = new Set(riderVehicles.map((v) => v.registrationNo));
+  const riderDriverIds = new Set(riderVehicles.map((v) => v.assignedDriverId).filter(Boolean));
+  const riderDrivers = drivers.filter(
+    (d) =>
+      riderDriverIds.has(d.id) ||
+      /rider|cab|taxi|auto|bike/i.test(`${d.licenseClass || ''} ${d.name || ''}`)
+  );
+  const fleetDrivers = drivers.filter((d) => !riderDrivers.some((rd) => rd.id === d.id));
+  const isRiderTripOrExp = (vehNum?: string, ref?: string) =>
+    Boolean((vehNum && riderVehicleNums.has(vehNum)) || /^(CAB|BIKE|AUTO)-/i.test(ref || ''));
+  const riderTrips = trips.filter((tr) => isRiderTripOrExp(tr.registrationNo, tr.lrNumber));
+  const fleetTrips = trips.filter((tr) => !isRiderTripOrExp(tr.registrationNo, tr.lrNumber));
+  const fleetExpenses = expenses.filter((ex) => !isRiderTripOrExp(ex.registrationNo, ex.lrNumber || ex.description));
+
+  const isRiderSection = tab === 'bike' || tab === 'rider-driver';
+  const activeNotifMode: 'rider' | 'fleet' = isRiderSection ? 'rider' : 'fleet';
+  const activeVehiclesForAlerts = isRiderSection ? riderVehicles : fleetVehicles;
+  const activeTripsForAlerts = isRiderSection ? riderTrips : fleetTrips;
+
+  const riderNavItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
+    { key: 'bike', label: t.navBike, icon: Bike },
+    { key: 'rider-driver', label: 'Rider Mobile & OCR', icon: Smartphone },
+  ];
+
+  const fleetNavItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
     { key: 'dashboard', label: t.navDashboard, icon: LayoutDashboard },
     { key: 'fleet', label: t.navFleet, icon: Truck },
     { key: 'trips', label: t.navTrips, icon: Route },
     { key: 'finance', label: t.navFinance, icon: Wallet },
-    { key: 'bike', label: t.navBike, icon: Bike },
     { key: 'automation', label: t.navAutomation, icon: Radio },
     { key: 'driver', label: t.navDriver, icon: Smartphone },
     { key: 'settings', label: t.navSettings, icon: Settings },
   ];
 
-  const navItems = allNavItems;
+  const navItems = [...riderNavItems, ...fleetNavItems];
 
   const quotaPct = Math.min(100, Math.round((vehicles.length / Math.max(1, workspace.maxVehicles)) * 100));
 
@@ -259,7 +285,51 @@ export function App() {
         </div>
 
         <nav className="sidebar-nav" aria-label="Primary Navigation">
-          {navItems.map((item) => {
+          <div
+            id="sidebar-section-rider"
+            style={{
+              padding: '6px 10px 4px',
+              fontSize: '0.68rem',
+              fontWeight: 800,
+              letterSpacing: '0.07em',
+              textTransform: 'uppercase',
+              color: 'var(--text-muted)',
+            }}
+          >
+            Rider &amp; Taxi Operators
+          </div>
+          {riderNavItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.key}
+                id={`nav-${item.key}`}
+                type="button"
+                className={`nav-item ${tab === item.key ? 'active' : ''}`}
+                onClick={() => setTab(item.key)}
+              >
+                <Icon size={18} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+
+          <div
+            id="sidebar-section-fleet"
+            style={{
+              margin: '10px 8px 4px',
+              padding: '10px 2px 4px',
+              borderTop: '1px solid var(--border-subtle)',
+              fontSize: '0.68rem',
+              fontWeight: 800,
+              letterSpacing: '0.07em',
+              textTransform: 'uppercase',
+              color: 'var(--text-muted)',
+            }}
+          >
+            Fleet Agencies
+          </div>
+          {fleetNavItems.map((item) => {
             const Icon = item.icon;
             return (
               <button
@@ -299,7 +369,10 @@ export function App() {
           <div className="topbar-title">
             <h1>{workspace.name}</h1>
             <p>
-              {demoMode ? 'Interactive Demo Mode' : fbUser?.displayName || fbUser?.email} • {branchFilter} • {navItems.find((n) => n.key === tab)?.label || ''}
+              {demoMode ? 'Interactive Demo Mode' : fbUser?.displayName || fbUser?.email}
+              {!isRiderSection ? ` • ${branchFilter}` : ' • Rider & Taxi Operators'}
+              {' • '}
+              {navItems.find((n) => n.key === tab)?.label || ''}
             </p>
           </div>
           <div className="topbar-actions">
@@ -318,20 +391,22 @@ export function App() {
                 ))}
               </select>
             </label>
-            <select
-              id="branch-filter"
-              aria-label="Branch Filter"
-              className="select"
-              style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
-              value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-            >
-              <option value="All Branches">All Branches</option>
-              <option value="Mumbai HQ">Mumbai HQ</option>
-              <option value="Pune Hub">Pune Hub</option>
-              <option value="Ahmedabad Hub">Ahmedabad Hub</option>
-              <option value="Bengaluru Hub">Bengaluru Hub</option>
-            </select>
+            {!isRiderSection && (
+              <select
+                id="branch-filter"
+                aria-label="Branch Filter"
+                className="select"
+                style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+              >
+                <option value="All Branches">All Branches</option>
+                <option value="Mumbai HQ">Mumbai HQ</option>
+                <option value="Pune Hub">Pune Hub</option>
+                <option value="Ahmedabad Hub">Ahmedabad Hub</option>
+                <option value="Bengaluru Hub">Bengaluru Hub</option>
+              </select>
+            )}
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               <Palette size={14} />
               <select
@@ -361,7 +436,7 @@ export function App() {
               title="Notifications & Pending Items"
             >
               <Bell size={15} />
-              <span>Alerts ({buildNotifications(workspace, vehicles, trips, invoices, 'all').filter((i) => !dismissedNotifs.includes(i.id)).length})</span>
+              <span>Alerts ({buildNotifications(workspace, activeVehiclesForAlerts, activeTripsForAlerts, invoices, activeNotifMode).filter((i) => !dismissedNotifs.includes(i.id)).length})</span>
             </button>
             <button id="open-ai-copilot-btn" type="button" className="ai-trigger-btn" onClick={() => setAiOpen(true)}>
               <Sparkles size={15} /> {t.askCopilot}
@@ -385,9 +460,9 @@ export function App() {
           {tab === 'dashboard' && (
             <DashboardView
               workspace={workspace}
-              vehicles={vehicles}
-              trips={trips}
-              expenses={expenses}
+              vehicles={fleetVehicles}
+              trips={fleetTrips}
+              expenses={fleetExpenses}
               invoices={invoices}
               onNavigate={(t) => setTab(t as TabKey)}
               onOpenCopilot={() => setAiOpen(true)}
@@ -399,9 +474,9 @@ export function App() {
               <FleetView
                 uid={activeUid}
                 workspace={workspace}
-                vehicles={vehicles}
-                drivers={drivers}
-                trips={trips}
+                vehicles={fleetVehicles}
+                drivers={fleetDrivers}
+                trips={fleetTrips}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
                 onNavigatePlans={() => setTab('settings')}
               />
@@ -410,9 +485,9 @@ export function App() {
               <TripsView
                 uid={activeUid}
                 workspace={workspace}
-                trips={trips}
-                vehicles={vehicles}
-                drivers={drivers}
+                trips={fleetTrips}
+                vehicles={fleetVehicles}
+                drivers={fleetDrivers}
                 customers={customers}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
               />
@@ -422,10 +497,10 @@ export function App() {
                 uid={activeUid}
                 workspace={workspace}
                 invoices={invoices}
-                expenses={expenses}
+                expenses={fleetExpenses}
                 customers={customers}
-                vehicles={vehicles}
-                trips={trips}
+                vehicles={fleetVehicles}
+                trips={fleetTrips}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
               />
             )}
@@ -433,18 +508,27 @@ export function App() {
               <PersonalBikeView
                 uid={activeUid}
                 workspace={workspace}
-                vehicles={vehicles}
-                drivers={drivers}
+                vehicles={riderVehicles}
+                drivers={riderDrivers}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
                 lang={lang}
+              />
+            )}
+            {tab === 'rider-driver' && (
+              <DriverModeView
+                uid={activeUid}
+                trips={riderTrips}
+                vehicles={riderVehicles}
+                onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+                mode="rider"
               />
             )}
             {tab === 'automation' && (
               <AutomationHubView
                 uid={activeUid}
                 workspace={workspace}
-                vehicles={vehicles}
-                trips={trips}
+                vehicles={fleetVehicles}
+                trips={fleetTrips}
                 invoices={invoices}
                 customers={customers}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
@@ -453,16 +537,16 @@ export function App() {
             {tab === 'driver' && (
               <DriverModeView
                 uid={activeUid}
-                trips={trips}
-                vehicles={vehicles}
+                trips={fleetTrips}
+                vehicles={fleetVehicles}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
-                mode={appMode}
+                mode="fleet"
               />
             )}
             {tab === 'settings' && (
               <SaasSettingsView
                 workspace={workspace}
-                vehicleCount={vehicles.length}
+                vehicleCount={fleetVehicles.length}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
                 onExportBackup={() => {
                   const snapshot = {
@@ -483,7 +567,7 @@ export function App() {
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
-                mode="all"
+                mode="fleet"
               />
             )}
           </Suspense>
@@ -496,9 +580,9 @@ export function App() {
         onNavigate={(t) => setTab(t as TabKey)}
         onOpenAudit={() => setAuditOpen(true)}
         workspace={workspace}
-        vehicles={vehicles}
-        trips={trips}
-        expenses={expenses}
+        vehicles={activeVehiclesForAlerts}
+        trips={activeTripsForAlerts}
+        expenses={isRiderSection ? [] : fleetExpenses}
         invoices={invoices}
       />
 
@@ -507,14 +591,14 @@ export function App() {
         onClose={() => setNotifOpen(false)}
         onNavigate={(tTab) => setTab(tTab)}
         workspace={workspace}
-        vehicles={vehicles}
-        trips={trips}
+        vehicles={activeVehiclesForAlerts}
+        trips={activeTripsForAlerts}
         invoices={invoices}
         dismissedIds={dismissedNotifs}
         onDismiss={(id) => setDismissedNotifs((prev) => [...prev, id])}
         onDismissAll={(ids) => setDismissedNotifs((prev) => [...prev, ...ids])}
         lang={lang}
-        mode="all"
+        mode={activeNotifMode}
       />
 
       <Suspense fallback={null}>
@@ -523,11 +607,11 @@ export function App() {
             open={auditOpen}
             onClose={() => setAuditOpen(false)}
             workspace={workspace}
-            vehicles={vehicles}
-            drivers={drivers}
+            vehicles={fleetVehicles}
+            drivers={fleetDrivers}
             customers={customers}
-            trips={trips}
-            expenses={expenses}
+            trips={fleetTrips}
+            expenses={fleetExpenses}
             invoices={invoices}
           />
         )}
@@ -548,7 +632,7 @@ export function App() {
             </button>
           );
         })}
-        {appMode === 'rider' && (
+        {isRiderSection && (
           <button
             type="button"
             className="mobile-nav-btn"
