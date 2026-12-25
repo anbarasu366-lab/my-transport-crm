@@ -43,8 +43,8 @@ export function App() {
   const [tab, setTab] = useState<TabKey>('dashboard');
   const [branchFilter, setBranchFilter] = useState('All Branches');
   const [lang, setLang] = useState<LangCode>(() => {
-    const saved = localStorage.getItem('mtcrm_lang');
-    return saved === 'hi' || saved === 'mr' || saved === 'gu' || saved === 'ta' ? saved : 'en';
+    const saved = localStorage.getItem('mtcrm_lang') as LangCode | null;
+    return saved && saved in LANG_LABELS ? saved : 'en';
   });
   const [theme, setTheme] = useState<ThemeKey>(() => {
     const saved = localStorage.getItem('mtcrm_theme');
