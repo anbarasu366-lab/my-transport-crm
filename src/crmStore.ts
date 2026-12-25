@@ -319,6 +319,18 @@ export async function updateVehicleStatusDoc(id: string, status: string) {
   }
 }
 
+export async function updateVehicleDoc(id: string, patch: Partial<VehicleDoc>) {
+  if (demoActive && demoState) {
+    demoState.vehicles = demoState.vehicles.map((v) => (v.id === id ? { ...v, ...patch } : v));
+    return;
+  }
+  try {
+    await updateDoc(doc(db, 'vehicles', id), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `vehicles/${id}`);
+  }
+}
+
 export async function deleteVehicleDoc(id: string, currentCount: number) {
   if (currentCount <= 1) {
     throw new Error('Minimum 1 vehicle is required in your Transport CRM workspace.');
@@ -352,6 +364,18 @@ export async function addDriverDoc(uid: string, input: Omit<DriverDoc, 'id' | 'o
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, 'drivers');
+  }
+}
+
+export async function updateDriverDoc(id: string, patch: Partial<DriverDoc>) {
+  if (demoActive && demoState) {
+    demoState.drivers = demoState.drivers.map((d) => (d.id === id ? { ...d, ...patch } : d));
+    return;
+  }
+  try {
+    await updateDoc(doc(db, 'drivers', id), patch);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `drivers/${id}`);
   }
 }
 

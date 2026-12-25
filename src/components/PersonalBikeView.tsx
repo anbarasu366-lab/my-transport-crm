@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Bike, Fuel, Wrench, Calendar, Download, Printer, Plus, AlertTriangle, Share2, WifiOff, Zap } from 'lucide-react';
+import { Bike, Fuel, Wrench, Calendar, Download, Printer, Plus, AlertTriangle, Share2, WifiOff, Zap, ShieldCheck } from 'lucide-react';
 import {
   addBikeLogDoc,
+  addDriverDoc,
+  addVehicleDoc,
   exportToCsv,
   formatMoney,
   loadBikeLogs,
+  updateDriverDoc,
+  updateVehicleDoc,
   type BikeLogDoc,
+  type DriverDoc,
   type VehicleDoc,
   type Workspace,
 } from '../crmStore';
@@ -16,6 +21,8 @@ interface Props {
   uid: string;
   workspace: Workspace;
   vehicles: VehicleDoc[];
+  drivers?: DriverDoc[];
+  onRefresh?: () => void | Promise<void>;
   lang?: LangCode;
 }
 
@@ -30,14 +37,41 @@ function getWeekStart(dateStr: string) {
 
 const PLATFORMS = ['Rapido', 'Uber', 'Ola', 'Personal', 'Direct Client'] as const;
 
-export function PersonalBikeView({ uid, workspace, vehicles, lang = 'en' }: Props) {
-  const bikes = vehicles.filter((v) => /bike|2-wheeler|scooter|auto|taxi/i.test(v.type));
+function expiryStatus(dateStr: string): { label: string; cls: string } {
+  if (!dateStr) return { label: 'Not Set', cls: 'badge-warning' };
+  const days = Math.ceil((new Date(dateStr).getTime() - Date.now()) / 86400000);
+  if (days < 0) return { label: 'Expired', cls: 'badge-danger' };
+  if (days <= 60) return { label: `${days}d left`, cls: 'badge-warning' };
+  return { label: 'Valid', cls: 'badge-success' };
+}
+
+export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRefresh, lang = 'en' }: Props) {
+  const bikes = vehicles.filter((v) => /bike|2-wheeler|scooter|auto|taxi|cab/i.test(v.type));
   const vehicleOptions = bikes.length > 0 ? bikes : vehicles;
+  const primaryVeh = vehicleOptions[0];
+  const primaryDriver = drivers[0];
 
   const [logs, setLogs] = useState<BikeLogDoc[]>([]);
   const [reportMode, setReportMode] = useState<'weekly' | 'monthly'>('weekly');
   const [platformFilter, setPlatformFilter] = useState<string>('All');
   const [msg, setMsg] = useState('');
+  const [showDocsCard, setShowDocsCard] = useState(false);
+  const [docsMode, setDocsMode] = useState<'edit' | 'new'>('edit');
+  const [docsMsg, setDocsMsg] = useState('');
+  const [docsForm, setDocsForm] = useState(() => ({
+    vehicleId: primaryVeh?.id || '',
+    registrationNo: primaryVeh?.registrationNo || 'TN-09-AB-1234',
+    type: primaryVeh?.type || 'Bike / 2-Wheeler',
+    makeModel: primaryVeh?.makeModel || 'Bajaj Pulsar 150',
+    odometerKm: String(primaryVeh?.odometerKm ?? 14500),
+    insuranceExpiry: primaryVeh?.insuranceExpiry || '2027-06-30',
+    permitExpiry: primaryVeh?.permitExpiry || '2027-03-31',
+    fitnessExpiry: primaryVeh?.fitnessExpiry || '2028-01-15',
+    driverName: primaryDriver?.name || primaryVeh?.driverName || 'Rider Owner',
+    driverPhone: primaryDriver?.phone || '9876543210',
+    licenseNo: primaryDriver?.licenseNo || 'TN09-20210045123',
+    licenseExpiry: primaryDriver?.licenseExpiry || '2032-08-20',
+  }));
   const [offlinePending, setOfflinePending] = useState(() => readOfflineQueue().filter((q) => q.kind === 'bike_log').length);
   const [form, setForm] = useState(() => ({
     vehicleId: vehicleOptions[0]?.id || '',
@@ -215,6 +249,17 @@ export function PersonalBikeView({ uid, workspace, vehicles, lang = 'en' }: Prop
             <Printer size={14} /> {tExtra(lang, 'printPdf')}
           </button>
           <button
+            id="toggle-rider-docs-btn"
+            type="button"
+            className={`btn btn-sm ${showDocsCard ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => {
+              setDocsMsg('');
+              setShowDocsCard((s) => !s);
+            }}
+          >
+            <ShieldCheck size={14} /> Vehicle, License &amp; Insurance
+          </button>
+          <button
             id="share-rider-profit-wa"
             type="button"
             className="btn btn-primary btn-sm"
@@ -240,16 +285,282 @@ export function PersonalBikeView({ uid, workspace, vehicles, lang = 'en' }: Prop
         </div>
       </div>
 
-      {/* Next Service KM Countdown Banner */}
+      {/* Next Service KM Countdown & Compliance Status Banner */}
       <div className="alert alert-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <AlertTriangle size={16} color="var(--warning)" />
           <span>
-            <strong>Next Service Countdown:</strong> Engine Oil &amp; General Service due in <strong>{kmToNextService.toLocaleString('en-IN')} km</strong> (every {serviceIntervalKm.toLocaleString('en-IN')} km).
+            <strong>Next Service:</strong> Due in <strong>{kmToNextService.toLocaleString('en-IN')} km</strong> •{' '}
+            <strong className="mono">{docsForm.registrationNo}</strong>
+          </span>
+          <span className={`badge ${expiryStatus(docsForm.insuranceExpiry).cls}`}>
+            Insurance: {expiryStatus(docsForm.insuranceExpiry).label}
+          </span>
+          <span className={`badge ${expiryStatus(docsForm.licenseExpiry).cls}`}>
+            DL: {expiryStatus(docsForm.licenseExpiry).label}
+          </span>
+          <span className={`badge ${expiryStatus(docsForm.permitExpiry).cls}`}>
+            PUC/Permit: {expiryStatus(docsForm.permitExpiry).label}
           </span>
         </div>
         <span className="badge badge-info mono">Avg Mileage: {avgMileage} km/L</span>
       </div>
+
+      {/* My Bike / Auto / Cab, License & Insurance Editor */}
+      {showDocsCard && (
+        <div className="card" style={{ borderTop: '4px solid var(--accent)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            <h3 style={{ margin: 0, fontSize: '1.02rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ShieldCheck size={18} color="var(--accent)" /> My Bike / Auto / Cab Number, License &amp; Insurance
+            </h3>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${docsMode === 'edit' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => {
+                  setDocsMode('edit');
+                  const v = vehicleOptions.find((x) => x.id === docsForm.vehicleId) || primaryVeh;
+                  if (v) {
+                    setDocsForm((f) => ({
+                      ...f,
+                      vehicleId: v.id,
+                      registrationNo: v.registrationNo,
+                      type: v.type,
+                      makeModel: v.makeModel,
+                      odometerKm: String(v.odometerKm),
+                      insuranceExpiry: v.insuranceExpiry,
+                      permitExpiry: v.permitExpiry,
+                      fitnessExpiry: v.fitnessExpiry,
+                    }));
+                  }
+                }}
+              >
+                Update Existing
+              </button>
+              <button
+                id="add-new-rider-vehicle-btn"
+                type="button"
+                className={`btn btn-sm ${docsMode === 'new' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => {
+                  setDocsMode('new');
+                  setDocsForm((f) => ({
+                    ...f,
+                    registrationNo: '',
+                    type: 'Auto / 3-Wheeler',
+                    makeModel: '',
+                    odometerKm: '0',
+                  }));
+                }}
+              >
+                + Add New Bike / Auto / Cab
+              </button>
+            </div>
+          </div>
+
+          {docsMsg && <div className="alert alert-info" style={{ marginBottom: 10 }}>{docsMsg}</div>}
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setDocsMsg('');
+              try {
+                const reg = docsForm.registrationNo.trim().toUpperCase();
+                if (!reg) {
+                  setDocsMsg('Please enter Bike / Auto / Cab Registration Number.');
+                  return;
+                }
+                if (docsMode === 'new') {
+                  await addVehicleDoc(uid, workspace, vehicles.length, {
+                    registrationNo: reg,
+                    type: docsForm.type,
+                    makeModel: docsForm.makeModel.trim() || 'Standard Model',
+                    capacityTons: 0.2,
+                    status: 'active',
+                    insuranceExpiry: docsForm.insuranceExpiry,
+                    permitExpiry: docsForm.permitExpiry,
+                    fitnessExpiry: docsForm.fitnessExpiry,
+                    odometerKm: Number(docsForm.odometerKm || 0),
+                    assignedDriverId: primaryDriver?.id || '',
+                    driverName: docsForm.driverName.trim() || 'Rider Owner',
+                  });
+                } else if (docsForm.vehicleId) {
+                  await updateVehicleDoc(docsForm.vehicleId, {
+                    registrationNo: reg,
+                    type: docsForm.type,
+                    makeModel: docsForm.makeModel.trim() || 'Standard Model',
+                    odometerKm: Number(docsForm.odometerKm || 0),
+                    insuranceExpiry: docsForm.insuranceExpiry,
+                    permitExpiry: docsForm.permitExpiry,
+                    fitnessExpiry: docsForm.fitnessExpiry,
+                    driverName: docsForm.driverName.trim() || 'Rider Owner',
+                  });
+                }
+
+                if (primaryDriver) {
+                  await updateDriverDoc(primaryDriver.id, {
+                    name: docsForm.driverName.trim() || primaryDriver.name,
+                    phone: docsForm.driverPhone.trim() || primaryDriver.phone,
+                    licenseNo: docsForm.licenseNo.trim().toUpperCase(),
+                    licenseExpiry: docsForm.licenseExpiry,
+                  });
+                } else {
+                  await addDriverDoc(uid, {
+                    name: docsForm.driverName.trim() || 'Rider Owner',
+                    phone: docsForm.driverPhone.trim() || '9876543210',
+                    licenseNo: docsForm.licenseNo.trim().toUpperCase() || 'DL-PENDING',
+                    licenseExpiry: docsForm.licenseExpiry,
+                    status: 'active',
+                    salaryMonthly: 0,
+                  });
+                }
+
+                if (onRefresh) await onRefresh();
+                setDocsMode('edit');
+                setDocsMsg(`Saved ${reg} (${docsForm.type}), Driving License (${docsForm.licenseNo.toUpperCase()}), & Insurance/PUC dates!`);
+              } catch (err) {
+                setDocsMsg(err instanceof Error ? err.message : 'Failed to save vehicle & license details.');
+              }
+            }}
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: 10 }}
+          >
+            {docsMode === 'edit' && vehicleOptions.length > 0 && (
+              <label className="field">
+                <span>Select Vehicle</span>
+                <select
+                  className="select"
+                  value={docsForm.vehicleId}
+                  onChange={(e) => {
+                    const v = vehicleOptions.find((x) => x.id === e.target.value);
+                    if (v) {
+                      setDocsForm((f) => ({
+                        ...f,
+                        vehicleId: v.id,
+                        registrationNo: v.registrationNo,
+                        type: v.type,
+                        makeModel: v.makeModel,
+                        odometerKm: String(v.odometerKm),
+                        insuranceExpiry: v.insuranceExpiry,
+                        permitExpiry: v.permitExpiry,
+                        fitnessExpiry: v.fitnessExpiry,
+                      }));
+                    }
+                  }}
+                >
+                  {vehicleOptions.map((v) => (
+                    <option key={v.id} value={v.id}>{v.registrationNo} ({v.type})</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="field">
+              <span>Vehicle Number (Reg No)</span>
+              <input
+                id="rider-reg-input"
+                className="input mono"
+                required
+                placeholder="TN-09-AB-1234"
+                value={docsForm.registrationNo}
+                onChange={(e) => setDocsForm({ ...docsForm, registrationNo: e.target.value.toUpperCase() })}
+              />
+            </label>
+            <label className="field">
+              <span>Vehicle Type</span>
+              <select className="select" value={docsForm.type} onChange={(e) => setDocsForm({ ...docsForm, type: e.target.value })}>
+                <option value="Bike / 2-Wheeler">Bike / 2-Wheeler</option>
+                <option value="Scooter / EV">Scooter / EV</option>
+                <option value="Auto / 3-Wheeler">Auto / 3-Wheeler</option>
+                <option value="Taxi / Cab">Taxi / Cab</option>
+              </select>
+            </label>
+            <label className="field">
+              <span>Make &amp; Model</span>
+              <input
+                className="input"
+                placeholder="e.g. Bajaj RE Auto / Dzire"
+                value={docsForm.makeModel}
+                onChange={(e) => setDocsForm({ ...docsForm, makeModel: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Current Odometer (KM)</span>
+              <input
+                type="number"
+                className="input mono"
+                value={docsForm.odometerKm}
+                onChange={(e) => setDocsForm({ ...docsForm, odometerKm: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Driver / Owner Name</span>
+              <input
+                className="input"
+                value={docsForm.driverName}
+                onChange={(e) => setDocsForm({ ...docsForm, driverName: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Mobile Number</span>
+              <input
+                className="input mono"
+                value={docsForm.driverPhone}
+                onChange={(e) => setDocsForm({ ...docsForm, driverPhone: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Driving License No</span>
+              <input
+                id="rider-dl-input"
+                className="input mono"
+                placeholder="TN09-20210045123"
+                value={docsForm.licenseNo}
+                onChange={(e) => setDocsForm({ ...docsForm, licenseNo: e.target.value.toUpperCase() })}
+              />
+            </label>
+            <label className="field">
+              <span>License Expiry Date</span>
+              <input
+                type="date"
+                className="input"
+                value={docsForm.licenseExpiry}
+                onChange={(e) => setDocsForm({ ...docsForm, licenseExpiry: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Insurance Expiry Date</span>
+              <input
+                id="rider-ins-input"
+                type="date"
+                className="input"
+                value={docsForm.insuranceExpiry}
+                onChange={(e) => setDocsForm({ ...docsForm, insuranceExpiry: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>PUC / Permit Expiry</span>
+              <input
+                type="date"
+                className="input"
+                value={docsForm.permitExpiry}
+                onChange={(e) => setDocsForm({ ...docsForm, permitExpiry: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>RC / Fitness Expiry</span>
+              <input
+                type="date"
+                className="input"
+                value={docsForm.fitnessExpiry}
+                onChange={(e) => setDocsForm({ ...docsForm, fitnessExpiry: e.target.value })}
+              />
+            </label>
+            <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+              <button id="save-rider-docs-btn" type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+                Save Vehicle, DL &amp; Insurance
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>

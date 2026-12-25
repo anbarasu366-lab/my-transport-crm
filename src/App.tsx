@@ -452,6 +452,8 @@ export function App() {
                 uid={activeUid}
                 workspace={workspace}
                 vehicles={vehicles}
+                drivers={drivers}
+                onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
                 lang={lang}
               />
             )}
