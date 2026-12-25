@@ -79,14 +79,14 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
       driverPhone: primaryDriver?.phone || '9876543210',
       licenseNo: primaryDriver?.licenseNo || 'TN09-20210045123',
       licenseExpiry: primaryDriver?.licenseExpiry || '2032-08-20',
-      licenseClass: saved.licenseClass || 'MCWG (Gear Bike)',
-      city: saved.city || 'Chennai',
-      bloodGroup: saved.bloodGroup || 'O+',
-      emergencyContact: saved.emergencyContact || 'Family • 9876500001',
-      upiId: saved.upiId || 'rider@ybl',
-      insurerPolicy: saved.insurerPolicy || 'ACKO • POL-882190',
-      oilGrade: saved.oilGrade || '10W-30 / 2500 km',
-      dailyEmi: saved.dailyEmi || '150',
+      licenseClass: primaryDriver?.licenseClass || saved.licenseClass || 'MCWG (Gear Bike)',
+      city: primaryDriver?.city || saved.city || 'Chennai',
+      bloodGroup: primaryDriver?.bloodGroup || saved.bloodGroup || 'O+',
+      emergencyContact: primaryDriver?.emergencyContact || saved.emergencyContact || 'Family • 9876500001',
+      upiId: primaryDriver?.upiId || saved.upiId || 'rider@ybl',
+      insurerPolicy: primaryDriver?.insurerPolicy || saved.insurerPolicy || 'ACKO • POL-882190',
+      oilGrade: primaryDriver?.oilGrade || saved.oilGrade || '10W-30 / 2500 km',
+      dailyEmi: primaryDriver?.dailyEmi || saved.dailyEmi || '150',
     };
   });
   const [offlinePending, setOfflinePending] = useState(() => readOfflineQueue().filter((q) => q.kind === 'bike_log').length);
@@ -419,6 +419,14 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
                     phone: docsForm.driverPhone.trim() || primaryDriver.phone,
                     licenseNo: docsForm.licenseNo.trim().toUpperCase(),
                     licenseExpiry: docsForm.licenseExpiry,
+                    licenseClass: docsForm.licenseClass,
+                    city: docsForm.city,
+                    bloodGroup: docsForm.bloodGroup,
+                    emergencyContact: docsForm.emergencyContact,
+                    upiId: docsForm.upiId,
+                    insurerPolicy: docsForm.insurerPolicy,
+                    oilGrade: docsForm.oilGrade,
+                    dailyEmi: docsForm.dailyEmi,
                   });
                 } else {
                   await addDriverDoc(uid, {
@@ -426,6 +434,14 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
                     phone: docsForm.driverPhone.trim() || '9876543210',
                     licenseNo: docsForm.licenseNo.trim().toUpperCase() || 'DL-PENDING',
                     licenseExpiry: docsForm.licenseExpiry,
+                    licenseClass: docsForm.licenseClass,
+                    city: docsForm.city,
+                    bloodGroup: docsForm.bloodGroup,
+                    emergencyContact: docsForm.emergencyContact,
+                    upiId: docsForm.upiId,
+                    insurerPolicy: docsForm.insurerPolicy,
+                    oilGrade: docsForm.oilGrade,
+                    dailyEmi: docsForm.dailyEmi,
                     status: 'active',
                     salaryMonthly: 0,
                   });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Laptop, Smartphone, Globe, UserPlus, Trash2 } from 'lucide-react';
+import { Check, Laptop, Smartphone, Globe, UserPlus, Trash2, Download } from 'lucide-react';
 import {
   addWorkspaceMember,
   formatMoney,
@@ -15,10 +15,11 @@ interface SaasSettingsViewProps {
   workspace: Workspace;
   vehicleCount: number;
   onRefresh: () => void;
+  onExportBackup?: () => void;
   mode?: 'rider' | 'fleet';
 }
 
-export function SaasSettingsView({ workspace, vehicleCount, onRefresh, mode = 'fleet' }: SaasSettingsViewProps) {
+export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportBackup, mode = 'fleet' }: SaasSettingsViewProps) {
   const [profile, setProfile] = useState({
     name: workspace.name,
     businessType: workspace.businessType,
@@ -39,6 +40,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, mode = 'f
   const [autopayEnabled, setAutopayEnabled] = useState(true);
   const [friendRefCode, setFriendRefCode] = useState('');
   const [bonusDays, setBonusDays] = useState<number>(() => {
+    if (typeof workspace.bonusDays === 'number' && workspace.bonusDays > 0) return workspace.bonusDays;
     try {
       return Number(localStorage.getItem('mtc_referral_bonus_days') || 0);
     } catch {
@@ -485,7 +487,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, mode = 'f
               id="apply-referral-btn"
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => {
+              onClick={async () => {
                 if (friendRefCode.trim().length < 5) {
                   setError('Enter a valid referral code (at least 5 characters).');
                   return;
@@ -497,8 +499,13 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, mode = 'f
                 } catch {
                   // ignore
                 }
+                try {
+                  await updateWorkspaceDoc(workspace.id, { bonusDays: nextBonus });
+                } catch {
+                  // fallback persisted locally
+                }
                 setFriendRefCode('');
-                setMsg(`Referral code applied! +30 Free Days credited (Total Bonus: ${nextBonus} days).`);
+                setMsg(`Referral code applied! +30 Free Days synced to workspace (Total Bonus: ${nextBonus} days).`);
               }}
             >
               Apply (+30 Days Free)
@@ -506,6 +513,20 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, mode = 'f
           </div>
         </div>
       </div>
+
+      {onExportBackup && (
+        <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Full Workspace Cloud Backup (JSON)</h3>
+            <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+              Download a complete snapshot of your vehicles, drivers, trips, invoices, and expenses for CA audits or offline safekeeping.
+            </p>
+          </div>
+          <button id="export-full-backup-btn" type="button" className="btn btn-secondary btn-sm" onClick={onExportBackup}>
+            <Download size={14} /> Export Full Backup (.json)
+          </button>
+        </div>
+      )}
     </div>
   );
 }

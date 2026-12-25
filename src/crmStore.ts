@@ -29,6 +29,7 @@ export interface Workspace {
   address: string;
   phone: string;
   currency: string;
+  bonusDays?: number;
   createdAt: string;
 }
 
@@ -65,6 +66,14 @@ export interface DriverDoc {
   phone: string;
   licenseNo: string;
   licenseExpiry: string;
+  licenseClass?: string;
+  city?: string;
+  bloodGroup?: string;
+  emergencyContact?: string;
+  upiId?: string;
+  insurerPolicy?: string;
+  oilGrade?: string;
+  dailyEmi?: string;
   status: string;
   salaryMonthly: number;
   createdAt: string;

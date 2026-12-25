@@ -482,6 +482,25 @@ export function App() {
                 workspace={workspace}
                 vehicleCount={vehicles.length}
                 onRefresh={() => (demoMode ? refreshDemoData() : refreshData(activeUid))}
+                onExportBackup={() => {
+                  const snapshot = {
+                    exportedAt: new Date().toISOString(),
+                    workspace,
+                    vehicles,
+                    drivers,
+                    customers,
+                    trips,
+                    expenses,
+                    invoices,
+                  };
+                  const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `MyTransportCRM-Backup-${new Date().toISOString().slice(0, 10)}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
                 mode={appMode}
               />
             )}
