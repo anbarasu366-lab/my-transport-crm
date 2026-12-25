@@ -42,6 +42,10 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
   const [otpMsg, setOtpMsg] = useState('');
   const [showReelModal, setShowReelModal] = useState(false);
   const [reelLang, setReelLang] = useState<LangCode>(lang);
+  const [loginCategory, setLoginCategory] = useState<'rider' | 'fleet'>(() => {
+    const saved = localStorage.getItem('mtcrm_app_mode');
+    return saved === 'rider' ? 'rider' : 'fleet';
+  });
   const [heroAiAnswer, setHeroAiAnswer] = useState(
     '40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS. 2 E-Way Bills ready for NIC sync.'
   );
@@ -58,6 +62,11 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
   async function handleGoogleSignIn(type: 'individual' | 'company' | 'enterprise' = 'individual') {
     setError('');
     setShowBrowserLink(false);
+    try {
+      localStorage.setItem('mtcrm_app_mode', loginCategory);
+    } catch {
+      // ignore
+    }
     onPreferredTypeSelected(type);
 
     const standaloneUrl = new URL(window.location.href);
@@ -165,13 +174,45 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               Founding Fleet Launch Offer: ₹2,499/mo for first 50 fleets. 1-Click TallyPrime XML + GSTR-1 CSV + Instant
               UPI Invoice Links. Snap Diesel Bills in Driver Mode &amp; Ask AI Copilot About Fleet Profit.
             </p>
+            <div
+              id="login-category-toggle"
+              role="group"
+              aria-label="Login Category"
+              style={{
+                display: 'inline-flex',
+                gap: 6,
+                padding: 5,
+                borderRadius: 12,
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border)',
+                marginBottom: 14,
+                flexWrap: 'wrap',
+              }}
+            >
+              <button
+                id="cat-rider-btn"
+                type="button"
+                className={`btn btn-sm ${loginCategory === 'rider' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setLoginCategory('rider')}
+              >
+                Rider &amp; Taxi Operator (Bike / Auto / Cab)
+              </button>
+              <button
+                id="cat-fleet-btn"
+                type="button"
+                className={`btn btn-sm ${loginCategory === 'fleet' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setLoginCategory('fleet')}
+              >
+                Fleet Agency (Trucks / LR / GST)
+              </button>
+            </div>
             <div className="fp-hero-ctas">
               <button
                 id="hero-start-btn"
                 type="button"
                 className="btn btn-primary"
                 disabled={loading}
-                onClick={() => handleGoogleSignIn('individual')}
+                onClick={() => handleGoogleSignIn(loginCategory === 'rider' ? 'individual' : 'company')}
               >
                 {loading ? 'Connecting...' : t.heroStartTrial} <ArrowRight size={16} />
               </button>
@@ -187,8 +228,8 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               >
                 <Phone size={15} /> Mobile OTP Login
               </button>
-              <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={() => onOpenDemo('fleet')}>
-                {t.openDemo}
+              <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={() => onOpenDemo(loginCategory)}>
+                {t.openDemo} ({loginCategory === 'rider' ? 'Rider & Taxi' : 'Fleet Agency'})
               </button>
               <button
                 id="watch-reel-btn"
@@ -706,15 +747,16 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                     }
                     try {
                       localStorage.setItem('mtc_mobile_otp_phone', `+91${otpPhone}`);
+                      localStorage.setItem('mtcrm_app_mode', loginCategory);
                     } catch {
                       // ignore
                     }
                     setShowOtpModal(false);
-                    onPreferredTypeSelected('individual');
-                    onOpenDemo();
+                    onPreferredTypeSelected(loginCategory === 'rider' ? 'individual' : 'company');
+                    onOpenDemo(loginCategory);
                   }}
                 >
-                  Verify &amp; Open Rider Workspace
+                  Verify &amp; Open {loginCategory === 'rider' ? 'Rider & Taxi' : 'Fleet Agency'} Workspace
                 </button>
               </div>
             )}
@@ -738,7 +780,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               onLangChange={setReelLang}
               onTryLive={() => {
                 setShowReelModal(false);
-                onOpenDemo();
+                onOpenDemo(loginCategory);
               }}
             />
           </div>

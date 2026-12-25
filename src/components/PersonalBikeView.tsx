@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Bike, Fuel, Wrench, Calendar, Download, Printer, Plus, AlertTriangle, Share2, WifiOff, Zap, ShieldCheck } from 'lucide-react';
+import { Bike, Fuel, Wrench, Calendar, Download, Printer, Plus, AlertTriangle, Share2, WifiOff, Zap, ShieldCheck, Trash2 } from 'lucide-react';
 import {
   addBikeLogDoc,
   addDriverDoc,
   addVehicleDoc,
+  deleteBikeLogDoc,
   exportToCsv,
   formatMoney,
   loadBikeLogs,
@@ -887,6 +888,7 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
                 <th style={{ textAlign: 'right' }}>Comm + EMI</th>
                 <th style={{ textAlign: 'right' }}>Fuel &amp; Repair</th>
                 <th style={{ textAlign: 'right' }}>True Net</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -905,6 +907,21 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
                     <td className="num">{formatMoney(fuelRep, workspace.currency)}</td>
                     <td className="num" style={{ fontWeight: 700, color: net >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                       {formatMoney(net, workspace.currency)}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        title={`Delete log ${l.logDate}`}
+                        aria-label={`Delete log ${l.logDate}`}
+                        onClick={async () => {
+                          await deleteBikeLogDoc(l.id);
+                          setLogs((prev) => prev.filter((item) => item.id !== l.id));
+                          setMsg(`Deleted log for ${l.logDate}.`);
+                        }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </td>
                   </tr>
                 );

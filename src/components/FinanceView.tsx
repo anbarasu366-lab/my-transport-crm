@@ -4,7 +4,9 @@ import {
   addCustomerDoc,
   addExpenseDoc,
   addInvoiceDoc,
+  deleteCustomerDoc,
   deleteExpenseDoc,
+  deleteInvoiceDoc,
   exportToCsv,
   exportToTallyXml,
   formatMoney,
@@ -322,6 +324,18 @@ export function FinanceView({ uid, workspace, invoices, expenses, customers, veh
                         <div style={{ display: 'flex', gap: 6 }}>
                           {inv.status !== 'paid' && <button type="button" className="btn btn-secondary btn-sm" onClick={() => markPaid(inv)}>Mark Paid</button>}
                           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPrintInv(inv)}><Printer size={14} /></button>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            title={`Delete invoice ${inv.invoiceNo}`}
+                            aria-label={`Delete invoice ${inv.invoiceNo}`}
+                            onClick={async () => {
+                              await deleteInvoiceDoc(inv.id);
+                              onRefresh();
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -378,11 +392,12 @@ export function FinanceView({ uid, workspace, invoices, expenses, customers, veh
                   <th>Contact</th>
                   <th>City &amp; GSTIN</th>
                   <th>Credit Limit</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {customers.length === 0 ? (
-                  <tr><td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>No customers added yet.</td></tr>
+                  <tr><td colSpan={5} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 24 }}>No customers added yet.</td></tr>
                 ) : (
                   customers.map((c) => (
                     <tr key={c.id}>
@@ -396,6 +411,20 @@ export function FinanceView({ uid, workspace, invoices, expenses, customers, veh
                         <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{c.gstNo || 'N/A'}</div>
                       </td>
                       <td className="num">{formatMoney(c.creditLimit, workspace.currency)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          title={`Delete customer ${c.company}`}
+                          aria-label={`Delete customer ${c.company}`}
+                          onClick={async () => {
+                            await deleteCustomerDoc(c.id);
+                            onRefresh();
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}

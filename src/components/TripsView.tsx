@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Plus, Printer, X, CheckCircle2, Download } from 'lucide-react';
+import { Plus, Printer, X, CheckCircle2, Download, Trash2 } from 'lucide-react';
 import {
   addTripDoc,
+  deleteTripDoc,
   exportToCsv,
   formatMoney,
   updateTripStatusDoc,
@@ -317,6 +318,18 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                           }}
                         >
                           {copiedLr === t.lrNumber ? 'Copied!' : 'Track'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          title={`Delete trip ${t.lrNumber}`}
+                          aria-label={`Delete trip ${t.lrNumber}`}
+                          onClick={async () => {
+                            await deleteTripDoc(t.id);
+                            onRefresh();
+                          }}
+                        >
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </td>

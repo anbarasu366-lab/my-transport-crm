@@ -587,6 +587,42 @@ export async function deleteExpenseDoc(id: string) {
   }
 }
 
+export async function deleteTripDoc(id: string) {
+  if (demoActive && demoState) {
+    demoState.trips = demoState.trips.filter((t) => t.id !== id);
+    return;
+  }
+  try {
+    await deleteDoc(doc(db, 'trips', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `trips/${id}`);
+  }
+}
+
+export async function deleteInvoiceDoc(id: string) {
+  if (demoActive && demoState) {
+    demoState.invoices = demoState.invoices.filter((i) => i.id !== id);
+    return;
+  }
+  try {
+    await deleteDoc(doc(db, 'invoices', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `invoices/${id}`);
+  }
+}
+
+export async function deleteCustomerDoc(id: string) {
+  if (demoActive && demoState) {
+    demoState.customers = demoState.customers.filter((c) => c.id !== id);
+    return;
+  }
+  try {
+    await deleteDoc(doc(db, 'customers', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `customers/${id}`);
+  }
+}
+
 export async function addInvoiceDoc(uid: string, input: Omit<InvoiceDoc, 'id' | 'ownerId' | 'createdAt' | 'invoiceNo'>) {
   if (demoActive && demoState) {
     demoState.invoices.unshift({
@@ -705,39 +741,27 @@ export const DEMO_SNAPSHOT: {
   },
   drivers: [
     { id: 'd1', ownerId: 'demo', name: 'Ramesh Yadav', phone: '+91 97654 11001', licenseNo: 'MH-4320170081234', licenseExpiry: '2028-04-20', status: 'on_trip', salaryMonthly: 24000, createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'd2', ownerId: 'demo', name: 'Suresh Patil', phone: '+91 97654 11002', licenseNo: 'MH-4320190045123', licenseExpiry: '2027-11-12', status: 'on_trip', salaryMonthly: 22000, createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'd3', ownerId: 'demo', name: 'Mahesh Chauhan', phone: '+91 97654 11003', licenseNo: 'GJ-0520160099112', licenseExpiry: '2027-02-05', status: 'available', salaryMonthly: 23000, createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'd4', ownerId: 'demo', name: 'Imran Shaikh (Taxi)', phone: '+91 98201 55412', licenseNo: 'MH-0120200011223', licenseExpiry: '2029-06-15', status: 'available', salaryMonthly: 18000, createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'd2', ownerId: 'demo', name: 'Vikram Delivery', phone: '+91 98201 55412', licenseNo: 'MH-1220200011223', licenseExpiry: '2029-06-15', licenseClass: 'MCWG (Gear Bike)', status: 'available', salaryMonthly: 18000, createdAt: '2026-12-01T00:00:00Z' },
   ],
   vehicles: [
     { id: 'v1', ownerId: 'demo', registrationNo: 'MH-43-BP-9012', type: '40ft Container', makeModel: 'Volvo FH16 540', capacityTons: 32, status: 'on_trip', insuranceExpiry: '2027-05-14', permitExpiry: '2027-09-20', fitnessExpiry: '2027-04-10', odometerKm: 210450, assignedDriverId: 'd1', driverName: 'Ramesh Yadav', createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'v2', ownerId: 'demo', registrationNo: 'MH-43-BP-9018', type: 'Trailer 32ft', makeModel: 'Ashok Leyland 4825', capacityTons: 28, status: 'on_trip', insuranceExpiry: '2027-02-28', permitExpiry: '2027-07-15', fitnessExpiry: '2027-01-12', odometerKm: 184200, assignedDriverId: 'd2', driverName: 'Suresh Patil', createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'v3', ownerId: 'demo', registrationNo: 'MH-46-AF-3301', type: '10-Wheeler Truck', makeModel: 'BharatBenz 2823R', capacityTons: 20, status: 'active', insuranceExpiry: '2027-08-01', permitExpiry: '2028-01-10', fitnessExpiry: '2027-06-19', odometerKm: 96400, assignedDriverId: 'd3', driverName: 'Mahesh Chauhan', createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'v4', ownerId: 'demo', registrationNo: 'MH-01-TX-7788', type: 'Taxi / Cab', makeModel: 'Maruti Dzire Tour S', capacityTons: 0.5, status: 'active', insuranceExpiry: '2027-04-11', permitExpiry: '2027-10-05', fitnessExpiry: '2027-03-22', odometerKm: 62300, assignedDriverId: 'd4', driverName: 'Imran Shaikh (Taxi)', createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'v5', ownerId: 'demo', registrationNo: 'MH-12-BK-2041', type: 'Bike / 2-Wheeler', makeModel: 'Bajaj Pulsar 150', capacityTons: 0.1, status: 'active', insuranceExpiry: '2027-06-22', permitExpiry: '2027-12-01', fitnessExpiry: '2027-05-18', odometerKm: 18900, assignedDriverId: '', driverName: 'Vikram Delivery', createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'v2', ownerId: 'demo', registrationNo: 'MH-12-BK-2041', type: 'Bike / 2-Wheeler', makeModel: 'Bajaj Pulsar 150', capacityTons: 0.1, status: 'active', insuranceExpiry: '2027-06-22', permitExpiry: '2027-12-01', fitnessExpiry: '2027-05-18', odometerKm: 18900, assignedDriverId: 'd2', driverName: 'Vikram Delivery', createdAt: '2026-12-01T00:00:00Z' },
   ],
   customers: [
     { id: 'c1', ownerId: 'demo', name: 'Anil Mehta', company: 'Reliance Polymers Ltd', phone: '+91 98211 30041', email: 'logistics@relpoly.com', gstNo: '27AAACR5055K1Z1', city: 'Mumbai', creditLimit: 1000000, createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'c2', ownerId: 'demo', name: 'Kavita Nair', company: 'Southern Pharma Coldchain', phone: '+91 98450 22910', email: 'supply@southernpharma.in', gstNo: '29AABCS7712L1Z4', city: 'Bengaluru', creditLimit: 750000, createdAt: '2026-12-01T00:00:00Z' },
-    { id: 'c3', ownerId: 'demo', name: 'Deepak Agarwal', company: 'IndoAgro Exports', phone: '+91 98290 66118', email: 'dispatch@indoagro.co.in', gstNo: '08AAACI4410P1Z8', city: 'Ahmedabad', creditLimit: 500000, createdAt: '2026-12-01T00:00:00Z' },
   ],
   trips: [
-    { id: 'tr1', ownerId: 'demo', lrNumber: 'LR-BEL-401', vehicleId: 'v1', driverId: 'd1', customerId: 'c1', registrationNo: 'MH-43-BP-9012', driverName: 'Ramesh Yadav', customerCompany: 'Reliance Polymers Ltd', origin: 'Nhava Sheva Port', destination: 'Bengaluru Peenya', cargoDesc: 'Industrial Polymer Granules', weightTons: 29, freightAmount: 92000, advanceAmount: 35000, status: 'in_transit', dispatchDate: '2026-12-21', deliveryDate: '', podStatus: 'pending', ewayBillNo: '181099887766', createdAt: '2026-12-21T00:00:00Z' },
-    { id: 'tr2', ownerId: 'demo', lrNumber: 'LR-BEL-402', vehicleId: 'v2', driverId: 'd2', customerId: 'c2', registrationNo: 'MH-43-BP-9018', driverName: 'Suresh Patil', customerCompany: 'Southern Pharma Coldchain', origin: 'Pune Chakan', destination: 'Hyderabad Genome Valley', cargoDesc: 'Medical Packaging Pallets', weightTons: 18.5, freightAmount: 64000, advanceAmount: 20000, status: 'dispatched', dispatchDate: '2026-12-23', deliveryDate: '', podStatus: 'pending', truckSource: 'market', brokerName: 'Shree Sai Transport Brokers', lorryHireCost: 52000, createdAt: '2026-12-23T00:00:00Z' },
-    { id: 'tr3', ownerId: 'demo', lrNumber: 'LR-BEL-398', vehicleId: 'v3', driverId: 'd3', customerId: 'c3', registrationNo: 'MH-46-AF-3301', driverName: 'Mahesh Chauhan', customerCompany: 'IndoAgro Exports', origin: 'Ahmedabad', destination: 'Mumbai Bhiwandi', cargoDesc: 'Packaged Basmati Rice', weightTons: 19, freightAmount: 46000, advanceAmount: 15000, status: 'delivered', dispatchDate: '2026-12-16', deliveryDate: '2026-12-18', podStatus: 'verified', createdAt: '2026-12-16T00:00:00Z' },
-    { id: 'tr4', ownerId: 'demo', lrNumber: 'CAB-BEL-104', vehicleId: 'v4', driverId: 'd4', customerId: 'c1', registrationNo: 'MH-01-TX-7788', driverName: 'Imran Shaikh (Taxi)', customerCompany: 'Reliance Polymers Ltd', origin: 'Mumbai Airport T2', destination: 'Pune Hinjewadi', cargoDesc: 'Executive Taxi Drop', weightTons: 0.3, freightAmount: 4200, advanceAmount: 500, status: 'delivered', dispatchDate: '2026-12-24', deliveryDate: '2026-12-24', podStatus: 'verified', createdAt: '2026-12-24T00:00:00Z' },
-    { id: 'tr5', ownerId: 'demo', lrNumber: 'BIKE-BEL-09', vehicleId: 'v5', driverId: '', customerId: 'c2', registrationNo: 'MH-12-BK-2041', driverName: 'Vikram Delivery', customerCompany: 'Southern Pharma Coldchain', origin: 'Andheri East', destination: 'BKC Mumbai', cargoDesc: 'Express Pharma Sample Box', weightTons: 0.02, freightAmount: 650, advanceAmount: 0, status: 'delivered', dispatchDate: '2026-12-24', deliveryDate: '2026-12-24', podStatus: 'verified', createdAt: '2026-12-24T00:00:00Z' },
+    { id: 'tr1', ownerId: 'demo', lrNumber: 'LR-BEL-401', vehicleId: 'v1', driverId: 'd1', customerId: 'c1', registrationNo: 'MH-43-BP-9012', driverName: 'Ramesh Yadav', customerCompany: 'Reliance Polymers Ltd', origin: 'Nhava Sheva Port', destination: 'Bengaluru Peenya', cargoDesc: 'Industrial Polymer Granules', weightTons: 29, freightAmount: 92000, advanceAmount: 35000, status: 'in_transit', dispatchDate: '2026-12-24', deliveryDate: '', podStatus: 'pending', ewayBillNo: '181099887766', createdAt: '2026-12-24T00:00:00Z' },
+    { id: 'tr2', ownerId: 'demo', lrNumber: 'LR-BEL-400', vehicleId: 'v1', driverId: 'd1', customerId: 'c1', registrationNo: 'MH-43-BP-9012', driverName: 'Ramesh Yadav', customerCompany: 'Reliance Polymers Ltd', origin: 'Pune Chakan', destination: 'Mumbai Bhiwandi', cargoDesc: 'Automotive Components', weightTons: 22, freightAmount: 48000, advanceAmount: 15000, status: 'delivered', dispatchDate: '2026-12-21', deliveryDate: '2026-12-22', podStatus: 'verified', createdAt: '2026-12-21T00:00:00Z' },
+    { id: 'tr3', ownerId: 'demo', lrNumber: 'LR-BEL-399', vehicleId: 'v1', driverId: 'd1', customerId: 'c1', registrationNo: 'MH-43-BP-9012', driverName: 'Ramesh Yadav', customerCompany: 'Reliance Polymers Ltd', origin: 'Ahmedabad', destination: 'Navi Mumbai', cargoDesc: 'Packaging Films', weightTons: 24, freightAmount: 54000, advanceAmount: 20000, status: 'delivered', dispatchDate: '2026-12-19', deliveryDate: '2026-12-20', podStatus: 'verified', createdAt: '2026-12-19T00:00:00Z' },
   ],
   expenses: [
-    { id: 'e1', ownerId: 'demo', vehicleId: 'v1', tripId: 'tr1', registrationNo: 'MH-43-BP-9012', lrNumber: 'LR-BEL-401', category: 'Fuel', amount: 28400, description: 'IOCL Diesel 300L - Pune Bypass', expenseDate: '2026-12-21', createdAt: '2026-12-21T00:00:00Z' },
-    { id: 'e2', ownerId: 'demo', vehicleId: 'v1', tripId: 'tr1', registrationNo: 'MH-43-BP-9012', lrNumber: 'LR-BEL-401', category: 'Toll', amount: 4850, description: 'Mumbai-Bengaluru Corridor Tolls', expenseDate: '2026-12-22', createdAt: '2026-12-22T00:00:00Z' },
-    { id: 'e3', ownerId: 'demo', vehicleId: 'v4', tripId: 'tr4', registrationNo: 'MH-01-TX-7788', lrNumber: 'CAB-BEL-104', category: 'Fuel', amount: 980, description: 'CNG + Expressway Toll - Airport Drop', expenseDate: '2026-12-24', createdAt: '2026-12-24T00:00:00Z' },
-    { id: 'e4', ownerId: 'demo', vehicleId: 'v3', tripId: 'tr3', registrationNo: 'MH-46-AF-3301', lrNumber: 'LR-BEL-398', category: 'Driver Allowance', amount: 3500, description: 'Trip Bhatta - Ahmedabad to Mumbai', expenseDate: '2026-12-17', createdAt: '2026-12-17T00:00:00Z' },
-    { id: 'e5', ownerId: 'demo', vehicleId: 'v5', tripId: 'tr5', registrationNo: 'MH-12-BK-2041', lrNumber: 'BIKE-BEL-09', category: 'Fuel', amount: 140, description: 'Petrol 1.3L - Bike Express', expenseDate: '2026-12-24', createdAt: '2026-12-24T00:00:00Z' },
+    { id: 'e1', ownerId: 'demo', vehicleId: 'v1', tripId: 'tr1', registrationNo: 'MH-43-BP-9012', lrNumber: 'LR-BEL-401', category: 'Fuel', amount: 28400, description: 'IOCL Diesel 300L - Pune Bypass', expenseDate: '2026-12-24', createdAt: '2026-12-24T00:00:00Z' },
+    { id: 'e2', ownerId: 'demo', vehicleId: 'v1', tripId: 'tr2', registrationNo: 'MH-43-BP-9012', lrNumber: 'LR-BEL-400', category: 'Toll', amount: 4850, description: 'Pune-Mumbai Expressway Tolls', expenseDate: '2026-12-21', createdAt: '2026-12-21T00:00:00Z' },
   ],
   invoices: [
-    { id: 'i1', ownerId: 'demo', invoiceNo: 'INV-BEL-2026-90', customerId: 'c1', customerCompany: 'Reliance Polymers Ltd', customerName: 'Anil Mehta', customerGst: '27AAACR5055K1Z1', tripId: 'tr1', lrNumber: 'LR-BEL-401', subtotal: 92000, gstRate: 5, gstAmount: 4600, totalAmount: 96600, paidAmount: 0, status: 'sent', dueDate: '2027-01-10', issuedDate: '2026-12-22', createdAt: '2026-12-22T00:00:00Z' },
-    { id: 'i2', ownerId: 'demo', invoiceNo: 'INV-BEL-2026-88', customerId: 'c3', customerCompany: 'IndoAgro Exports', customerName: 'Deepak Agarwal', customerGst: '08AAACI4410P1Z8', tripId: 'tr3', lrNumber: 'LR-BEL-398', subtotal: 46000, gstRate: 5, gstAmount: 2300, totalAmount: 48300, paidAmount: 48300, status: 'paid', dueDate: '2026-12-28', issuedDate: '2026-12-18', createdAt: '2026-12-18T00:00:00Z' },
+    { id: 'i1', ownerId: 'demo', invoiceNo: 'INV-BEL-2026-90', customerId: 'c1', customerCompany: 'Reliance Polymers Ltd', customerName: 'Anil Mehta', customerGst: '27AAACR5055K1Z1', tripId: 'tr1', lrNumber: 'LR-BEL-401', subtotal: 92000, gstRate: 5, gstAmount: 4600, totalAmount: 96600, paidAmount: 0, status: 'sent', dueDate: '2027-01-10', issuedDate: '2026-12-24', createdAt: '2026-12-24T00:00:00Z' },
+    { id: 'i2', ownerId: 'demo', invoiceNo: 'INV-BEL-2026-89', customerId: 'c1', customerCompany: 'Reliance Polymers Ltd', customerName: 'Anil Mehta', customerGst: '27AAACR5055K1Z1', tripId: 'tr2', lrNumber: 'LR-BEL-400', subtotal: 48000, gstRate: 5, gstAmount: 2400, totalAmount: 50400, paidAmount: 50400, status: 'paid', dueDate: '2026-12-28', issuedDate: '2026-12-22', createdAt: '2026-12-22T00:00:00Z' },
   ],
 };
 
@@ -942,12 +966,14 @@ export interface BikeLogDoc {
   createdAt: string;
 }
 
-const demoBikeLogs: BikeLogDoc[] = [
-  { id: 'bl1', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Rapido', earningsAmount: 1180, ridesCount: 14, cashAmount: 680, onlineAmount: 500, commissionAmount: 140, emiShare: 150, logDate: '2026-12-24', dailyKm: 68, fuelLiters: 1.5, fuelAmount: 158, repairAmount: 0, repairNotes: '14 Rapido Bike rides + ₹80 tips', createdAt: '2026-12-24T09:00:00Z' },
-  { id: 'bl2', ownerId: 'demo', vehicleId: 'v4', registrationNo: 'MH-01-TX-7788', platform: 'Uber', earningsAmount: 3450, ridesCount: 11, cashAmount: 1250, onlineAmount: 2200, commissionAmount: 620, emiShare: 400, logDate: '2026-12-23', dailyKm: 145, fuelLiters: 6.2, fuelAmount: 540, repairAmount: 0, repairNotes: 'Uber Premier + Airport drop', createdAt: '2026-12-23T09:00:00Z' },
-  { id: 'bl3', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Rapido', earningsAmount: 960, ridesCount: 12, cashAmount: 510, onlineAmount: 450, commissionAmount: 115, emiShare: 150, logDate: '2026-12-22', dailyKm: 62, fuelLiters: 1.5, fuelAmount: 158, repairAmount: 850, repairNotes: 'Chain Sprocket & Brake Pad Service', createdAt: '2026-12-22T09:00:00Z' },
-  { id: 'bl4', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Personal', earningsAmount: 0, ridesCount: 0, cashAmount: 0, onlineAmount: 0, commissionAmount: 0, emiShare: 150, logDate: '2026-12-18', dailyKm: 42, fuelLiters: 1.0, fuelAmount: 105, repairAmount: 0, repairNotes: 'Personal family commute', createdAt: '2026-12-18T09:00:00Z' },
-  { id: 'bl5', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Ola', earningsAmount: 1050, ridesCount: 13, cashAmount: 450, onlineAmount: 600, commissionAmount: 150, emiShare: 150, logDate: '2026-11-28', dailyKm: 110, fuelLiters: 2.5, fuelAmount: 262, repairAmount: 420, repairNotes: 'Engine Oil Change (10W-30)', createdAt: '2026-11-28T09:00:00Z' },
+let demoBikeLogs: BikeLogDoc[] = [
+  { id: 'bl1', ownerId: 'demo', vehicleId: 'v2', registrationNo: 'MH-12-BK-2041', platform: 'Rapido', earningsAmount: 1180, ridesCount: 14, cashAmount: 680, onlineAmount: 500, commissionAmount: 140, emiShare: 150, logDate: '2026-12-25', dailyKm: 68, fuelLiters: 1.5, fuelAmount: 158, repairAmount: 0, repairNotes: '14 Rapido Bike rides + ₹80 tips', createdAt: '2026-12-25T09:00:00Z' },
+  { id: 'bl2', ownerId: 'demo', vehicleId: 'v2', registrationNo: 'MH-12-BK-2041', platform: 'Uber', earningsAmount: 1090, ridesCount: 12, cashAmount: 540, onlineAmount: 550, commissionAmount: 130, emiShare: 150, logDate: '2026-12-24', dailyKm: 64, fuelLiters: 1.4, fuelAmount: 147, repairAmount: 0, repairNotes: 'Uber Moto peak hours', createdAt: '2026-12-24T09:00:00Z' },
+  { id: 'bl3', ownerId: 'demo', vehicleId: 'v2', registrationNo: 'MH-12-BK-2041', platform: 'Ola', earningsAmount: 980, ridesCount: 11, cashAmount: 480, onlineAmount: 500, commissionAmount: 120, emiShare: 150, logDate: '2026-12-23', dailyKm: 58, fuelLiters: 1.3, fuelAmount: 136, repairAmount: 0, repairNotes: 'Ola Bike morning + evening shift', createdAt: '2026-12-23T09:00:00Z' },
+  { id: 'bl4', ownerId: 'demo', vehicleId: 'v2', registrationNo: 'MH-12-BK-2041', platform: 'Rapido', earningsAmount: 1240, ridesCount: 15, cashAmount: 720, onlineAmount: 520, commissionAmount: 145, emiShare: 150, logDate: '2026-12-22', dailyKm: 72, fuelLiters: 1.6, fuelAmount: 168, repairAmount: 450, repairNotes: 'Engine Oil Change (10W-30)', createdAt: '2026-12-22T09:00:00Z' },
+  { id: 'bl5', ownerId: 'demo', vehicleId: 'v2', registrationNo: 'MH-12-BK-2041', platform: 'Direct Client', earningsAmount: 850, ridesCount: 8, cashAmount: 850, onlineAmount: 0, commissionAmount: 0, emiShare: 150, logDate: '2026-12-21', dailyKm: 49, fuelLiters: 1.1, fuelAmount: 115, repairAmount: 0, repairNotes: 'Direct parcel drops (0% commission)', createdAt: '2026-12-21T09:00:00Z' },
+  { id: 'bl6', ownerId: 'demo', vehicleId: 'v2', registrationNo: 'MH-12-BK-2041', platform: 'Rapido', earningsAmount: 1020, ridesCount: 12, cashAmount: 520, onlineAmount: 500, commissionAmount: 125, emiShare: 150, logDate: '2026-12-20', dailyKm: 60, fuelLiters: 1.4, fuelAmount: 147, repairAmount: 0, repairNotes: 'Weekend station drops', createdAt: '2026-12-20T09:00:00Z' },
+  { id: 'bl7', ownerId: 'demo', vehicleId: 'v2', registrationNo: 'MH-12-BK-2041', platform: 'Personal', earningsAmount: 0, ridesCount: 0, cashAmount: 0, onlineAmount: 0, commissionAmount: 0, emiShare: 150, logDate: '2026-12-19', dailyKm: 28, fuelLiters: 0.7, fuelAmount: 74, repairAmount: 0, repairNotes: 'Personal family commute', createdAt: '2026-12-19T09:00:00Z' },
 ];
 
 export async function loadBikeLogs(uid: string): Promise<BikeLogDoc[]> {
@@ -983,6 +1009,18 @@ export async function addBikeLogDoc(uid: string, input: Omit<BikeLogDoc, 'id' | 
   }
 }
 
+export async function deleteBikeLogDoc(id: string) {
+  if (demoActive) {
+    demoBikeLogs = demoBikeLogs.filter((l) => l.id !== id);
+    return;
+  }
+  try {
+    await deleteDoc(doc(db, 'bikeLogs', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `bikeLogs/${id}`);
+  }
+}
+
 export interface MaintenanceLogDoc {
   id: string;
   ownerId: string;
@@ -996,10 +1034,9 @@ export interface MaintenanceLogDoc {
   createdAt: string;
 }
 
-const demoMaintenanceLogs: MaintenanceLogDoc[] = [
-  { id: 'm1', ownerId: 'demo', regNo: 'MH-43-BP-9012', item: 'Front Radial Tyre Pair + Alignment', tyreSerial: 'MRF-295-80R-8821', serviceKm: 208000, nextKm: 248000, cost: 34500, date: '2026-12-15', createdAt: '2026-12-15T00:00:00Z' },
-  { id: 'm2', ownerId: 'demo', regNo: 'MH-01-TX-7788', item: 'CNG Kit Service & Engine Oil', tyreSerial: 'CEAT-185-65R-104', serviceKm: 60000, nextKm: 70000, cost: 3200, date: '2026-12-19', createdAt: '2026-12-19T00:00:00Z' },
-  { id: 'm3', ownerId: 'demo', regNo: 'MH-12-BK-2041', item: 'Chain Sprocket & Brake Pad', tyreSerial: 'TVS-90-90-17', serviceKm: 18500, nextKm: 23500, cost: 850, date: '2026-12-22', createdAt: '2026-12-22T00:00:00Z' },
+let demoMaintenanceLogs: MaintenanceLogDoc[] = [
+  { id: 'm1', ownerId: 'demo', regNo: 'MH-43-BP-9012', item: 'Front Radial Tyre Pair + Alignment', tyreSerial: 'MRF-295-80R-8821', serviceKm: 208000, nextKm: 248000, cost: 34500, date: '2026-12-20', createdAt: '2026-12-20T00:00:00Z' },
+  { id: 'm2', ownerId: 'demo', regNo: 'MH-12-BK-2041', item: 'Chain Sprocket & Engine Oil 10W-30', tyreSerial: 'TVS-90-90-17', serviceKm: 18500, nextKm: 21500, cost: 450, date: '2026-12-22', createdAt: '2026-12-22T00:00:00Z' },
 ];
 
 export async function loadMaintenanceLogs(uid: string): Promise<MaintenanceLogDoc[]> {
@@ -1032,6 +1069,18 @@ export async function addMaintenanceLogDoc(uid: string, input: Omit<MaintenanceL
     return row;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, 'maintenanceLogs');
+  }
+}
+
+export async function deleteMaintenanceLogDoc(id: string) {
+  if (demoActive) {
+    demoMaintenanceLogs = demoMaintenanceLogs.filter((m) => m.id !== id);
+    return;
+  }
+  try {
+    await deleteDoc(doc(db, 'maintenanceLogs', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `maintenanceLogs/${id}`);
   }
 }
 
