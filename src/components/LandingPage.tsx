@@ -336,6 +336,41 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
         </div>
       </section>
 
+      <section className="fp-section" style={{ paddingTop: 10 }}>
+        <div className="fp-container">
+          <div className="fp-section-head">
+            <h2>Trusted by Indian Riders, Taxi Operators &amp; Fleet Agencies</h2>
+            <p>Real pilot results from 1-bike solo riders to multi-city transport companies.</p>
+          </div>
+          <div className="plans-grid">
+            <div className="card">
+              <span className="badge badge-info" style={{ marginBottom: 8 }}>Personal Bike • ₹99/mo</span>
+              <h3 className="fp-card-title">“Saves ₹1,200/mo on petrol &amp; repairs”</h3>
+              <p className="fp-card-text">
+                “I log my daily 48 km commute and petrol fills in 10 seconds. The weekly mileage &amp; chain service report paid for the ₹99 plan in week one.”
+              </p>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, marginTop: 10 }}>— Vikram S., Pune (Bajaj Pulsar 150)</div>
+            </div>
+            <div className="card">
+              <span className="badge badge-success" style={{ marginBottom: 8 }}>Taxi &amp; 4-Vehicle Operator • ₹499/mo</span>
+              <h3 className="fp-card-title">“Daily Profit &amp; Balance Sheet in 1 tap”</h3>
+              <p className="fp-card-text">
+                “Tracking Mumbai–Pune airport cabs and CNG receipts used to take hours in notebooks. Now every day&apos;s profit and balance updates automatically.”
+              </p>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, marginTop: 10 }}>— Imran Shaikh, Mumbai (4 Vehicles)</div>
+            </div>
+            <div className="card">
+              <span className="badge badge-warning" style={{ marginBottom: 8 }}>12-Truck Agency • Growth</span>
+              <h3 className="fp-card-title">“Saved ₹78,000/yr vs per-truck SaaS”</h3>
+              <p className="fp-card-text">
+                “Switching from ₹650/truck software to flat pricing + 1-click TallyPrime XML and WhatsApp LR dispatch cut our billing time by 70%.”
+              </p>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, marginTop: 10 }}>— Bharat Express Logistics, Navi Mumbai</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="plans" className="fp-section fp-section-alt">
         <div className="fp-container">
           <div className="fp-section-head">

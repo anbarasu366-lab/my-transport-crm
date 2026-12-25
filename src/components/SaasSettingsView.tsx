@@ -354,6 +354,44 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
           </div>
         </div>
       </div>
+
+      <div className="card" style={{ borderLeft: '4px solid var(--accent)' }}>
+        <div className="section-head" style={{ flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <h2>Refer &amp; Earn 1 Month Free</h2>
+            <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+              Share your referral link in Transport WhatsApp groups. Both you and the referred fleet get 1 month free on any paid plan!
+            </p>
+          </div>
+          <span className="badge badge-info mono">Code: MTCRM-{workspace.id.slice(0, 6).toUpperCase()}</span>
+        </div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            id="copy-referral-btn"
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              const refUrl = `${window.location.origin}/?ref=MTCRM-${workspace.id.slice(0, 6).toUpperCase()}`;
+              navigator.clipboard?.writeText(refUrl).catch(() => {});
+              setMsg(`Referral link copied: ${refUrl}`);
+            }}
+          >
+            Copy Referral Link
+          </button>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(
+              `Stop paying per-truck tax! Try My Transport CRM (Bikes ₹99/mo, Fleets from ₹499/mo) with 1-click Tally XML & AI Copilot. Join via my link for 1 month free: ${window.location.origin}/?ref=MTCRM-${workspace.id
+                .slice(0, 6)
+                .toUpperCase()}`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary btn-sm"
+          >
+            Share in WhatsApp Groups
+          </a>
+        </div>
+      </div>
     </div>
   );
 }
