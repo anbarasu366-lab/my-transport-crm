@@ -213,7 +213,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                   <div style={{ fontSize: '0.78rem', color: '#334155' }}>
                     Bike • Auto • Cab • Rapido / Uber / Ola
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: '#1e3a8a', fontWeight: 700, marginTop: 4 }}>
+                  <div style={{ fontSize: '0.75rem', color: '#5b21b6', fontWeight: 700, marginTop: 4 }}>
                     ₹99/mo • 1-Week Log • Petrol OCR
                   </div>
                 </button>
@@ -241,7 +241,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                   <div style={{ fontSize: '0.78rem', color: '#334155' }}>
                     1–500+ Trucks • LR/Bilty • E-Way • GST
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: '#1e3a8a', fontWeight: 700, marginTop: 4 }}>
+                  <div style={{ fontSize: '0.75rem', color: '#5b21b6', fontWeight: 700, marginTop: 4 }}>
                     From ₹499/mo • Live GPS • Tally XML
                   </div>
                 </button>

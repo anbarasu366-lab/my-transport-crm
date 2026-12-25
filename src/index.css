@@ -4,12 +4,12 @@
 
   --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --bg-sidebar: #0f172a;
-  --bg-sidebar-hover: #1e293b;
+  --bg-subtle: #f5f3ff;
+  --bg-sidebar: #2e1065;
+  --bg-sidebar-hover: #4c1d95;
   --bg-sidebar-active: #2563eb;
 
-  --text-primary: #0f172a;
+  --text-primary: #1e1b4b;
   --text-secondary: #475569;
   --text-muted: #64748b;
   --text-inverse: #ffffff;
@@ -17,9 +17,9 @@
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
 
-  --accent: #1e3a8a;
-  --accent-hover: #172554;
-  --accent-soft: #eff6ff;
+  --accent: #6d28d9;
+  --accent-hover: #5b21b6;
+  --accent-soft: #f5f3ff;
   --brand-electric: #2563eb;
   --brand-electric-hover: #1d4ed8;
 
@@ -1068,9 +1068,9 @@ tr:hover td {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.22), transparent 42%),
-    radial-gradient(circle at 84% 25%, rgba(37, 99, 235, 0.35), transparent 45%),
-    linear-gradient(155deg, #0b1120 0%, #0f172a 55%, #1e3a8a 100%);
+    radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.24), transparent 42%),
+    radial-gradient(circle at 84% 25%, rgba(139, 92, 246, 0.35), transparent 45%),
+    linear-gradient(155deg, #1e1b4b 0%, #3b0764 52%, #4c1d95 100%);
   color: var(--text-inverse);
   padding: 68px 0;
 }
