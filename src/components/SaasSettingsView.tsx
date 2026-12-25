@@ -216,77 +216,71 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, mode = 'f
               );
             })}
         </div>
-        <div
-          style={{
-            marginTop: 14,
-            padding: 12,
-            borderRadius: 8,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-subtle)',
-            fontSize: '0.82rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 10,
-          }}
-        >
-          <div>
-            {mode === 'rider' ? (
-              <>
-                <strong>Rider &amp; Taxi Add-On:</strong> Own a 2nd bike, auto, or cab? Add <strong>+1 Extra Vehicle Slot</strong> for just <code>₹49/mo</code> with instant UPI AutoPay.
-              </>
-            ) : (
-              <>
-                <strong>High-Margin Fleet Add-Ons:</strong> WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
-              </>
-            )}
+        {mode === 'rider' && (
+          <div
+            style={{
+              marginTop: 14,
+              padding: 12,
+              borderRadius: 8,
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-subtle)',
+              fontSize: '0.82rem',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
+            <div>
+              <strong>Rider &amp; Taxi Add-On:</strong> Own a 2nd bike, auto, or cab? Add <strong>+1 Extra Vehicle Slot</strong> for just <code>₹49/mo</code> with instant UPI AutoPay.
+            </div>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={autopayEnabled}
+                  onChange={(e) => setAutopayEnabled(e.target.checked)}
+                />
+                <span>UPI AutoPay Mandate</span>
+              </label>
+              <button
+                id="add-extra-vehicle-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={async () => {
+                  setError('');
+                  setMsg('');
+                  try {
+                    const res = await fetch('/api/billing/checkout', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        kind: 'addon',
+                        planId: 'extra_vehicle_49',
+                        amountInr: 49,
+                        autopay: autopayEnabled,
+                        customerName: workspace.name,
+                      }),
+                    });
+                    const data = await res.json();
+                    await updateWorkspaceDoc(workspace.id, { maxVehicles: workspace.maxVehicles + 1 });
+                    setMsg(
+                      `Added +1 Extra Vehicle Slot (₹49/mo${autopayEnabled ? ' • UPI AutoPay Mandate Active' : ''} • Order ${
+                        data.orderId || 'UPI'
+                      }). New Quota: ${workspace.maxVehicles + 1} vehicles.`
+                    );
+                    onRefresh();
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Failed to add extra vehicle slot');
+                  }
+                }}
+              >
+                +1 Vehicle Slot (₹49/mo)
+              </button>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={autopayEnabled}
-                onChange={(e) => setAutopayEnabled(e.target.checked)}
-              />
-              <span>UPI AutoPay Mandate</span>
-            </label>
-            <button
-              id="add-extra-vehicle-btn"
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={async () => {
-                setError('');
-                setMsg('');
-                try {
-                  const res = await fetch('/api/billing/checkout', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      kind: 'addon',
-                      planId: 'extra_vehicle_49',
-                      amountInr: 49,
-                      autopay: autopayEnabled,
-                      customerName: workspace.name,
-                    }),
-                  });
-                  const data = await res.json();
-                  await updateWorkspaceDoc(workspace.id, { maxVehicles: workspace.maxVehicles + 1 });
-                  setMsg(
-                    `Added +1 Extra Vehicle Slot (₹49/mo${autopayEnabled ? ' • UPI AutoPay Mandate Active' : ''} • Order ${
-                      data.orderId || 'UPI'
-                    }). New Quota: ${workspace.maxVehicles + 1} vehicles.`
-                  );
-                  onRefresh();
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : 'Failed to add extra vehicle slot');
-                }
-              }}
-            >
-              +1 Vehicle Slot (₹49/mo)
-            </button>
-          </div>
-        </div>
+        )}
       </div>
 
       <div className="grid-2">
