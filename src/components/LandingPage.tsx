@@ -809,6 +809,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               </button>
             </div>
             <DemoReelPlayer
+              key={reelMode}
               lang={reelLang}
               onLangChange={setReelLang}
               mode={reelMode}

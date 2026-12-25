@@ -276,12 +276,6 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive, mode = 'rider' }
     }
   }, []);
 
-  useEffect(() => {
-    setElapsedSec(0);
-    lastSpokenKeyRef.current = '';
-    stopAllSpeech();
-  }, [mode, stopAllSpeech]);
-
   const speakScene = useCallback(
     (targetLang: LangCode, idx: number) => {
       const sc = getScenesForLang(targetLang, mode)[idx];
