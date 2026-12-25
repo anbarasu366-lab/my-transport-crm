@@ -12,9 +12,19 @@ import {
   Phone,
   Play,
   X,
+  Truck,
+  Bike,
+  Receipt,
+  ScanLine,
+  FileSpreadsheet,
+  MessageCircle,
+  QrCode,
+  Navigation,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
-import { LANG_LABELS, type LangCode } from '../i18n';
+import { LANG_LABELS, TRANSLATIONS, type LangCode } from '../i18n';
 import { BrandLogo3D } from './BrandLogo3D';
 import { DemoReelPlayer } from './DemoReelPlayer';
 
@@ -25,13 +35,56 @@ interface LandingPageProps {
   onLangChange?: (lang: LangCode) => void;
 }
 
+interface SampleLedgerRow {
+  id: string;
+  title: string;
+  subtitle: string;
+  grossInr: number;
+  expenseInr: number;
+  tag: string;
+}
+
+const INITIAL_RIDER_LEDGER: SampleLedgerRow[] = [
+  { id: 'r1', title: 'Rapido + Uber Morning Shift (14 Rides)', subtitle: 'Cash ₹640 • Wallet ₹780 • 68 km', grossInr: 1420, expenseInr: 210, tag: 'Petrol OCR' },
+  { id: 'r2', title: 'Ola Airport Drop + Return', subtitle: 'UPI ₹950 • CNG ₹185 • 54 km', grossInr: 950, expenseInr: 185, tag: 'CNG Auto' },
+  { id: 'r3', title: 'Evening Porter Parcel Runs (6 Drops)', subtitle: 'Wallet ₹680 • Chain Lube ₹90', grossInr: 680, expenseInr: 90, tag: 'Khata Sync' },
+];
+
+const INITIAL_FLEET_LEDGER: SampleLedgerRow[] = [
+  { id: 'f1', title: 'LR-BEL-401 • MH-12-TR-4401 (Pune → Bengaluru)', subtitle: 'NIC E-Way Verified • Khalapur FASTag ₹320', grossInr: 48500, expenseInr: 14200, tag: '5% GST + UPI' },
+  { id: 'f2', title: 'LR-MUM-409 • MH-04-DK-8821 (Mumbai → Surat)', subtitle: 'HPCL Diesel OCR ₹5,150 (54.5 L) • POD Uploaded', grossInr: 26800, expenseInr: 7950, tag: 'Tally XML' },
+  { id: 'f3', title: 'LR-DEL-415 • HR-55-AN-1920 (Delhi → Jaipur)', subtitle: 'WhatsApp LR Sent • Driver Advance ₹3,000', grossInr: 21400, expenseInr: 6400, tag: 'FASTag Auto' },
+];
+
+const PARTNER_BADGES = [
+  { name: 'Rapido', detail: 'Bike & Auto Payouts' },
+  { name: 'Uber', detail: 'Moto, Auto & Cab' },
+  { name: 'Ola', detail: 'Daily Wallet Sync' },
+  { name: 'Porter', detail: 'Mini-Truck & Parcel' },
+  { name: 'NHAI FASTag', detail: 'Toll Auto-Match' },
+  { name: 'NIC E-Way Bill', detail: '1-Click IRN Sync' },
+  { name: 'TallyPrime', detail: 'Voucher XML Export' },
+  { name: 'WhatsApp', detail: 'Instant LR & POD' },
+  { name: 'NPCI UPI', detail: '0% Fee Pay Links' },
+];
+
 export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', onLangChange }: LandingPageProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showBrowserLink, setShowBrowserLink] = useState(false);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
-  const [simTrucks, setSimTrucks] = useState(40);
-  const [previewTab, setPreviewTab] = useState<'kpis' | 'gps' | 'ai'>('kpis');
+  const [simTrucks, setSimTrucks] = useState(12);
+  const [workspaceTab, setWorkspaceTab] = useState<'rider' | 'fleet'>(() => {
+    const saved = localStorage.getItem('mtcrm_app_mode');
+    return saved === 'rider' ? 'rider' : 'fleet';
+  });
+  const [demoModalMode, setDemoModalMode] = useState<'rider' | 'fleet' | null>(null);
+  const [riderRows, setRiderRows] = useState<SampleLedgerRow[]>(INITIAL_RIDER_LEDGER);
+  const [fleetRows, setFleetRows] = useState<SampleLedgerRow[]>(INITIAL_FLEET_LEDGER);
+  const [newEntryTitle, setNewEntryTitle] = useState('');
+  const [newEntryGross, setNewEntryGross] = useState('1250');
+  const [newEntryExpense, setNewEntryExpense] = useState('240');
+
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [otpPhone, setOtpPhone] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -40,13 +93,8 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
   const [showReelModal, setShowReelModal] = useState(false);
   const [reelMode, setReelMode] = useState<'rider' | 'fleet'>('rider');
   const [reelLang, setReelLang] = useState<LangCode>(lang);
-  const [loginCategory, setLoginCategory] = useState<'rider' | 'fleet'>(() => {
-    const saved = localStorage.getItem('mtcrm_app_mode');
-    return saved === 'rider' ? 'rider' : 'fleet';
-  });
-  const [heroAiAnswer, setHeroAiAnswer] = useState(
-    '40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS. 2 E-Way Bills ready for NIC sync.'
-  );
+
+  const t = TRANSLATIONS[lang];
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -56,32 +104,16 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
     }
   }, []);
 
-  async function handleGoogleSignIn(type: 'individual' | 'company' | 'enterprise' = 'individual') {
+  async function handleGoogleSignIn(preferredType: 'individual' | 'company' | 'enterprise') {
     setError('');
     setShowBrowserLink(false);
-    try {
-      localStorage.setItem('mtcrm_app_mode', loginCategory);
-    } catch {
-      // ignore
-    }
-    onPreferredTypeSelected(type);
-
-    const standaloneUrl = new URL(window.location.href);
-    if (standaloneUrl.hostname === '127.0.0.1') {
-      standaloneUrl.hostname = 'localhost';
-      window.location.replace(standaloneUrl.toString());
-      return;
-    }
-
-    if (window.self !== window.top) {
-      setShowBrowserLink(true);
-    }
-
     setLoading(true);
     try {
+      localStorage.setItem('mtc_preferred_type', preferredType);
+      onPreferredTypeSelected(preferredType);
       await signInWithPopup(auth, googleProvider);
     } catch (err: unknown) {
-      const code = (err as { code?: string })?.code || '';
+      const code = (err as { code?: string })?.code ?? '';
       if (
         code === 'auth/popup-blocked' ||
         code === 'auth/popup-closed-by-user' ||
@@ -96,14 +128,56 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
     }
   }
 
+  function openInteractiveDemoModal(mode: 'rider' | 'fleet') {
+    setWorkspaceTab(mode);
+    setDemoModalMode(mode);
+    setNewEntryTitle('');
+    setNewEntryGross(mode === 'rider' ? '1150' : '32500');
+    setNewEntryExpense(mode === 'rider' ? '210' : '8400');
+  }
+
+  function handleAddSampleRow() {
+    if (!demoModalMode) return;
+    const gross = Math.max(0, Number(newEntryGross) || 0);
+    const expense = Math.max(0, Number(newEntryExpense) || 0);
+    const row: SampleLedgerRow = {
+      id: `custom-${Date.now()}`,
+      title: newEntryTitle.trim() || (demoModalMode === 'rider' ? 'Evening Ride Shift (Custom Entry)' : 'LR-PUN-502 • Custom Highway Trip'),
+      subtitle: demoModalMode === 'rider' ? 'Instant Sample Entry • ₹/km Updated' : 'NIC E-Way Ready • Custom Sample Trip',
+      grossInr: gross,
+      expenseInr: expense,
+      tag: 'Sample Added',
+    };
+    if (demoModalMode === 'rider') {
+      setRiderRows((prev) => [row, ...prev]);
+    } else {
+      setFleetRows((prev) => [row, ...prev]);
+    }
+    setNewEntryTitle('');
+  }
+
+  function handleDeleteSampleRow(id: string) {
+    if (demoModalMode === 'rider') {
+      setRiderRows((prev) => prev.filter((r) => r.id !== id));
+    } else {
+      setFleetRows((prev) => prev.filter((r) => r.id !== id));
+    }
+  }
+
+  const activeRows = demoModalMode === 'rider' ? riderRows : fleetRows;
+  const activeGross = activeRows.reduce((s, r) => s + r.grossInr, 0);
+  const activeExpense = activeRows.reduce((s, r) => s + r.expenseInr, 0);
+  const activeNet = activeGross - activeExpense;
+
   return (
     <div className="fp-root">
+      {/* 1. Sticky Dark-Navy Glassmorphic Navbar */}
       <header className="fp-nav">
         <div className="fp-container fp-nav-inner">
-          <div className="fp-brand">
+          <a href="#" className="fp-brand">
             <BrandLogo3D size={36} />
             <span>RouteLedger</span>
-          </div>
+          </a>
 
           <nav className="fp-nav-links" aria-label="Landing Navigation">
             <a href="#features">Features</a>
@@ -116,864 +190,646 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               <select
                 id="fp-lang-switcher"
                 aria-label="Language"
-                className="select"
-                style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
+                className="fp-lang-select"
                 value={lang}
                 onChange={(e) => onLangChange(e.target.value as LangCode)}
               >
                 {(Object.keys(LANG_LABELS) as LangCode[]).map((code) => (
-                  <option key={code} value={code}>{LANG_LABELS[code]}</option>
+                  <option key={code} value={code}>
+                    {LANG_LABELS[code]}
+                  </option>
                 ))}
               </select>
             )}
-            <button id="nav-demo-btn" type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenDemo('fleet')}>
+            <button
+              id="nav-demo-btn"
+              type="button"
+              className="fp-btn-ghost"
+              onClick={() => openInteractiveDemoModal(workspaceTab)}
+            >
               Live Demo
             </button>
             <button
               id="fp-signin-btn"
               type="button"
-              className="btn btn-primary btn-sm"
+              className="fp-btn-primary"
+              style={{ padding: '8px 14px', fontSize: '0.84rem' }}
               disabled={loading}
               onClick={() => handleGoogleSignIn('individual')}
             >
-              {loading ? 'Signing in...' : 'Sign In with Google'} <ArrowRight size={14} />
+              {loading ? 'Signing in...' : 'Sign in with Google'} <ArrowRight size={14} />
             </button>
           </div>
         </div>
       </header>
 
       {(error || showBrowserLink) && (
-        <div className="fp-container" style={{ paddingTop: 16 }}>
-          <div className="alert alert-info" role="alert">
-            <div>
-              {error && <div style={{ fontWeight: 600, marginBottom: showBrowserLink ? 6 : 0 }}>{error}</div>}
-              {showBrowserLink && (
-                <div>
-                  Embedded preview windows may block Google Sign-In popups.{' '}
-                  <a href={window.location.href} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: 'var(--accent)' }}>
-                    Open in Browser to Sign In <ExternalLink size={13} style={{ verticalAlign: 'middle' }} />
-                  </a>
-                </div>
-              )}
-            </div>
+        <div className="fp-container" style={{ paddingTop: 14 }}>
+          <div
+            role="alert"
+            style={{
+              background: 'rgba(14, 165, 233, 0.14)',
+              border: '1px solid rgba(56, 189, 248, 0.4)',
+              color: '#E0F2FE',
+              borderRadius: 12,
+              padding: '12px 16px',
+              fontSize: '0.86rem',
+            }}
+          >
+            {error && <div style={{ fontWeight: 600, marginBottom: showBrowserLink ? 6 : 0 }}>{error}</div>}
+            {showBrowserLink && (
+              <div>
+                Embedded preview windows may block Google Sign-In popups.{' '}
+                <a href={window.location.href} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: '#38BDF8' }}>
+                  Open in Browser to Sign In <ExternalLink size={13} style={{ verticalAlign: 'middle' }} />
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )}
 
+      {/* 1. Above-the-Fold Hero Banner directly below sticky navbar */}
       <section className="fp-hero">
         <div className="fp-container fp-hero-grid">
           <div>
             <div className="fp-ai-pill">
-              <Sparkles size={14} /> AI-Powered Indian Fleet CRM • Web • Windows • Android
+              <Sparkles size={14} /> Built For India • ₹ INR Ledger
             </div>
-            <h1>
-              Stop Paying Per-Truck Tax.{' '}
-              <span style={{ color: '#0066FF' }}>Run 50 Trucks</span> for ₹3,499/mo.
-            </h1>
+
+            <h1>One RouteLedger for Bikes, Taxis &amp; Highway Trucks</h1>
+
             <p className="fp-hero-sub">
-              India&apos;s #1 AI-Driven Fleet CRM for <strong>Rider, Taxi &amp; Transport Operators</strong>. Automate
-              dispatch, live route optimization, E-Way bills, and fuel OCR with predictive AI intelligence.
+              Track daily Rapido/Uber/Ola rides and Petrol/CNG expenses on one side, and full LR/Bilty, NIC E-Way Bill,
+              FASTag, and TallyPrime XML on the other — all in ₹ INR across 14 Indian languages.
             </p>
 
-            <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#0066FF', marginBottom: 8 }}>
-                Step 1: Choose Your Category (Click to Preview &amp; Login)
-              </div>
-              <div
-                id="login-category-toggle"
-                role="group"
-                aria-label="Login Category"
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(215px, 1fr))',
-                  gap: 10,
-                }}
-              >
-                <button
-                  id="cat-rider-btn"
-                  type="button"
-                  onClick={() => setLoginCategory('rider')}
-                  style={{
-                    textAlign: 'left',
-                    padding: '12px 14px',
-                    borderRadius: 12,
-                    cursor: 'pointer',
-                    border: loginCategory === 'rider' ? '2px solid #0066FF' : '1px solid #CBD5E1',
-                    background: loginCategory === 'rider' ? '#F8FAFF' : '#FFFFFF',
-                    boxShadow: loginCategory === 'rider' ? '0 0 0 3px rgba(0, 102, 255, 0.14)' : 'none',
-                    color: '#0F172A',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <strong style={{ fontSize: '0.92rem', color: '#0F172A' }}>Rider &amp; Taxi Operators</strong>
-                    {loginCategory === 'rider' && (
-                      <span
-                        style={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          background: '#0066FF',
-                          color: '#FFFFFF',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                        aria-label="Selected"
-                      >
-                        <Check size={12} />
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: '#475569' }}>
-                    Bike • Auto • Cab • Uber / Ola / Rapido
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#0066FF', fontWeight: 700, marginTop: 4 }}>
-                    ₹99/mo • 1-Week Log • Petrol OCR
-                  </div>
-                </button>
-
-                <button
-                  id="cat-fleet-btn"
-                  type="button"
-                  onClick={() => setLoginCategory('fleet')}
-                  style={{
-                    textAlign: 'left',
-                    padding: '12px 14px',
-                    borderRadius: 12,
-                    cursor: 'pointer',
-                    border: loginCategory === 'fleet' ? '2px solid #0066FF' : '1px solid #CBD5E1',
-                    background: loginCategory === 'fleet' ? '#F8FAFF' : '#FFFFFF',
-                    boxShadow: loginCategory === 'fleet' ? '0 0 0 3px rgba(0, 102, 255, 0.14)' : 'none',
-                    color: '#0F172A',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <strong style={{ fontSize: '0.92rem', color: '#0F172A' }}>Trucks &amp; Transport</strong>
-                    {loginCategory === 'fleet' && (
-                      <span
-                        style={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          background: '#0066FF',
-                          color: '#FFFFFF',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                        aria-label="Selected"
-                      >
-                        <Check size={12} />
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '0.78rem', color: '#475569' }}>
-                    1–500+ Trucks • LR/Bilty • E-Way • GST
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#0066FF', fontWeight: 700, marginTop: 4 }}>
-                    From ₹499/mo • Live GPS • Tally XML
-                  </div>
-                </button>
-              </div>
+            {/* Dynamic 14-language greeting/CTA strip */}
+            <div
+              id="hero-lang-greeting"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '6px 12px',
+                borderRadius: 10,
+                background: 'rgba(56, 189, 248, 0.1)',
+                border: '1px solid rgba(56, 189, 248, 0.24)',
+                color: '#BAE6FD',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                marginBottom: 20,
+              }}
+            >
+              <Globe size={14} color="#38BDF8" />
+              <span>
+                {t.heroTitle} — <strong>{t.heroStartTrial}</strong>
+              </span>
             </div>
 
-            <div style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748B', marginBottom: 8 }}>
-                Step 2: Open Live Demo or Sign In ({loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'})
-              </div>
-              <div className="fp-hero-ctas" style={{ marginBottom: 10 }}>
-                <button
-                  id="try-demo-btn"
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => onOpenDemo(loginCategory)}
-                >
-                  Open {loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Demo (No Login) <ArrowRight size={16} />
-                </button>
-                <button
-                  id="mobile-otp-btn"
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    setOtpSent(false);
-                    setOtpMsg('');
-                    setShowOtpModal(true);
-                  }}
-                >
-                  <Phone size={15} /> Mobile OTP Login
-                </button>
-                <button
-                  id="hero-start-btn"
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={loading}
-                  onClick={() => handleGoogleSignIn(loginCategory === 'rider' ? 'individual' : 'company')}
-                >
-                  {loading ? 'Connecting...' : 'Google Sign-In'}
-                </button>
-              </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  id="watch-rider-reel-btn"
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => {
-                    setReelMode('rider');
-                    setShowReelModal(true);
-                  }}
-                >
-                  <Play size={14} /> Rider &amp; Taxi Demo Video (60s)
-                </button>
-                <button
-                  id="watch-fleet-reel-btn"
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => {
-                    setReelMode('fleet');
-                    setShowReelModal(true);
-                  }}
-                >
-                  <Play size={14} /> Trucks &amp; Transport Demo Video (60s)
-                </button>
-              </div>
+            <div className="fp-hero-ctas">
+              <button
+                id="try-demo-btn"
+                type="button"
+                className="fp-btn-primary"
+                onClick={() => openInteractiveDemoModal('rider')}
+              >
+                <Bike size={16} /> Open Rider &amp; Taxi Demo <ArrowRight size={15} />
+              </button>
+              <button
+                id="open-fleet-demo-btn"
+                type="button"
+                className="fp-btn-outline"
+                onClick={() => openInteractiveDemoModal('fleet')}
+              >
+                <Truck size={16} /> Open Trucks &amp; Transport Demo
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
+              <button
+                id="mobile-otp-btn"
+                type="button"
+                className="fp-btn-ghost"
+                style={{ fontSize: '0.79rem', padding: '6px 12px' }}
+                onClick={() => {
+                  setOtpSent(false);
+                  setOtpMsg('');
+                  setShowOtpModal(true);
+                }}
+              >
+                <Phone size={13} /> Mobile OTP Login (+91)
+              </button>
+              <button
+                id="watch-rider-reel-btn"
+                type="button"
+                className="fp-btn-ghost"
+                style={{ fontSize: '0.79rem', padding: '6px 12px' }}
+                onClick={() => {
+                  setReelMode('rider');
+                  setShowReelModal(true);
+                }}
+              >
+                <Play size={13} /> Rider Demo Video (60s)
+              </button>
+              <button
+                id="watch-fleet-reel-btn"
+                type="button"
+                className="fp-btn-ghost"
+                style={{ fontSize: '0.79rem', padding: '6px 12px' }}
+                onClick={() => {
+                  setReelMode('fleet');
+                  setShowReelModal(true);
+                }}
+              >
+                <Play size={13} /> Fleet Demo Video (60s)
+              </button>
             </div>
 
             <div className="fp-hero-meta">
               <span>
-                <ShieldCheck size={15} color="#0066FF" /> 14-Day Free Trial (No Card) • 14 Indian Languages
+                <ShieldCheck size={15} color="#34D399" /> 14-Day Free Trial (No Card)
               </span>
               <span>•</span>
-              <span>Instant Demo • Add &amp; Delete Any Entry</span>
+              <span>14 Indian Languages + Voice TTS</span>
+              <span>•</span>
+              <span>Web, Windows &amp; Android</span>
             </div>
           </div>
 
-          <div style={{ position: 'relative' }}>
-            {/* Subtle India Route Network Map Backdrop matching reference */}
-            <svg
-              viewBox="0 0 420 420"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: '-28px -24px',
-                width: 'calc(100% + 48px)',
-                height: 'calc(100% + 56px)',
-                pointerEvents: 'none',
-                opacity: 0.75,
-              }}
-            >
-              <path
-                d="M195 36L242 62L262 110L315 135L350 185L302 225L278 282L222 365L188 386L155 322L122 260L84 205L115 142L152 88L195 36Z"
-                fill="#EFF6FF"
-                stroke="#BFDBFE"
-                strokeWidth="2"
-              />
-              <path d="M122 260C165 215 215 170 282 145M155 322C210 280 250 245 302 225M152 88L242 155L222 365" stroke="#93C5FD" strokeWidth="1.8" strokeDasharray="5 5" />
-              <circle cx="122" cy="260" r="6" fill="#0066FF" opacity="0.45" />
-              <circle cx="282" cy="145" r="6" fill="#0066FF" opacity="0.45" />
-              <circle cx="222" cy="365" r="6" fill="#0066FF" opacity="0.45" />
-              <circle cx="195" cy="36" r="5" fill="#0066FF" opacity="0.45" />
-            </svg>
-
-            <div className="fp-preview-card" style={{ position: 'relative', zIndex: 2, padding: 0, overflow: 'hidden', boxShadow: '0 22px 55px -15px rgba(15, 23, 42, 0.18)' }}>
-            <div
-              style={{
-                background: '#0F172A',
-                color: '#FFFFFF',
-                padding: '10px 16px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                letterSpacing: '0.04em',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#EF4444', display: 'inline-block' }} />
-                <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#F59E0B', display: 'inline-block' }} />
-                <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#22C55E', display: 'inline-block' }} />
-                <span style={{ marginLeft: 6, color: '#CBD5E1' }}>ROUTELEDGER LIVE CONSOLE</span>
-              </div>
-              <span style={{ color: '#38BDF8', fontWeight: 800 }}>● {loginCategory === 'rider' ? 'RIDER & TAXI' : 'TRUCKS & TRANSPORT'}</span>
-            </div>
-            <div style={{ padding: 20 }}>
+          {/* Right Column: Glassmorphic Live Dashboard Preview Card */}
+          <div className="fp-preview-card">
             <div className="fp-preview-head">
               <div>
-                <strong>
-                  {loginCategory === 'rider'
-                    ? 'Vikram Delivery • MH-12-BK-2041'
-                    : 'Bharat Express Logistics • MH-43-BP-9012'}
-                </strong>
-                <span>
-                  {loginCategory === 'rider'
-                    ? 'Rider & Taxi Plan (₹99/mo) • 1-Week Sample Data'
-                    : 'Trucks & Transport Plan • 1-Week Sample Data'}
-                </span>
-              </div>
-              <span className="badge badge-info">
-                <Sparkles size={12} /> {loginCategory === 'rider' ? 'Rider Live' : 'Transport Live'}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className={`btn btn-sm ${previewTab === 'kpis' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setPreviewTab('kpis')}
-              >
-                {loginCategory === 'rider' ? '1-Week Profit' : 'Command KPIs'}
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${previewTab === 'gps' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setPreviewTab('gps')}
-              >
-                {loginCategory === 'rider' ? 'DL & Oil Alerts' : 'Live GPS'}
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${previewTab === 'ai' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setPreviewTab('ai')}
-              >
-                {loginCategory === 'rider' ? 'Petrol OCR' : 'AI Copilot'}
-              </button>
-            </div>
-
-            {previewTab === 'kpis' && (
-              <div className="fp-preview-kpis">
-                {loginCategory === 'rider' ? (
-                  <>
-                    <div className="fp-preview-kpi">
-                      <span>7-Day Gross Rides</span>
-                      <strong>₹6,360 (72 Rides)</strong>
-                    </div>
-                    <div className="fp-preview-kpi">
-                      <span>True Net Profit</span>
-                      <strong style={{ color: 'var(--success)' }}>₹3,695 (After EMI)</strong>
-                    </div>
-                    <div className="fp-preview-kpi">
-                      <span>Weekly Distance</span>
-                      <strong>399 km • 7 Days</strong>
-                    </div>
-                    <div className="fp-preview-kpi">
-                      <span>Fuel + Oil Spend</span>
-                      <strong>₹1,395</strong>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="fp-preview-kpi">
-                      <span>1-Week Freight</span>
-                      <strong>₹1,94,000</strong>
-                    </div>
-                    <div className="fp-preview-kpi">
-                      <span>Net Margin</span>
-                      <strong style={{ color: 'var(--success)' }}>₹1,60,750 (82%)</strong>
-                    </div>
-                    <div className="fp-preview-kpi">
-                      <span>Active LR</span>
-                      <strong>LR-BEL-401 (On Road)</strong>
-                    </div>
-                    <div className="fp-preview-kpi">
-                      <span>GST + Tally XML</span>
-                      <strong>2 Invoices Ready</strong>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {previewTab === 'gps' && (
-              <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
-                {loginCategory === 'rider' ? (
-                  <>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
-                      <div><strong className="mono">MH-12-BK-2041</strong> • Engine Oil 10W-30</div>
-                      <span className="badge badge-warning">450 km left</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
-                      <div><strong>Driving Licence</strong> • MCWG Gear Bike</div>
-                      <span className="badge badge-success">Valid 2029</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
-                      <div><strong>Bike Insurance</strong> • ACKO Policy</div>
-                      <span className="badge badge-success">Active</span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
-                      <div><strong className="mono">MH-43-BP-9012</strong> • Lonavala Expy</div>
-                      <span className="badge badge-success">64 km/h</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
-                      <div><strong>LR-BEL-401</strong> • Nhava Sheva → Bengaluru</div>
-                      <span className="badge badge-info">In Transit</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
-                      <div><strong>NIC E-Way Bill</strong> • 181099887766</div>
-                      <span className="badge badge-success">Verified</span>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {previewTab === 'ai' && (
-              <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {loginCategory === 'rider' ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => setHeroAiAnswer('Petrol OCR extracted 1.5 L (₹158) for MH-12-BK-2041 into Daily Log.')}
-                      >
-                        Snap Petrol Bill
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => setHeroAiAnswer('Rapido earned ₹3,440 vs Uber ₹1,090 this week — 14% higher per km.')}
-                      >
-                        Compare Rapido vs Uber
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => setHeroAiAnswer('40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS.')}
-                      >
-                        40-Truck Savings?
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => setHeroAiAnswer('Driver OCR extracted HPCL Diesel ₹5,150 (54.5 L) into Truck Expenses.')}
-                      >
-                        Diesel OCR Demo
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => setHeroAiAnswer('TallyPrime Voucher XML + GSTR-1 CSV ready for 1-click CA export.')}
-                      >
-                        Tally XML?
-                      </button>
-                    </>
-                  )}
+                <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#38BDF8', marginBottom: 3 }}>
+                  ROUTELEDGER LIVE TELEMETRY
                 </div>
+                <strong>Mumbai → Pune → Bengaluru Corridor</strong>
+                <span>NH-48 Highway + City Rider Sync</span>
               </div>
-            )}
-
-            <div className="fp-preview-ai" style={{ marginBottom: 12 }}>
-              <Sparkles size={15} color="var(--accent)" />
-              <span>
-                <strong>AI Insight:</strong> {heroAiAnswer}
+              <span
+                style={{
+                  background: 'rgba(16, 185, 129, 0.16)',
+                  border: '1px solid rgba(52, 211, 153, 0.35)',
+                  color: '#6EE7B7',
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                }}
+              >
+                ● LIVE ₹ INR
               </span>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              style={{ width: '100%' }}
-              onClick={() => onOpenDemo(loginCategory)}
+            {/* Animated SVG Highway Route */}
+            <div
+              style={{
+                background: 'rgba(7, 13, 25, 0.72)',
+                border: '1px solid rgba(56, 189, 248, 0.18)',
+                borderRadius: 14,
+                padding: '12px 14px',
+                marginBottom: 14,
+              }}
             >
-              Launch {loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Live Demo <ArrowRight size={14} />
-            </button>
+              <svg viewBox="0 0 380 120" width="100%" height="112" fill="none" aria-label="Animated Highway Route">
+                <defs>
+                  <linearGradient id="rl-highway-grad" x1="16" y1="92" x2="360" y2="24" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#38BDF8" />
+                    <stop offset="55%" stopColor="#0066FF" />
+                    <stop offset="100%" stopColor="#34D399" />
+                  </linearGradient>
+                </defs>
+                {/* Subtle highway base */}
+                <path
+                  d="M28 92 C105 92, 130 38, 200 54 C265 68, 295 26, 350 28"
+                  stroke="rgba(148, 163, 184, 0.2)"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                />
+                {/* Glowing animated dash */}
+                <path
+                  d="M28 92 C105 92, 130 38, 200 54 C265 68, 295 26, 350 28"
+                  stroke="url(#rl-highway-grad)"
+                  strokeWidth="3.5"
+                  strokeDasharray="10 6"
+                  strokeLinecap="round"
+                  className="rl-route-dash"
+                />
+                {/* Mumbai Node */}
+                <circle cx="28" cy="92" r="7" fill="#38BDF8" />
+                <text x="14" y="112" fill="#CBD5E1" fontSize="9.5" fontWeight="700">Mumbai</text>
+                {/* Khalapur FASTag Toll */}
+                <circle cx="132" cy="54" r="6" fill="#0EA5E9" />
+                <rect x="88" y="24" width="90" height="18" rx="6" fill="rgba(15, 23, 42, 0.92)" stroke="rgba(56, 189, 248, 0.45)" />
+                <text x="133" y="36" textAnchor="middle" fill="#7DD3FC" fontSize="8.5" fontWeight="700">FASTag -₹320</text>
+                {/* Active Truck Node */}
+                <circle cx="240" cy="54" r="12" fill="rgba(52, 211, 153, 0.25)" className="rl-pulse-ring" />
+                <circle cx="240" cy="54" r="6" fill="#34D399" />
+                <rect x="196" y="70" width="96" height="18" rx="6" fill="rgba(16, 185, 129, 0.16)" stroke="rgba(52, 211, 153, 0.4)" />
+                <text x="244" y="82" textAnchor="middle" fill="#6EE7B7" fontSize="8.5" fontWeight="700">LR-401 • 64 km/h</text>
+                {/* Bengaluru Destination Pin */}
+                <circle cx="350" cy="28" r="8" fill="#34D399" />
+                <text x="318" y="48" fill="#CBD5E1" fontSize="9.5" fontWeight="700">Bengaluru</text>
+              </svg>
             </div>
+
+            {/* Live ₹ INR Telemetry Chips */}
+            <div className="fp-preview-kpis">
+              <div className="fp-preview-kpi">
+                <span>Rider Weekly Net Profit</span>
+                <strong style={{ color: '#6EE7B7' }}>+₹18,450</strong>
+              </div>
+              <div className="fp-preview-kpi" style={{ borderLeftColor: '#34D399' }}>
+                <span>Active Fleet Freight</span>
+                <strong>₹2,84,000</strong>
+              </div>
+              <div className="fp-preview-kpi" style={{ borderLeftColor: '#0EA5E9' }}>
+                <span>NHAI FASTag Matched</span>
+                <span>14 Tolls • ₹4,680</span>
+              </div>
+              <div className="fp-preview-kpi" style={{ borderLeftColor: '#38BDF8' }}>
+                <span>NIC E-Way Bill / IRN</span>
+                <strong style={{ color: '#7DD3FC' }}>100% Verified</strong>
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      <section style={{ padding: '18px 0', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-        <div className="fp-container">
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: '12px 24px',
-              padding: '10px 16px',
-              background: '#FFFFFF',
-              border: '1px solid #E2E8F0',
-              borderRadius: 999,
-              fontSize: '0.84rem',
-              fontWeight: 600,
-              color: '#0F172A',
-              marginBottom: 18,
-              boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-            }}
-          >
-            <span>Trusted by <strong style={{ color: '#0066FF' }}>10,000+</strong> Indian Fleet Operators</span>
-            <span style={{ color: '#CBD5E1' }}>•</span>
-            <span><strong style={{ color: '#0066FF' }}>₹2.40Cr+</strong> Fuel Saved</span>
-            <span style={{ color: '#CBD5E1' }}>•</span>
-            <span><strong style={{ color: '#0066FF' }}>99.9%</strong> NIC E-Way Bill Sync Uptime</span>
-            <span style={{ color: '#CBD5E1' }}>•</span>
-            <span><strong style={{ color: '#0066FF' }}>14</strong> Indian Languages</span>
-          </div>
-
-          <div
-            id="workspace-comparison-strip"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: 16,
-            }}
-          >
-            <div className="card" style={{ borderTop: '4px solid #0066FF', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+            {/* Gemini Vision OCR Receipt Scan Indicator */}
+            <div className="fp-preview-ai">
+              <ScanLine size={18} color="#34D399" style={{ flexShrink: 0 }} />
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <strong style={{ fontSize: '1.05rem', color: '#0F172A' }}>Workspace 1: Rider &amp; Taxi Operators</strong>
-                  <span className="badge badge-info">₹99 / mo</span>
-                </div>
-                <p style={{ margin: '0 0 10px', fontSize: '0.84rem', color: '#475569' }}>
-                  Built for Rapido, Uber, Ola, Auto, Cab &amp; Personal Bike owners.
-                </p>
-                <ul className="plan-features" style={{ margin: 0 }}>
-                  <li><Check size={14} color="#0066FF" /> 1-Week Daily Ride, Cash + Wallet &amp; Fuel Log</li>
-                  <li><Check size={14} color="#0066FF" /> True Net Profit (After Petrol/CNG, Comm &amp; EMI)</li>
-                  <li><Check size={14} color="#0066FF" /> Rider Mobile Petrol OCR + DL/Insurance/Oil Alerts</li>
-                </ul>
-              </div>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => onOpenDemo('rider')}>
-                Open Rider &amp; Taxi Demo <ArrowRight size={14} />
-              </button>
-            </div>
-
-            <div className="card" style={{ borderTop: '4px solid #0F172A', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <strong style={{ fontSize: '1.05rem', color: '#0F172A' }}>Workspace 2: Trucks &amp; Transport</strong>
-                  <span className="badge" style={{ background: '#0F172A', color: '#FFFFFF' }}>From ₹499 / mo</span>
-                </div>
-                <p style={{ margin: '0 0 10px', fontSize: '0.84rem', color: '#475569' }}>
-                  Built for Truck Owners, Fleet Agencies &amp; Transport Nagar Dispatchers.
-                </p>
-                <ul className="plan-features" style={{ margin: 0 }}>
-                  <li><Check size={14} color="#0F172A" /> LR / Bilty Dispatch, NIC E-Way Bill &amp; Live GPS</li>
-                  <li><Check size={14} color="#0F172A" /> FASTag Auto-Match, Diesel OCR &amp; Driver POD</li>
-                  <li><Check size={14} color="#0F172A" /> 5% GST Invoices, NPCI UPI Links &amp; TallyPrime XML</li>
-                </ul>
-              </div>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                style={{ borderColor: '#0F172A', color: '#0F172A', fontWeight: 700 }}
-                onClick={() => onOpenDemo('fleet')}
-              >
-                Open Trucks &amp; Transport Demo <ArrowRight size={14} />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="features" className="fp-section">
-        <div className="fp-container">
-          <div className="fp-section-head">
-            <h2>Built for Indian Transport &amp; Fleet Operators — Supercharged by AI</h2>
-            <p>Everything Indian riders, taxi operators &amp; transport owners need — ₹ INR profit tracking, AI automation, Tally XML, and cloud sync.</p>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-              gap: 16,
-              marginBottom: 24,
-            }}
-          >
-            <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ background: '#EFF6FF', borderRadius: 12, padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #DBEAFE' }}>
-                <svg width="160" height="64" viewBox="0 0 160 64" fill="none" aria-hidden="true">
-                  <path d="M12 48 Q45 14, 82 32 T148 18" stroke="#0066FF" strokeWidth="2.5" strokeDasharray="4 3" />
-                  <circle cx="24" cy="40" r="5" fill="#0066FF" />
-                  <circle cx="82" cy="32" r="5" fill="#0F172A" />
-                  <circle cx="136" cy="22" r="6" fill="#0066FF" />
-                  <rect x="64" y="10" width="38" height="14" rx="4" fill="#FFFFFF" stroke="#BFDBFE" />
-                  <text x="83" y="20" textAnchor="middle" fill="#0066FF" fontSize="8" fontWeight="700">GPS LIVE</text>
-                </svg>
-              </div>
-              <h3 className="fp-card-title" style={{ margin: 0 }}>Live AI GPS &amp; Telematics</h3>
-              <p className="fp-card-text" style={{ margin: 0 }}>
-                Bind AIS-140 GPS IMEIs for live highway tracking, idle truck alerts, and NHAI FASTag toll auto-reconciliation.
-              </p>
-            </div>
-
-            <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ background: '#EFF6FF', borderRadius: 12, padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #DBEAFE' }}>
-                <svg width="160" height="64" viewBox="0 0 160 64" fill="none" aria-hidden="true">
-                  <rect x="26" y="10" width="46" height="44" rx="6" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="1.5" />
-                  <line x1="34" y1="22" x2="64" y2="22" stroke="#0066FF" strokeWidth="2.5" strokeLinecap="round" />
-                  <line x1="34" y1="31" x2="58" y2="31" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
-                  <line x1="34" y1="40" x2="52" y2="40" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" />
-                  <circle cx="108" cy="32" r="18" fill="#0066FF" />
-                  <path d="M100 32 L106 38 L117 26" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <h3 className="fp-card-title" style={{ margin: 0 }}>Automated AI E-Way Bills &amp; GST</h3>
-              <p className="fp-card-text" style={{ margin: 0 }}>
-                1-click NIC E-Way Bill / IRN verification, WhatsApp LR dispatch, 5% GST invoices, and NPCI UPI payment links.
-              </p>
-            </div>
-
-            <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ background: '#EFF6FF', borderRadius: 12, padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #DBEAFE' }}>
-                <svg width="160" height="64" viewBox="0 0 160 64" fill="none" aria-hidden="true">
-                  <rect x="46" y="8" width="68" height="48" rx="6" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="1.5" />
-                  <line x1="54" y1="20" x2="104" y2="20" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
-                  <line x1="54" y1="30" x2="96" y2="30" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
-                  <line x1="40" y1="34" x2="120" y2="34" stroke="#0066FF" strokeWidth="2.5" />
-                  <rect x="56" y="39" width="48" height="11" rx="3" fill="#DBEAFE" />
-                  <text x="80" y="47" textAnchor="middle" fill="#0066FF" fontSize="7" fontWeight="700">OCR ₹5,150</text>
-                </svg>
-              </div>
-              <h3 className="fp-card-title" style={{ margin: 0 }}>AI Document &amp; Invoice OCR</h3>
-              <p className="fp-card-text" style={{ margin: 0 }}>
-                Snap petrol/diesel slips or POD photos with Gemini Vision OCR—auto-fills litres, ₹ amount, and driver khata.
-              </p>
-            </div>
-
-            <div className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ background: '#EFF6FF', borderRadius: 12, padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #DBEAFE' }}>
-                <svg width="160" height="64" viewBox="0 0 160 64" fill="none" aria-hidden="true">
-                  <rect x="28" y="36" width="14" height="18" rx="3" fill="#BFDBFE" />
-                  <rect x="48" y="26" width="14" height="28" rx="3" fill="#60A5FA" />
-                  <rect x="68" y="16" width="14" height="38" rx="3" fill="#0066FF" />
-                  <rect x="92" y="16" width="44" height="34" rx="6" fill="#0F172A" />
-                  <text x="114" y="31" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="700">TALLY</text>
-                  <text x="114" y="42" textAnchor="middle" fill="#60A5FA" fontSize="7" fontWeight="700">XML + GSTR</text>
-                </svg>
-              </div>
-              <h3 className="fp-card-title" style={{ margin: 0 }}>Tally XML &amp; AI Fuel Analytics</h3>
-              <p className="fp-card-text" style={{ margin: 0 }}>
-                1-click TallyPrime Voucher XML + GSTR-1 CSV export, true ₹/km mileage analysis, and AI Health Audit PDF reports.
-              </p>
-            </div>
-          </div>
-
-          <div
-            id="india-3d-showcase"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: 20,
-              alignItems: 'center',
-              padding: 20,
-              borderRadius: 16,
-              background: '#0F172A',
-              color: '#FFFFFF',
-              border: '1px solid #1E293B',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <img
-                src="/routeledger-hero-3d.jpg"
-                alt="RouteLedger India 3D Ledger — Bike, Cab, Truck, GPS Pin and Rupee Profit"
-                style={{ width: '100%', maxWidth: 260, borderRadius: 14, display: 'block', border: '1px solid rgba(255,255,255,0.14)' }}
-              />
-            </div>
-            <div style={{ display: 'grid', gap: 10 }}>
-              <span className="badge" style={{ background: '#0066FF', color: '#FFFFFF', justifySelf: 'start' }}>
-                Built for India • ₹ INR Ledger
-              </span>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#FFFFFF' }}>
-                One RouteLedger for Bikes, Taxis &amp; Highway Trucks
-              </h3>
-              <p style={{ margin: 0, fontSize: '0.88rem', color: '#CBD5E1', lineHeight: 1.5 }}>
-                Track daily Rapido/Uber/Ola rides and Petrol/CNG expenses on one side, and full LR/Bilty, NIC E-Way Bill, FASTag, and TallyPrime XML on the other — all in ₹ INR across 14 Indian languages.
-              </p>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => onOpenDemo('rider')}>
-                  Open Rider &amp; Taxi Demo
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  style={{ background: '#FFFFFF', color: '#0F172A' }}
-                  onClick={() => onOpenDemo('fleet')}
-                >
-                  Open Trucks &amp; Transport Demo
-                </button>
+                <strong style={{ color: '#6EE7B7' }}>Gemini Vision OCR Scan:</strong> HPCL Diesel ₹5,150 (54.5 L) &amp;
+                Rapido Petrol ₹380 auto-logged to ledger.
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="fp-section" style={{ paddingTop: 10 }}>
+      {/* 2. Social Proof & Platform Strip */}
+      <section className="fp-section fp-section-alt">
         <div className="fp-container">
           <div className="fp-section-head">
             <h2>Trusted by Indian Riders, Taxi Operators &amp; Transport Fleets</h2>
             <p>Real pilot results from 1-bike solo riders to multi-city transport companies.</p>
           </div>
-          <div className="plans-grid">
-            <div className="card">
-              <span className="badge badge-info" style={{ marginBottom: 8 }}>Personal Bike • ₹99/mo</span>
+
+          <div className="fp-partner-strip" style={{ marginBottom: 32 }}>
+            {PARTNER_BADGES.map((partner) => (
+              <div key={partner.name} className="fp-partner-pill">
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #38BDF8, #34D399)',
+                    display: 'inline-block',
+                  }}
+                />
+                <span>{partner.name}</span>
+                <span style={{ fontSize: '0.74rem', color: '#94A3B8', fontWeight: 500 }}>• {partner.detail}</span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+            <div className="fp-glass-card" style={{ padding: 20 }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#38BDF8', marginBottom: 6 }}>
+                PERSONAL BIKE • ₹99/MO
+              </div>
               <h3 className="fp-card-title">“Saves ₹1,200/mo on petrol &amp; repairs”</h3>
               <p className="fp-card-text">
-                “I log my daily 48 km commute and petrol fills in 10 seconds. The weekly mileage &amp; chain service report paid for the ₹99 plan in week one.”
+                “I log my daily Rapido rides and petrol fills in 10 seconds. The ₹/km mileage &amp; service alerts paid for the ₹99 plan in week one.”
               </p>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, marginTop: 10 }}>— Vikram S., Pune (Bajaj Pulsar 150)</div>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginTop: 12 }}>
+                — Vikram S., Pune (Bajaj Pulsar 150)
+              </div>
             </div>
-            <div className="card">
-              <span className="badge badge-success" style={{ marginBottom: 8 }}>Taxi &amp; 4-Vehicle Operator • ₹499/mo</span>
-              <h3 className="fp-card-title">“Daily Profit &amp; Balance Sheet in 1 tap”</h3>
+
+            <div className="fp-glass-card" style={{ padding: 20 }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#34D399', marginBottom: 6 }}>
+                TAXI &amp; 4-VEHICLE OPERATOR • ₹499/MO
+              </div>
+              <h3 className="fp-card-title">“Daily Profit &amp; Khata in 1 tap”</h3>
               <p className="fp-card-text">
-                “Tracking Mumbai–Pune airport cabs and CNG receipts used to take hours in notebooks. Now every day&apos;s profit and balance updates automatically.”
+                “Tracking Mumbai–Pune airport Uber/Ola cabs and CNG slips used to take hours. Now driver khata and net profit update automatically.”
               </p>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, marginTop: 10 }}>— Imran Shaikh, Mumbai (4 Vehicles)</div>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginTop: 12 }}>
+                — Imran Shaikh, Mumbai (4 Vehicles)
+              </div>
             </div>
-            <div className="card">
-              <span className="badge badge-warning" style={{ marginBottom: 8 }}>12-Truck Agency • Growth</span>
+
+            <div className="fp-glass-card" style={{ padding: 20 }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7DD3FC', marginBottom: 6 }}>
+                12-TRUCK AGENCY • GROWTH
+              </div>
               <h3 className="fp-card-title">“Saved ₹78,000/yr vs per-truck SaaS”</h3>
               <p className="fp-card-text">
-                “Switching from ₹650/truck software to flat pricing + 1-click TallyPrime XML and WhatsApp LR dispatch cut our billing time by 70%.”
+                “Switching from ₹650/truck software to flat pricing + 1-click TallyPrime XML and WhatsApp LR dispatch cut billing time by 70%.”
               </p>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, marginTop: 10 }}>— Bharat Express Logistics, Navi Mumbai</div>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#E2E8F0', marginTop: 12 }}>
+                — Bharat Express Logistics, Navi Mumbai
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="plans" className="fp-section fp-section-alt">
+      {/* 3. Interactive Dual-Workspace Switcher */}
+      <section id="features" className="fp-section">
         <div className="fp-container">
           <div className="fp-section-head">
-            <h2>Choose the Perfect Workspace for Your Fleet</h2>
-            <p>14-Day Full-Feature Growth Trial (No Card). Switch to Annual &amp; get 2 Months Free.</p>
-            <div style={{ display: 'inline-flex', gap: 8, marginTop: 12, padding: 4, borderRadius: 999, background: '#e2e8f0' }}>
-              <button
-                type="button"
-                className={`btn btn-sm ${billingCycle === 'monthly' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setBillingCycle('monthly')}
-              >
-                Monthly
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${billingCycle === 'annual' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setBillingCycle('annual')}
-              >
-                Annual (2 Months Free)
-              </button>
+            <h2>Two Dedicated Workspaces. Zero Clutter.</h2>
+            <p>Switch between Rider &amp; Taxi Mode and Trucks &amp; Transport Mode to inspect every workflow built for India.</p>
+            <div style={{ marginTop: 20 }}>
+              <div className="fp-segmented" role="tablist" aria-label="Workspace Mode Switcher">
+                <button
+                  id="switch-rider-mode-btn"
+                  type="button"
+                  role="tab"
+                  aria-selected={workspaceTab === 'rider'}
+                  className={`fp-segmented-btn ${workspaceTab === 'rider' ? 'active' : ''}`}
+                  onClick={() => setWorkspaceTab('rider')}
+                >
+                  Rider &amp; Taxi Mode
+                </button>
+                <button
+                  id="switch-fleet-mode-btn"
+                  type="button"
+                  role="tab"
+                  aria-selected={workspaceTab === 'fleet'}
+                  className={`fp-segmented-btn ${workspaceTab === 'fleet' ? 'active' : ''}`}
+                  onClick={() => setWorkspaceTab('fleet')}
+                >
+                  Trucks &amp; Transport Mode
+                </button>
+              </div>
             </div>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: 18,
-              alignItems: 'stretch',
-            }}
-          >
-            <div className="plan-card" style={{ borderRadius: 16, background: '#FFFFFF' }}>
-              <div>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0066FF', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Workspace 1 • Solo Riders &amp; Cabs
+          {workspaceTab === 'rider' ? (
+            <div className="fp-features-grid">
+              <div className="fp-glass-card" style={{ padding: 20 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(56, 189, 248, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                  <Bike size={20} color="#38BDF8" />
                 </div>
-                <strong style={{ fontSize: '1.12rem', color: '#0F172A', display: 'block', marginTop: 4 }}>Rider &amp; Taxi Plan</strong>
-                <div className="plan-price" style={{ marginTop: 8 }}>
+                <h3 className="fp-card-title">Daily Rapido / Uber / Ola Payouts</h3>
+                <p className="fp-card-text">
+                  Track Cash vs. Wallet payouts, platform incentives, and daily ride counts in a fast 10-second mobile log.
+                </p>
+              </div>
+
+              <div className="fp-glass-card" style={{ padding: 20 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(16, 185, 129, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                  <Navigation size={20} color="#34D399" />
+                </div>
+                <h3 className="fp-card-title">Petrol / CNG Mileage (₹/km)</h3>
+                <p className="fp-card-text">
+                  Automatic ₹/km fuel cost analysis, true net daily profit after EMI/maintenance, and oil/DL/insurance expiry alerts.
+                </p>
+              </div>
+
+              <div className="fp-glass-card" style={{ padding: 20 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(56, 189, 248, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                  <ScanLine size={20} color="#38BDF8" />
+                </div>
+                <h3 className="fp-card-title">Gemini Vision OCR Fuel Auto-Fill</h3>
+                <p className="fp-card-text">
+                  Snap any Indian Oil, HPCL, or CNG pump slip—AI extracts litres, ₹ amount, and odometer into your ledger instantly.
+                </p>
+              </div>
+
+              <div className="fp-glass-card" style={{ padding: 20 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(16, 185, 129, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                  <Receipt size={20} color="#34D399" />
+                </div>
+                <h3 className="fp-card-title">Driver Khata &amp; 14-Language Voice</h3>
+                <p className="fp-card-text">
+                  Log owner-driver split, advances, and hear daily profit summaries read aloud in Hindi, Tamil, Telugu, Marathi &amp; 10 more languages.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="fp-features-grid">
+              <div className="fp-glass-card" style={{ padding: 20 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(56, 189, 248, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                  <ShieldCheck size={20} color="#38BDF8" />
+                </div>
+                <h3 className="fp-card-title">1-Click NIC E-Way &amp; WhatsApp LR</h3>
+                <p className="fp-card-text">
+                  Verify NIC E-Way Bills &amp; IRN in 1 click, generate LR / Bilty PDFs, and auto-dispatch them to parties on WhatsApp.
+                </p>
+              </div>
+
+              <div className="fp-glass-card" style={{ padding: 20 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(16, 185, 129, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                  <QrCode size={20} color="#34D399" />
+                </div>
+                <h3 className="fp-card-title">5% GST Invoicing &amp; NPCI UPI Links</h3>
+                <p className="fp-card-text">
+                  Issue GTA 5% / 12% GST freight invoices embedded with instant NPCI UPI payment links for faster party collections.
+                </p>
+              </div>
+
+              <div className="fp-glass-card" style={{ padding: 20 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(56, 189, 248, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                  <Truck size={20} color="#38BDF8" />
+                </div>
+                <h3 className="fp-card-title">NHAI FASTag &amp; Idle Truck Alerts</h3>
+                <p className="fp-card-text">
+                  Auto-reconcile NHAI FASTag toll deductions to active trips, track AIS-140 GPS webhooks, and catch idle trucks early.
+                </p>
+              </div>
+
+              <div className="fp-glass-card" style={{ padding: 20 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(16, 185, 129, 0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+                  <FileSpreadsheet size={20} color="#34D399" />
+                </div>
+                <h3 className="fp-card-title">GSTR-1 CSV &amp; TallyPrime XML</h3>
+                <p className="fp-card-text">
+                  1-click CA-ready TallyPrime Voucher XML and GSTR-1 CSV exports, plus Gemini AI Health Audit PDF reports.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div style={{ textAlign: 'center', marginTop: 26 }}>
+            <button
+              type="button"
+              className="fp-btn-primary"
+              onClick={() => openInteractiveDemoModal(workspaceTab)}
+            >
+              Try Interactive {workspaceTab === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Demo <ArrowRight size={15} />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Transparent ₹ INR Pricing with Monthly/Annual Toggle */}
+      <section id="plans" className="fp-section fp-section-alt">
+        <div className="fp-container">
+          <div className="fp-section-head">
+            <h2>Transparent ₹ INR Pricing — Zero Per-Truck Tax</h2>
+            <p>14-Day Full-Feature Trial (No Card Required). Switch to Annual &amp; get 2 Months Free (17% Off).</p>
+            <div style={{ marginTop: 18 }}>
+              <div className="fp-segmented" role="group" aria-label="Billing Cycle Toggle">
+                <button
+                  id="billing-monthly-btn"
+                  type="button"
+                  className={`fp-segmented-btn ${billingCycle === 'monthly' ? 'active' : ''}`}
+                  onClick={() => setBillingCycle('monthly')}
+                >
+                  Monthly
+                </button>
+                <button
+                  id="billing-annual-btn"
+                  type="button"
+                  className={`fp-segmented-btn ${billingCycle === 'annual' ? 'active' : ''}`}
+                  onClick={() => setBillingCycle('annual')}
+                >
+                  Annual (2 Months Free)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: 20, alignItems: 'stretch' }}>
+            {/* Card 1: Personal Bike */}
+            <div className="fp-glass-card" style={{ padding: 24, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
+              <div>
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Workspace 1 • Solo Riders
+                </div>
+                <strong style={{ fontSize: '1.18rem', color: '#FFFFFF', display: 'block', marginTop: 6 }}>
+                  Personal Bike
+                </strong>
+                <div style={{ fontSize: '2.1rem', fontWeight: 800, color: '#FFFFFF', marginTop: 10 }}>
                   {billingCycle === 'annual' ? '₹990' : '₹99'}{' '}
-                  <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                    / {billingCycle === 'annual' ? 'yr' : 'mo'}
+                  <span style={{ fontSize: '0.86rem', fontWeight: 500, color: '#94A3B8' }}>
+                    / {billingCycle === 'annual' ? 'yr (₹82.50/mo)' : 'mo'}
                   </span>
                 </div>
+                <ul className="plan-features" style={{ marginTop: 16, color: '#CBD5E1' }}>
+                  <li><Check size={14} color="#34D399" /> 1 Bike / Scooter (+1 Vehicle @ ₹49/mo)</li>
+                  <li><Check size={14} color="#34D399" /> Rapido, Uber, Ola Cash vs. Wallet Log</li>
+                  <li><Check size={14} color="#34D399" /> Petrol OCR &amp; ₹/km Mileage Tracker</li>
+                  <li><Check size={14} color="#34D399" /> DL, Insurance &amp; Oil Service Alerts</li>
+                </ul>
               </div>
-              <ul className="plan-features">
-                <li><Check size={14} color="#0066FF" /> 1 Bike / Auto / Cab (+1 @ ₹49/mo)</li>
-                <li><Check size={14} color="#0066FF" /> Rapido, Uber, Ola Cash vs. Wallet &amp; EMI</li>
-                <li><Check size={14} color="#0066FF" /> Rider Petrol OCR &amp; DL/Insurance Alerts</li>
-                <li><Check size={14} color="#0066FF" /> Just ₹3.30/day • 14 Indian Languages</li>
-              </ul>
-              <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => handleGoogleSignIn('individual')}>
-                Start Rider &amp; Taxi (₹99/mo)
+              <button
+                type="button"
+                className="fp-btn-outline"
+                disabled={loading}
+                onClick={() => handleGoogleSignIn('individual')}
+              >
+                Start Personal (₹{billingCycle === 'annual' ? '990/yr' : '99/mo'})
               </button>
             </div>
 
-            <div className="plan-card" style={{ borderRadius: 16, background: '#FFFFFF' }}>
-              <div>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Workspace 2 • Growing Owners
-                </div>
-                <strong style={{ fontSize: '1.12rem', color: '#0F172A', display: 'block', marginTop: 4 }}>Trucks &amp; Transport Plan</strong>
-                <div className="plan-price" style={{ marginTop: 8 }}>
-                  {billingCycle === 'annual' ? '₹4,990–₹49,990' : '₹499–₹4,999'}{' '}
-                  <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                    / {billingCycle === 'annual' ? 'yr' : 'mo'}
-                  </span>
-                </div>
-              </div>
-              <ul className="plan-features">
-                <li><Check size={14} color="#0066FF" /> 1 – 25 Vehicles • 5 Users • Multi-Branch</li>
-                <li><Check size={14} color="#0066FF" /> LR / Bilty Dispatch, POD &amp; Driver Khata</li>
-                <li><Check size={14} color="#0066FF" /> WhatsApp LR &amp; NPCI UPI Invoice Links</li>
-                <li><Check size={14} color="#0066FF" /> 0% Per-Truck Tax • Flat Monthly Rate</li>
-              </ul>
-              <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => handleGoogleSignIn('individual')}>
-                Start 14-Day Free Trial
-              </button>
-            </div>
-
+            {/* Card 2: Taxi & 4-Vehicle Operator (Most Popular) */}
             <div
-              className="plan-card current"
+              className="fp-glass-card"
               style={{
-                borderRadius: 16,
-                background: '#FFFFFF',
-                border: '2px solid #0066FF',
-                boxShadow: '0 14px 32px rgba(0, 102, 255, 0.14)',
+                padding: 24,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 18,
+                border: '2px solid #38BDF8',
+                background: 'linear-gradient(180deg, rgba(0, 102, 255, 0.16) 0%, rgba(15, 23, 42, 0.85) 100%)',
+                boxShadow: '0 24px 60px rgba(0, 102, 255, 0.25)',
               }}
             >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0066FF', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Most Popular • 50 Trucks
+                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#6EE7B7', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Cabs, Autos &amp; Mini-Trucks
                   </span>
-                  <span className="badge badge-info">Founding Offer</span>
-                </div>
-                <strong style={{ fontSize: '1.12rem', color: '#0F172A', display: 'block', marginTop: 4 }}>Enterprise / High Growth</strong>
-                <div className="plan-price" style={{ marginTop: 8, color: '#0066FF' }}>
-                  {billingCycle === 'annual' ? '₹34,990' : '₹3,499'}{' '}
-                  <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                    / {billingCycle === 'annual' ? 'yr' : 'mo'}
+                  <span
+                    style={{
+                      background: 'linear-gradient(135deg, #0066FF, #0EA5E9)',
+                      color: '#FFFFFF',
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                    }}
+                  >
+                    Most Popular
                   </span>
                 </div>
+                <strong style={{ fontSize: '1.18rem', color: '#FFFFFF', display: 'block', marginTop: 6 }}>
+                  Taxi &amp; 4-Vehicle Operator
+                </strong>
+                <div style={{ fontSize: '2.1rem', fontWeight: 800, color: '#38BDF8', marginTop: 10 }}>
+                  {billingCycle === 'annual' ? '₹4,990' : '₹499'}{' '}
+                  <span style={{ fontSize: '0.86rem', fontWeight: 500, color: '#CBD5E1' }}>
+                    / {billingCycle === 'annual' ? 'yr (₹416/mo)' : 'mo'}
+                  </span>
+                </div>
+                <ul className="plan-features" style={{ marginTop: 16, color: '#E2E8F0' }}>
+                  <li><Check size={14} color="#34D399" /> Up to 4 Vehicles • 3 Users • Driver Khata</li>
+                  <li><Check size={14} color="#34D399" /> Daily Net Profit &amp; Balance Sheet</li>
+                  <li><Check size={14} color="#34D399" /> Gemini Vision CNG / Diesel Receipt OCR</li>
+                  <li><Check size={14} color="#34D399" /> WhatsApp Trip &amp; NPCI UPI Payment Links</li>
+                </ul>
               </div>
-              <ul className="plan-features">
-                <li><Check size={14} color="#0066FF" /> Up to 50 Vehicles • 15 Users • 5 Branches</li>
-                <li><Check size={14} color="#0066FF" /> 1-Click TallyPrime XML + GSTR-1 CSV</li>
-                <li><Check size={14} color="#0066FF" /> AI Fleet Copilot + FASTag &amp; AIS-140 GPS</li>
-                <li><Check size={14} color="#0066FF" /> NIC E-Way Bill / IRN Sync &amp; Audit PDF</li>
-              </ul>
-              <button type="button" className="btn btn-primary" disabled={loading} onClick={() => handleGoogleSignIn('company')}>
-                Start Growth Trial (No Card) <ArrowRight size={14} />
+              <button
+                type="button"
+                className="fp-btn-primary"
+                disabled={loading}
+                onClick={() => handleGoogleSignIn('individual')}
+              >
+                Start 14-Day Free Trial <ArrowRight size={14} />
+              </button>
+            </div>
+
+            {/* Card 3: 12-Truck Agency Growth */}
+            <div className="fp-glass-card" style={{ padding: 24, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Workspace 2 • Fleet Agencies
+                  </span>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#6EE7B7' }}>Founding ₹2,499/mo</span>
+                </div>
+                <strong style={{ fontSize: '1.18rem', color: '#FFFFFF', display: 'block', marginTop: 6 }}>
+                  12-Truck Agency Growth
+                </strong>
+                <div style={{ fontSize: '2.1rem', fontWeight: 800, color: '#FFFFFF', marginTop: 10 }}>
+                  {billingCycle === 'annual' ? '₹34,990' : '₹3,499'}{' '}
+                  <span style={{ fontSize: '0.86rem', fontWeight: 500, color: '#94A3B8' }}>
+                    / {billingCycle === 'annual' ? 'yr (1–50 Trucks)' : 'mo (1–50 Trucks)'}
+                  </span>
+                </div>
+                <ul className="plan-features" style={{ marginTop: 16, color: '#CBD5E1' }}>
+                  <li><Check size={14} color="#34D399" /> 12 – 50 Trucks • 15 Users • 5 Branches</li>
+                  <li><Check size={14} color="#34D399" /> 1-Click NIC E-Way Bill &amp; LR Dispatch</li>
+                  <li><Check size={14} color="#34D399" /> NHAI FASTag Auto-Match &amp; AIS-140 GPS</li>
+                  <li><Check size={14} color="#34D399" /> TallyPrime XML + GSTR-1 CSV + Custom Enterprise</li>
+                </ul>
+              </div>
+              <button
+                type="button"
+                className="fp-btn-outline"
+                disabled={loading}
+                onClick={() => handleGoogleSignIn('company')}
+              >
+                Start Growth Trial (No Card)
               </button>
             </div>
           </div>
 
-          <div style={{ marginTop: 18, padding: 14, borderRadius: 10, background: '#ffffff', border: '1px solid #cbd5e1', textAlign: 'center', fontSize: '0.84rem', color: '#334155' }}>
-            <strong>High-Margin Add-Ons:</strong> WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Custom Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Hardware + SIM Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
-          </div>
-
-          <div className="card" style={{ marginTop: 20 }}>
+          {/* Interactive Fleet ROI Calculator */}
+          <div className="fp-glass-card" style={{ marginTop: 24, padding: 22 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.02rem' }}>Interactive Fleet ROI &amp; Competitor Savings Calculator</h3>
-                <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  Slide your fleet size to compare RouteLedger vs. ₹500/truck/month per-vehicle SaaS
+                <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#FFFFFF' }}>Interactive Fleet ROI &amp; Competitor Savings Calculator</h3>
+                <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: '#94A3B8' }}>
+                  Slide your fleet size to compare RouteLedger flat pricing vs. ₹500/truck/month SaaS
                 </p>
               </div>
-              <strong className="mono" style={{ color: 'var(--accent)', fontSize: '0.96rem' }}>
+              <strong className="mono" style={{ color: '#38BDF8', fontSize: '1rem' }}>
                 {simTrucks} {simTrucks === 1 ? 'Truck' : 'Trucks'}
               </strong>
             </div>
@@ -984,36 +840,36 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               max={250}
               value={simTrucks}
               onChange={(e) => setSimTrucks(Number(e.target.value))}
-              style={{ width: '100%', accentColor: 'var(--accent)', marginBottom: 14 }}
+              style={{ width: '100%', accentColor: '#38BDF8', marginBottom: 14 }}
             />
             {(() => {
-              const moPrice = simTrucks <= 5 ? 499 : simTrucks <= 50 ? 3499 : 11999;
-              const tierLabel = simTrucks <= 5 ? 'Starter (1–5)' : simTrucks <= 50 ? 'Growth (1–50)' : 'Enterprise (1–500)';
+              const moPrice = simTrucks <= 4 ? 499 : simTrucks <= 50 ? 3499 : 11999;
+              const tierLabel = simTrucks <= 4 ? 'Taxi & 4-Vehicle (1–4)' : simTrucks <= 50 ? '12-Truck Agency Growth (1–50)' : 'Enterprise Custom (50–500)';
               const ourYr = billingCycle === 'annual' ? moPrice * 10 : moPrice * 12;
               const rivalYr = simTrucks * 500 * 12;
               const savings = Math.max(0, rivalYr - ourYr);
               return (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-                  <div style={{ padding: 12, borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Recommended Plan</div>
-                    <div style={{ fontWeight: 700, marginTop: 2 }}>{tierLabel}</div>
-                    <div className="mono" style={{ fontWeight: 800, color: 'var(--accent)', fontSize: '1.05rem', marginTop: 2 }}>
+                  <div style={{ padding: 12, borderRadius: 10, background: 'rgba(30, 41, 59, 0.7)', border: '1px solid rgba(148, 163, 184, 0.16)' }}>
+                    <div style={{ fontSize: '0.78rem', color: '#94A3B8' }}>Recommended Tier</div>
+                    <div style={{ fontWeight: 700, marginTop: 2, color: '#FFFFFF' }}>{tierLabel}</div>
+                    <div className="mono" style={{ fontWeight: 800, color: '#38BDF8', fontSize: '1.05rem', marginTop: 2 }}>
                       {billingCycle === 'annual' ? `₹${(moPrice * 10).toLocaleString('en-IN')}/yr` : `₹${moPrice.toLocaleString('en-IN')}/mo`}
                     </div>
                   </div>
-                  <div style={{ padding: 12, borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)' }}>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Per-Truck SaaS Avg</div>
-                    <div className="mono" style={{ fontWeight: 800, fontSize: '1.05rem', marginTop: 4 }}>
+                  <div style={{ padding: 12, borderRadius: 10, background: 'rgba(30, 41, 59, 0.7)', border: '1px solid rgba(148, 163, 184, 0.16)' }}>
+                    <div style={{ fontSize: '0.78rem', color: '#94A3B8' }}>Per-Truck SaaS Avg</div>
+                    <div className="mono" style={{ fontWeight: 800, fontSize: '1.05rem', marginTop: 4, color: '#FFFFFF' }}>
                       ₹{rivalYr.toLocaleString('en-IN')}/yr
                     </div>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: 2 }}>@ ₹500/truck/month</div>
+                    <div style={{ fontSize: '0.76rem', color: '#94A3B8', marginTop: 2 }}>@ ₹500/truck/month</div>
                   </div>
-                  <div style={{ padding: 12, borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-                    <div style={{ fontSize: '0.78rem', color: '#166534' }}>Your Annual Savings</div>
-                    <div className="mono" style={{ fontWeight: 800, color: '#166534', fontSize: '1.05rem', marginTop: 4 }}>
+                  <div style={{ padding: 12, borderRadius: 10, background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(52, 211, 153, 0.35)' }}>
+                    <div style={{ fontSize: '0.78rem', color: '#A7F3D0' }}>Your Annual Savings</div>
+                    <div className="mono" style={{ fontWeight: 800, color: '#6EE7B7', fontSize: '1.05rem', marginTop: 4 }}>
                       ₹{savings.toLocaleString('en-IN')}/yr
                     </div>
-                    <div style={{ fontSize: '0.76rem', color: '#15803d', marginTop: 2 }}>
+                    <div style={{ fontSize: '0.76rem', color: '#A7F3D0', marginTop: 2 }}>
                       Only ₹{Math.round(ourYr / 12 / simTrucks)} / truck / month
                     </div>
                   </div>
@@ -1024,38 +880,41 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
         </div>
       </section>
 
+      {/* Platforms & Final Glassmorphic CTA Banner */}
       <section id="platforms" className="fp-section">
         <div className="fp-container">
           <div className="fp-section-head">
             <h2>Runs natively on Web, Windows &amp; Android</h2>
-            <p>Shared codebase and real-time Google Cloud Firestore sync across office desktops and driver phones.</p>
+            <p>Real-time Google Cloud Firestore sync across office desktops and driver phones.</p>
           </div>
-          <div className="plans-grid" style={{ marginBottom: 28 }}>
-            <div className="card">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16, marginBottom: 36 }}>
+            <div className="fp-glass-card" style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <Globe size={20} color="var(--accent)" />
-                <strong>Web Application</strong>
+                <Globe size={20} color="#38BDF8" />
+                <strong style={{ color: '#FFFFFF' }}>Web Application</strong>
               </div>
-              <p className="fp-card-text">Hosted live on Google Cloud Run with instant browser access.</p>
+              <p className="fp-card-text">Hosted live on Google Cloud Run with instant browser access and offline-first sync.</p>
             </div>
-            <div className="card">
+            <div className="fp-glass-card" style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <Laptop size={20} color="var(--accent)" />
-                <strong>Windows Desktop (.exe)</strong>
+                <Laptop size={20} color="#38BDF8" />
+                <strong style={{ color: '#FFFFFF' }}>Windows Desktop (.exe)</strong>
               </div>
-              <p className="fp-card-text">Electron desktop app with native PDF invoice &amp; LR printing.</p>
+              <p className="fp-card-text">Electron desktop app with native PDF invoice, LR/Bilty printing, and Tally XML export.</p>
             </div>
-            <div className="card">
+            <div className="fp-glass-card" style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <Smartphone size={20} color="var(--accent)" />
-                <strong>Android Mobile (.apk / .aab)</strong>
+                <Smartphone size={20} color="#34D399" />
+                <strong style={{ color: '#FFFFFF' }}>Android Mobile (.apk / .aab)</strong>
               </div>
-              <p className="fp-card-text">Capacitor mobile app with touch-friendly bottom navigation for the road &amp; Play Store AAB build.</p>
+              <p className="fp-card-text" style={{ marginBottom: 10 }}>
+                Touch-friendly field app for riders and truck drivers with camera OCR &amp; POD capture.
+              </p>
               <a
                 href="https://github.com/anbarasu366-lab/my-transport-crm/actions"
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}
+                style={{ fontSize: '0.82rem', fontWeight: 700, color: '#38BDF8', textDecoration: 'none' }}
               >
                 Download APK / Windows EXE Builds →
               </a>
@@ -1064,106 +923,98 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
 
           <div
             style={{
-              background: 'linear-gradient(135deg, #0066FF 0%, #1E40AF 100%)',
-              borderRadius: 20,
-              padding: '36px 24px',
-              color: '#FFFFFF',
+              background: 'linear-gradient(135deg, rgba(0, 102, 255, 0.28) 0%, rgba(16, 185, 129, 0.22) 100%)',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              borderRadius: 22,
+              padding: '38px 24px',
               textAlign: 'center',
-              boxShadow: '0 20px 44px rgba(0, 102, 255, 0.22)',
+              backdropFilter: 'blur(16px)',
+              boxShadow: '0 24px 60px rgba(0, 102, 255, 0.18)',
             }}
           >
-            <h2 style={{ margin: '0 0 10px', fontSize: 'clamp(1.4rem, 2.8vw, 2rem)', fontWeight: 800, color: '#FFFFFF' }}>
+            <h2 style={{ margin: '0 0 10px', fontSize: 'clamp(1.4rem, 2.8vw, 2.05rem)', fontWeight: 800, color: '#FFFFFF' }}>
               Ready to Stop Paying Per-Truck Tax?
             </h2>
-            <p style={{ margin: '0 auto 22px', maxWidth: 620, fontSize: '0.95rem', color: '#DBEAFE', lineHeight: 1.5 }}>
-              Start tracking every rupee of profit across Rapido/Uber/Ola bikes, taxis, and 50-truck highway fleets with AI OCR, NIC E-Way Bills, and TallyPrime XML.
+            <p style={{ margin: '0 auto 24px', maxWidth: 620, fontSize: '0.96rem', color: '#E2E8F0', lineHeight: 1.55 }}>
+              Start tracking every ₹ INR of profit across Rapido/Uber/Ola bikes, taxis, and highway fleets with Gemini Vision OCR, NIC E-Way Bills, and TallyPrime XML.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
               <button
                 type="button"
-                className="btn"
-                style={{ background: '#FFFFFF', color: '#0066FF', fontWeight: 800, padding: '11px 20px' }}
+                className="fp-btn-primary"
                 disabled={loading}
                 onClick={() => handleGoogleSignIn('company')}
               >
-                Start 14-Day Free Trial →
+                {t.heroStartTrial} <ArrowRight size={15} />
               </button>
               <button
                 type="button"
-                className="btn"
-                style={{ background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.35)', fontWeight: 700, padding: '11px 18px' }}
-                onClick={() => onOpenDemo(loginCategory)}
+                className="fp-btn-outline"
+                onClick={() => openInteractiveDemoModal(workspaceTab)}
               >
-                Open Live Demo
+                Open Interactive Demo
               </button>
               <a
-                href="https://github.com/anbarasu366-lab/my-transport-crm/actions"
+                href="https://wa.me/?text=RouteLedger%20Transport%20CRM"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn"
-                style={{ background: 'rgba(15,23,42,0.28)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.25)', fontWeight: 700, padding: '11px 18px', textDecoration: 'none' }}
+                className="fp-btn-ghost"
+                style={{ textDecoration: 'none' }}
               >
-                Download Android App
+                <MessageCircle size={15} /> WhatsApp Support
               </a>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Dark Navy 4-Column Footer */}
       <footer className="fp-footer">
         <div className="fp-container">
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
               gap: 24,
               paddingBottom: 24,
-              borderBottom: '1px solid #E2E8F0',
+              borderBottom: '1px solid rgba(148, 163, 184, 0.14)',
             }}
           >
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <BrandLogo3D size={24} />
-                <strong style={{ fontSize: '1.02rem', color: '#0F172A' }}>RouteLedger</strong>
+                <BrandLogo3D size={26} />
+                <strong style={{ fontSize: '1.04rem', color: '#FFFFFF' }}>RouteLedger</strong>
               </div>
-              <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748B', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: '0.82rem', color: '#94A3B8', lineHeight: 1.55 }}>
                 India&apos;s AI-first Transport &amp; Fleet Ledger for bikes, cabs, and highway trucks.
               </p>
             </div>
             <div>
-              <div style={{ fontWeight: 700, color: '#0F172A', marginBottom: 8, fontSize: '0.86rem' }}>Workspaces</div>
+              <div style={{ fontWeight: 700, color: '#FFFFFF', marginBottom: 8, fontSize: '0.86rem' }}>Workspaces</div>
               <div style={{ display: 'grid', gap: 6, fontSize: '0.82rem' }}>
-                <button type="button" onClick={() => onOpenDemo('rider')} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', color: '#475569', cursor: 'pointer' }}>
-                  Rider &amp; Taxi Operators
+                <button type="button" onClick={() => openInteractiveDemoModal('rider')} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', color: '#94A3B8', cursor: 'pointer' }}>
+                  Rider &amp; Taxi Demo
                 </button>
-                <button type="button" onClick={() => onOpenDemo('fleet')} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', color: '#475569', cursor: 'pointer' }}>
-                  Trucks &amp; Transport
+                <button type="button" onClick={() => openInteractiveDemoModal('fleet')} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', color: '#94A3B8', cursor: 'pointer' }}>
+                  Trucks &amp; Transport Demo
                 </button>
-                <a href="#plans" style={{ color: '#475569', textDecoration: 'none' }}>Flat Pricing Plans</a>
+                <a href="#plans" style={{ color: '#94A3B8', textDecoration: 'none' }}>₹ INR Pricing Plans</a>
               </div>
             </div>
             <div>
-              <div style={{ fontWeight: 700, color: '#0F172A', marginBottom: 8, fontSize: '0.86rem' }}>Features</div>
+              <div style={{ fontWeight: 700, color: '#FFFFFF', marginBottom: 8, fontSize: '0.86rem' }}>Integrations</div>
               <div style={{ display: 'grid', gap: 6, fontSize: '0.82rem' }}>
-                <a href="#features" style={{ color: '#475569', textDecoration: 'none' }}>Live AI GPS &amp; FASTag</a>
-                <a href="#features" style={{ color: '#475569', textDecoration: 'none' }}>NIC E-Way Bill &amp; GST</a>
-                <a href="#features" style={{ color: '#475569', textDecoration: 'none' }}>TallyPrime XML &amp; OCR</a>
+                <a href="#features" style={{ color: '#94A3B8', textDecoration: 'none' }}>NHAI FASTag &amp; GPS</a>
+                <a href="#features" style={{ color: '#94A3B8', textDecoration: 'none' }}>NIC E-Way Bill &amp; 5% GST</a>
+                <a href="#features" style={{ color: '#94A3B8', textDecoration: 'none' }}>TallyPrime XML &amp; OCR</a>
               </div>
             </div>
             <div>
-              <div style={{ fontWeight: 700, color: '#0F172A', marginBottom: 8, fontSize: '0.86rem' }}>Company</div>
-              <div style={{ display: 'grid', gap: 6, fontSize: '0.82rem' }}>
-                <a href="#platforms" style={{ color: '#475569', textDecoration: 'none' }}>Web, Windows &amp; Android</a>
-                <a href="#india-3d-showcase" style={{ color: '#475569', textDecoration: 'none' }}>14 Indian Languages</a>
-                <a href="https://github.com/anbarasu366-lab/my-transport-crm/actions" target="_blank" rel="noopener noreferrer" style={{ color: '#475569', textDecoration: 'none' }}>Release Builds</a>
-              </div>
-            </div>
-            <div>
-              <div style={{ fontWeight: 700, color: '#0F172A', marginBottom: 8, fontSize: '0.86rem' }}>Contact</div>
-              <div style={{ display: 'grid', gap: 6, fontSize: '0.82rem', color: '#475569' }}>
+              <div style={{ fontWeight: 700, color: '#FFFFFF', marginBottom: 8, fontSize: '0.86rem' }}>Contact &amp; Apps</div>
+              <div style={{ display: 'grid', gap: 6, fontSize: '0.82rem', color: '#94A3B8' }}>
                 <span>support@routeledger.in</span>
-                <span>+91 Support (Mon–Sat)</span>
-                <span>Powered by Google Cloud</span>
+                <a href="#platforms" style={{ color: '#94A3B8', textDecoration: 'none' }}>Web, Windows &amp; Android</a>
+                <span>14 Indian Languages</span>
               </div>
             </div>
           </div>
@@ -1174,6 +1025,187 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
         </div>
       </footer>
 
+      {/* 5. Interactive Sample ₹ INR Ledger Demo Modal */}
+      {demoModalMode && (
+        <div
+          className="modal-backdrop"
+          style={{ background: 'rgba(2, 6, 23, 0.78)', backdropFilter: 'blur(8px)' }}
+          onClick={() => setDemoModalMode(null)}
+        >
+          <div
+            className="modal fp-glass-card"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: 740,
+              width: '100%',
+              padding: 24,
+              background: '#0F172A',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              color: '#F8FAFC',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 10 }}>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Interactive Sample ₹ INR Ledger
+                </div>
+                <h3 style={{ margin: '2px 0 0', color: '#FFFFFF', fontSize: '1.16rem' }}>
+                  {demoModalMode === 'rider' ? 'Rider & Taxi Demo Workspace' : 'Trucks & Transport Demo Workspace'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="fp-btn-ghost"
+                style={{ padding: '6px 10px' }}
+                aria-label="Close Demo Modal"
+                onClick={() => setDemoModalMode(null)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Quick Mode Switch inside Modal */}
+            <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`fp-segmented-btn ${demoModalMode === 'rider' ? 'active' : ''}`}
+                style={{ border: '1px solid rgba(148,163,184,0.25)' }}
+                onClick={() => openInteractiveDemoModal('rider')}
+              >
+                Rider &amp; Taxi Ledger
+              </button>
+              <button
+                type="button"
+                className={`fp-segmented-btn ${demoModalMode === 'fleet' ? 'active' : ''}`}
+                style={{ border: '1px solid rgba(148,163,184,0.25)' }}
+                onClick={() => openInteractiveDemoModal('fleet')}
+              >
+                Trucks &amp; Transport Ledger
+              </button>
+            </div>
+
+            {/* Summary KPIs */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 14 }}>
+              <div className="fp-preview-kpi">
+                <span>Gross Revenue</span>
+                <strong>₹{activeGross.toLocaleString('en-IN')}</strong>
+              </div>
+              <div className="fp-preview-kpi" style={{ borderLeftColor: '#F59E0B' }}>
+                <span>Fuel / Toll / Exp</span>
+                <strong>₹{activeExpense.toLocaleString('en-IN')}</strong>
+              </div>
+              <div className="fp-preview-kpi" style={{ borderLeftColor: '#34D399' }}>
+                <span>Net Profit</span>
+                <strong style={{ color: '#6EE7B7' }}>₹{activeNet.toLocaleString('en-IN')}</strong>
+              </div>
+            </div>
+
+            {/* Interactive Sample Rows */}
+            <div style={{ display: 'grid', gap: 8, maxHeight: 230, overflowY: 'auto', marginBottom: 14 }}>
+              {activeRows.map((row) => (
+                <div
+                  key={row.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: 'rgba(30, 41, 59, 0.72)',
+                    border: '1px solid rgba(148, 163, 184, 0.16)',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#FFFFFF' }}>{row.title}</div>
+                    <div style={{ fontSize: '0.76rem', color: '#94A3B8' }}>{row.subtitle}</div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ textAlign: 'right' }}>
+                      <div className="mono" style={{ fontWeight: 800, color: '#6EE7B7', fontSize: '0.9rem' }}>
+                        +₹{(row.grossInr - row.expenseInr).toLocaleString('en-IN')}
+                      </div>
+                      <div style={{ fontSize: '0.7rem', color: '#7DD3FC' }}>{row.tag}</div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Delete sample row"
+                      onClick={() => handleDeleteSampleRow(row.id)}
+                      style={{
+                        background: 'rgba(239, 68, 68, 0.14)',
+                        border: '1px solid rgba(248, 113, 113, 0.3)',
+                        color: '#FCA5A5',
+                        borderRadius: 8,
+                        padding: 6,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Quick Add Sample Entry */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '2fr 1fr 1fr auto',
+                gap: 8,
+                marginBottom: 16,
+              }}
+            >
+              <input
+                className="input"
+                style={{ background: '#1E293B', color: '#FFFFFF', borderColor: 'rgba(148,163,184,0.28)' }}
+                placeholder={demoModalMode === 'rider' ? 'Add sample ride shift...' : 'Add sample LR / trip...'}
+                value={newEntryTitle}
+                onChange={(e) => setNewEntryTitle(e.target.value)}
+              />
+              <input
+                className="input mono"
+                type="number"
+                style={{ background: '#1E293B', color: '#FFFFFF', borderColor: 'rgba(148,163,184,0.28)' }}
+                placeholder="Gross ₹"
+                value={newEntryGross}
+                onChange={(e) => setNewEntryGross(e.target.value)}
+              />
+              <input
+                className="input mono"
+                type="number"
+                style={{ background: '#1E293B', color: '#FFFFFF', borderColor: 'rgba(148,163,184,0.28)' }}
+                placeholder="Exp ₹"
+                value={newEntryExpense}
+                onChange={(e) => setNewEntryExpense(e.target.value)}
+              />
+              <button type="button" className="fp-btn-ghost" onClick={handleAddSampleRow}>
+                <Plus size={15} /> Add
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.78rem', color: '#94A3B8' }}>
+                Add or delete entries above, or launch the full CRM workspace with Tally XML, OCR &amp; GPS.
+              </span>
+              <button
+                id="launch-full-workspace-btn"
+                type="button"
+                className="fp-btn-primary"
+                onClick={() => {
+                  const target = demoModalMode;
+                  setDemoModalMode(null);
+                  onOpenDemo(target);
+                }}
+              >
+                Launch Full {demoModalMode === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Workspace <ArrowRight size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile OTP Modal */}
       {showOtpModal && (
         <div className="modal-backdrop" onClick={() => setShowOtpModal(false)}>
           <div className="modal card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 420, width: '100%' }}>
@@ -1242,16 +1274,16 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                     }
                     try {
                       localStorage.setItem('mtc_mobile_otp_phone', `+91${otpPhone}`);
-                      localStorage.setItem('mtcrm_app_mode', loginCategory);
+                      localStorage.setItem('mtcrm_app_mode', workspaceTab);
                     } catch {
                       // ignore
                     }
                     setShowOtpModal(false);
-                    onPreferredTypeSelected(loginCategory === 'rider' ? 'individual' : 'company');
-                    onOpenDemo(loginCategory);
+                    onPreferredTypeSelected(workspaceTab === 'rider' ? 'individual' : 'company');
+                    onOpenDemo(workspaceTab);
                   }}
                 >
-                  Verify &amp; Open {loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Workspace
+                  Verify &amp; Open {workspaceTab === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Workspace
                 </button>
               </div>
             )}
@@ -1259,6 +1291,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
         </div>
       )}
 
+      {/* 60s Demo Video Modal */}
       {showReelModal && (
         <div className="modal-backdrop" onClick={() => setShowReelModal(false)}>
           <div className="modal card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680, width: '100%' }}>
