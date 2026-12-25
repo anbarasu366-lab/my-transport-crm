@@ -203,7 +203,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 className={`btn btn-sm ${loginCategory === 'fleet' ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => setLoginCategory('fleet')}
               >
-                Transport &amp; Fleet (Trucks / LR / GST)
+                Trucks &amp; Transport (LR / E-Way / GST)
               </button>
             </div>
             <div className="fp-hero-ctas">
@@ -229,7 +229,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 <Phone size={15} /> Mobile OTP Login
               </button>
               <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={() => onOpenDemo(loginCategory)}>
-                {t.openDemo} ({loginCategory === 'rider' ? 'Rider & Taxi' : 'Transport & Fleet'})
+                {t.openDemo} ({loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'})
               </button>
               <button
                 id="watch-reel-btn"
@@ -756,7 +756,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                     onOpenDemo(loginCategory);
                   }}
                 >
-                  Verify &amp; Open {loginCategory === 'rider' ? 'Rider & Taxi' : 'Transport & Fleet'} Workspace
+                  Verify &amp; Open {loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Workspace
                 </button>
               </div>
             )}

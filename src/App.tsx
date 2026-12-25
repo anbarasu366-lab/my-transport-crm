@@ -327,7 +327,7 @@ export function App() {
               color: 'var(--text-muted)',
             }}
           >
-            Transport &amp; Fleet
+            Trucks &amp; Transport
           </div>
           {fleetNavItems.map((item) => {
             const Icon = item.icon;
