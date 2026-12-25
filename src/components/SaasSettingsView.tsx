@@ -200,7 +200,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
           })}
         </div>
         <div style={{ marginTop: 14, padding: 12, borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)', fontSize: '0.82rem' }}>
-          <strong>High-Margin Fleet Add-Ons:</strong> WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Custom Domain &amp; Branding (<code>₹2,499/mo</code>) • AIS-140 GPS Hardware + SIM Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
+          <strong>High-Margin Fleet Add-Ons:</strong> +1 Extra Personal Vehicle (<code>₹49/mo</code>) • WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Custom Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Hardware + SIM Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
         </div>
       </div>
 

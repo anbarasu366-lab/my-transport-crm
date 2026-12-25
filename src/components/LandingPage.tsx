@@ -424,9 +424,9 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 </div>
               </div>
               <ul className="plan-features">
-                <li><Check size={14} color="var(--success)" /> 1 Bike / Scooter / Auto / Taxi</li>
-                <li><Check size={14} color="var(--success)" /> Rapido, Uber, Ola &amp; Personal Earnings</li>
-                <li><Check size={14} color="var(--success)" /> Daily KM, Petrol &amp; Weekly/Monthly Profit</li>
+                <li><Check size={14} color="var(--success)" /> 1 Bike / Scooter / Auto (+1 @ ₹49/mo)</li>
+                <li><Check size={14} color="var(--success)" /> Rapido, Uber, Ola Cash vs. Wallet &amp; EMI</li>
+                <li><Check size={14} color="var(--success)" /> Just ₹3.30/day • Service &amp; Net ₹/km Alerts</li>
               </ul>
               <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => handleGoogleSignIn('individual')}>
                 Start Personal (₹99/mo)

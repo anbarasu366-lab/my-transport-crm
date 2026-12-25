@@ -895,6 +895,11 @@ export interface BikeLogDoc {
   registrationNo: string;
   platform?: 'Rapido' | 'Uber' | 'Ola' | 'Personal' | 'Direct Client';
   earningsAmount?: number;
+  ridesCount?: number;
+  cashAmount?: number;
+  onlineAmount?: number;
+  commissionAmount?: number;
+  emiShare?: number;
   logDate: string;
   dailyKm: number;
   fuelLiters: number;
@@ -905,11 +910,11 @@ export interface BikeLogDoc {
 }
 
 const demoBikeLogs: BikeLogDoc[] = [
-  { id: 'bl1', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Rapido', earningsAmount: 1180, logDate: '2026-12-24', dailyKm: 68, fuelLiters: 1.5, fuelAmount: 158, repairAmount: 0, repairNotes: '14 Rapido Bike rides + ₹80 tips', createdAt: '2026-12-24T09:00:00Z' },
-  { id: 'bl2', ownerId: 'demo', vehicleId: 'v4', registrationNo: 'MH-01-TX-7788', platform: 'Uber', earningsAmount: 3450, logDate: '2026-12-23', dailyKm: 145, fuelLiters: 6.2, fuelAmount: 540, repairAmount: 0, repairNotes: 'Uber Premier + Airport drop', createdAt: '2026-12-23T09:00:00Z' },
-  { id: 'bl3', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Rapido', earningsAmount: 960, logDate: '2026-12-22', dailyKm: 62, fuelLiters: 1.5, fuelAmount: 158, repairAmount: 850, repairNotes: 'Chain Sprocket & Brake Pad Service', createdAt: '2026-12-22T09:00:00Z' },
-  { id: 'bl4', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Personal', earningsAmount: 0, logDate: '2026-12-18', dailyKm: 42, fuelLiters: 1.0, fuelAmount: 105, repairAmount: 0, repairNotes: 'Personal family commute', createdAt: '2026-12-18T09:00:00Z' },
-  { id: 'bl5', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Ola', earningsAmount: 1050, logDate: '2026-11-28', dailyKm: 110, fuelLiters: 2.5, fuelAmount: 262, repairAmount: 420, repairNotes: 'Engine Oil Change (10W-30)', createdAt: '2026-11-28T09:00:00Z' },
+  { id: 'bl1', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Rapido', earningsAmount: 1180, ridesCount: 14, cashAmount: 680, onlineAmount: 500, commissionAmount: 140, emiShare: 150, logDate: '2026-12-24', dailyKm: 68, fuelLiters: 1.5, fuelAmount: 158, repairAmount: 0, repairNotes: '14 Rapido Bike rides + ₹80 tips', createdAt: '2026-12-24T09:00:00Z' },
+  { id: 'bl2', ownerId: 'demo', vehicleId: 'v4', registrationNo: 'MH-01-TX-7788', platform: 'Uber', earningsAmount: 3450, ridesCount: 11, cashAmount: 1250, onlineAmount: 2200, commissionAmount: 620, emiShare: 400, logDate: '2026-12-23', dailyKm: 145, fuelLiters: 6.2, fuelAmount: 540, repairAmount: 0, repairNotes: 'Uber Premier + Airport drop', createdAt: '2026-12-23T09:00:00Z' },
+  { id: 'bl3', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Rapido', earningsAmount: 960, ridesCount: 12, cashAmount: 510, onlineAmount: 450, commissionAmount: 115, emiShare: 150, logDate: '2026-12-22', dailyKm: 62, fuelLiters: 1.5, fuelAmount: 158, repairAmount: 850, repairNotes: 'Chain Sprocket & Brake Pad Service', createdAt: '2026-12-22T09:00:00Z' },
+  { id: 'bl4', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Personal', earningsAmount: 0, ridesCount: 0, cashAmount: 0, onlineAmount: 0, commissionAmount: 0, emiShare: 150, logDate: '2026-12-18', dailyKm: 42, fuelLiters: 1.0, fuelAmount: 105, repairAmount: 0, repairNotes: 'Personal family commute', createdAt: '2026-12-18T09:00:00Z' },
+  { id: 'bl5', ownerId: 'demo', vehicleId: 'v5', registrationNo: 'MH-12-BK-2041', platform: 'Ola', earningsAmount: 1050, ridesCount: 13, cashAmount: 450, onlineAmount: 600, commissionAmount: 150, emiShare: 150, logDate: '2026-11-28', dailyKm: 110, fuelLiters: 2.5, fuelAmount: 262, repairAmount: 420, repairNotes: 'Engine Oil Change (10W-30)', createdAt: '2026-11-28T09:00:00Z' },
 ];
 
 export async function loadBikeLogs(uid: string): Promise<BikeLogDoc[]> {
