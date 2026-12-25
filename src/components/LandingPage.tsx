@@ -212,17 +212,18 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                   textAlign: 'left',
                   padding: '12px 14px',
                   cursor: 'pointer',
-                  border: '1.5px solid var(--accent)',
-                  background: 'var(--bg-card)',
+                  border: '1.5px solid #38bdf8',
+                  background: 'rgba(15, 23, 42, 0.88)',
+                  color: '#ffffff',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
-                    <Bike size={16} color="var(--accent)" /> Door 1: Riders &amp; Taxi
+                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.92rem', color: '#ffffff' }}>
+                    <Bike size={16} color="#38bdf8" /> Door 1: Riders &amp; Taxi
                   </strong>
                   <span className="badge badge-info">₹99/mo</span>
                 </div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                <div style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
                   Rapido, Uber, Ola, Auto &amp; Cab Drivers • Clean 4-Tab View →
                 </div>
               </button>
@@ -236,17 +237,18 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                   textAlign: 'left',
                   padding: '12px 14px',
                   cursor: 'pointer',
-                  border: '1.5px solid var(--border)',
-                  background: 'var(--bg-card)',
+                  border: '1.5px solid rgba(148, 163, 184, 0.45)',
+                  background: 'rgba(15, 23, 42, 0.82)',
+                  color: '#ffffff',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
-                    <Truck size={16} color="var(--accent)" /> Door 2: Fleet Agencies
+                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.92rem', color: '#ffffff' }}>
+                    <Truck size={16} color="#38bdf8" /> Door 2: Fleet Agencies
                   </strong>
                   <span className="badge badge-info">5–500 Trucks</span>
                 </div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                <div style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
                   LR/Bilty, NIC E-Way, FASTag, GPS &amp; Tally XML →
                 </div>
               </button>
