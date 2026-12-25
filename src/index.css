@@ -1158,6 +1158,7 @@ tr:hover td {
 .plans-grid .plan-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-md);
+  border-color: #0066FF;
 }
 
 .fp-preview-head {
@@ -1188,8 +1189,9 @@ tr:hover td {
 }
 
 .fp-preview-kpi {
-  background: var(--bg-canvas);
+  background: #F8FAFC;
   border: 1px solid var(--border-subtle);
+  border-left: 3px solid #0066FF;
   border-radius: var(--radius-sm);
   padding: 11px 12px;
 }
@@ -1222,7 +1224,7 @@ tr:hover td {
 }
 
 .fp-section-alt {
-  background: var(--bg-surface);
+  background: #F8FAFC;
   border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -1261,11 +1263,11 @@ tr:hover td {
 }
 
 .fp-footer {
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  padding: 20px 0;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+  border-top: 1px solid #1E293B;
+  background: #0F172A;
+  padding: 24px 0;
+  font-size: 0.82rem;
+  color: #CBD5E1;
 }
 
 .fp-footer-inner {
