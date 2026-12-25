@@ -21,7 +21,7 @@ export function BrandLogo3D({ size = 38 }: BrandLogo3DProps) {
       />
       <path
         d="M44 58L58 44M58 44H48M58 44V54"
-        stroke="#F97316"
+        stroke="#38BDF8"
         strokeWidth="5.5"
         strokeLinecap="round"
         strokeLinejoin="round"

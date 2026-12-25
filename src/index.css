@@ -7,7 +7,7 @@
   --bg-subtle: #f1f5f9;
   --bg-sidebar: #0f172a;
   --bg-sidebar-hover: #1e293b;
-  --bg-sidebar-active: #f97316;
+  --bg-sidebar-active: #2563eb;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -20,8 +20,8 @@
   --accent: #1e3a8a;
   --accent-hover: #172554;
   --accent-soft: #eff6ff;
-  --brand-orange: #f97316;
-  --brand-orange-hover: #ea580c;
+  --brand-electric: #2563eb;
+  --brand-electric-hover: #1d4ed8;
 
   --success: hsl(152, 68%, 34%);
   --success-soft: hsl(152, 65%, 93%);
@@ -612,12 +612,12 @@ tr:hover td {
 }
 
 .btn-primary {
-  background: var(--brand-orange, #f97316);
+  background: var(--brand-electric, #2563eb);
   color: #ffffff;
 }
 
 .btn-primary:hover {
-  background: var(--brand-orange-hover, #ea580c);
+  background: var(--brand-electric-hover, #1d4ed8);
 }
 
 .btn-secondary {
@@ -1068,8 +1068,8 @@ tr:hover td {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 18% 15%, rgba(249, 115, 22, 0.18), transparent 42%),
-    radial-gradient(circle at 84% 25%, rgba(30, 58, 138, 0.45), transparent 45%),
+    radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.22), transparent 42%),
+    radial-gradient(circle at 84% 25%, rgba(37, 99, 235, 0.35), transparent 45%),
     linear-gradient(155deg, #0b1120 0%, #0f172a 55%, #1e3a8a 100%);
   color: var(--text-inverse);
   padding: 68px 0;
@@ -1081,9 +1081,9 @@ tr:hover td {
   gap: 6px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(249, 115, 22, 0.16);
-  border: 1px solid rgba(249, 115, 22, 0.45);
-  color: #fdba74;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.02em;
