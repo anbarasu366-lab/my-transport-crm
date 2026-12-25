@@ -5,11 +5,11 @@
   --bg-canvas: #FFFFFF;
   --bg-surface: #FFFFFF;
   --bg-subtle: #F8FAFC;
-  --bg-sidebar: #5B2A86;
-  --bg-sidebar-hover: #4A216E;
+  --bg-sidebar: #0F172A;
+  --bg-sidebar-hover: #1E293B;
   --bg-sidebar-active: #0066FF;
 
-  --text-primary: #1E1B4B;
+  --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-muted: #64748B;
   --text-inverse: #FFFFFF;
@@ -20,8 +20,8 @@
   --accent: #0066FF;
   --accent-hover: #0052CC;
   --accent-soft: #EFF6FF;
-  --brand-purple: #5B2A86;
-  --brand-purple-hover: #4A216E;
+  --brand-primary: #0066FF;
+  --brand-primary-hover: #0052CC;
 
   --success: hsl(152, 68%, 34%);
   --success-soft: hsl(152, 65%, 93%);
@@ -612,12 +612,12 @@ tr:hover td {
 }
 
 .btn-primary {
-  background: var(--brand-purple, #5B2A86);
+  background: var(--brand-primary, #0066FF);
   color: #FFFFFF;
 }
 
 .btn-primary:hover {
-  background: var(--brand-purple-hover, #4A216E);
+  background: var(--brand-primary-hover, #0052CC);
 }
 
 .btn-secondary {
@@ -1020,9 +1020,9 @@ tr:hover td {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: #5B2A86;
+  background: #0F172A;
   color: #FFFFFF;
-  border-bottom: 2px solid #4A216E;
+  border-bottom: 1px solid #1E293B;
 }
 
 .fp-nav-inner {

@@ -199,16 +199,16 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                     padding: '12px 14px',
                     borderRadius: 12,
                     cursor: 'pointer',
-                    border: loginCategory === 'rider' ? '2px solid #5B2A86' : '1px solid #cbd5e1',
+                    border: loginCategory === 'rider' ? '2px solid #0066FF' : '1px solid #cbd5e1',
                     background: '#FFFFFF',
-                    boxShadow: loginCategory === 'rider' ? '0 0 0 3px rgba(91, 42, 134, 0.2)' : 'none',
+                    boxShadow: loginCategory === 'rider' ? '0 0 0 3px rgba(0, 102, 255, 0.18)' : 'none',
                     color: '#0f172a',
                     transition: 'all 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                     <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>Rider &amp; Taxi Operators</strong>
-                    {loginCategory === 'rider' && <span className="badge" style={{ background: '#5B2A86', color: '#FFFFFF' }}>Selected</span>}
+                    {loginCategory === 'rider' && <span className="badge" style={{ background: '#0066FF', color: '#FFFFFF' }}>Selected</span>}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: '#334155' }}>
                     Bike • Auto • Cab • Rapido / Uber / Ola
@@ -227,16 +227,16 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                     padding: '12px 14px',
                     borderRadius: 12,
                     cursor: 'pointer',
-                    border: loginCategory === 'fleet' ? '2px solid #5B2A86' : '1px solid #cbd5e1',
+                    border: loginCategory === 'fleet' ? '2px solid #0066FF' : '1px solid #cbd5e1',
                     background: '#FFFFFF',
-                    boxShadow: loginCategory === 'fleet' ? '0 0 0 3px rgba(91, 42, 134, 0.2)' : 'none',
+                    boxShadow: loginCategory === 'fleet' ? '0 0 0 3px rgba(0, 102, 255, 0.18)' : 'none',
                     color: '#0f172a',
                     transition: 'all 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                     <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>Trucks &amp; Transport</strong>
-                    {loginCategory === 'fleet' && <span className="badge" style={{ background: '#5B2A86', color: '#FFFFFF' }}>Selected</span>}
+                    {loginCategory === 'fleet' && <span className="badge" style={{ background: '#0066FF', color: '#FFFFFF' }}>Selected</span>}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: '#334155' }}>
                     1–500+ Trucks • LR/Bilty • E-Way • GST
