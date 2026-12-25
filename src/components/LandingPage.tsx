@@ -220,7 +220,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                   <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.96rem', color: '#ffffff' }}>
-                    <Bike size={17} color="#38bdf8" /> Door 1 (Top): Riders &amp; Taxi Operators
+                    <Bike size={17} color="#38bdf8" /> Riders &amp; Taxi Operators
                   </strong>
                   <span className="badge badge-info">₹99/mo • ₹3.30/day</span>
                 </div>
@@ -246,7 +246,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                   <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.96rem', color: '#ffffff' }}>
-                    <Truck size={17} color="#34d399" /> Door 2 (Below): Fleet Agencies
+                    <Truck size={17} color="#34d399" /> Fleet Agencies
                   </strong>
                   <span className="badge badge-success">5–500 Trucks • ₹499–₹11,999</span>
                 </div>
