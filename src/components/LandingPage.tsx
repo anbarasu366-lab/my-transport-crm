@@ -199,20 +199,21 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                     padding: '12px 14px',
                     borderRadius: 12,
                     cursor: 'pointer',
-                    border: loginCategory === 'rider' ? '2px solid var(--accent)' : '1px solid var(--border)',
-                    background: loginCategory === 'rider' ? 'rgba(37, 99, 235, 0.08)' : 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
+                    border: loginCategory === 'rider' ? '2px solid #3b82f6' : '1px solid #cbd5e1',
+                    background: loginCategory === 'rider' ? '#eff6ff' : '#ffffff',
+                    boxShadow: loginCategory === 'rider' ? '0 0 0 3px rgba(59, 130, 246, 0.28)' : 'none',
+                    color: '#0f172a',
                     transition: 'all 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <strong style={{ fontSize: '0.92rem' }}>Rider &amp; Taxi Operators</strong>
+                    <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>Rider &amp; Taxi Operators</strong>
                     {loginCategory === 'rider' && <span className="badge badge-info">Selected</span>}
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#334155' }}>
                     Bike • Auto • Cab • Rapido / Uber / Ola
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, marginTop: 4 }}>
+                  <div style={{ fontSize: '0.75rem', color: '#15803d', fontWeight: 700, marginTop: 4 }}>
                     ₹99/mo • 1-Week Log • Petrol OCR
                   </div>
                 </button>
@@ -226,20 +227,21 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                     padding: '12px 14px',
                     borderRadius: 12,
                     cursor: 'pointer',
-                    border: loginCategory === 'fleet' ? '2px solid var(--accent)' : '1px solid var(--border)',
-                    background: loginCategory === 'fleet' ? 'rgba(37, 99, 235, 0.08)' : 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
+                    border: loginCategory === 'fleet' ? '2px solid #3b82f6' : '1px solid #cbd5e1',
+                    background: loginCategory === 'fleet' ? '#eff6ff' : '#ffffff',
+                    boxShadow: loginCategory === 'fleet' ? '0 0 0 3px rgba(59, 130, 246, 0.28)' : 'none',
+                    color: '#0f172a',
                     transition: 'all 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <strong style={{ fontSize: '0.92rem' }}>Trucks &amp; Transport</strong>
+                    <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>Trucks &amp; Transport</strong>
                     {loginCategory === 'fleet' && <span className="badge badge-info">Selected</span>}
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#334155' }}>
                     1–500+ Trucks • LR/Bilty • E-Way • GST
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, marginTop: 4 }}>
+                  <div style={{ fontSize: '0.75rem', color: '#15803d', fontWeight: 700, marginTop: 4 }}>
                     From ₹499/mo • Live GPS • Tally XML
                   </div>
                 </button>
