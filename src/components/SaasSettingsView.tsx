@@ -180,6 +180,11 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
                       / {billingCycle === 'annual' ? 'yr' : 'mo'}
                     </span>
                   </div>
+                  {key === 'personal' && (
+                    <div style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, marginTop: 2 }}>
+                      Just ₹3.30 / day • +1 Vehicle @ ₹49/mo
+                    </div>
+                  )}
                 </div>
                 <ul className="plan-features">
                   <li><Check size={14} color="var(--success)" /> 1 – {info.maxVehicles} Vehicles</li>
@@ -199,8 +204,48 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
             );
           })}
         </div>
-        <div style={{ marginTop: 14, padding: 12, borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border-subtle)', fontSize: '0.82rem' }}>
-          <strong>High-Margin Fleet Add-Ons:</strong> +1 Extra Personal Vehicle (<code>₹49/mo</code>) • WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Custom Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Hardware + SIM Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
+        <div
+          style={{
+            marginTop: 14,
+            padding: 12,
+            borderRadius: 8,
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '0.82rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
+          }}
+        >
+          <div>
+            <strong>High-Margin Fleet Add-Ons:</strong> +1 Extra Personal Vehicle (<code>₹49/mo</code>) • WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
+          </div>
+          <button
+            id="add-extra-vehicle-btn"
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={async () => {
+              setError('');
+              setMsg('');
+              try {
+                const res = await fetch('/api/billing/checkout', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ kind: 'addon', planId: 'extra_vehicle_49', amountInr: 49, customerName: workspace.name }),
+                });
+                const data = await res.json();
+                await updateWorkspaceDoc(workspace.id, { maxVehicles: workspace.maxVehicles + 1 });
+                setMsg(`Added +1 Extra Vehicle Slot (₹49/mo • Order ${data.orderId || 'UPI'}). New Quota: ${workspace.maxVehicles + 1} vehicles.`);
+                onRefresh();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to add extra vehicle slot');
+              }
+            }}
+          >
+            +1 Vehicle Slot (₹49/mo)
+          </button>
         </div>
       </div>
 
