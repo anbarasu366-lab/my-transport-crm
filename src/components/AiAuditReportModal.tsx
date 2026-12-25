@@ -146,7 +146,7 @@ export function AiAuditReportModal({
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, borderBottom: '2px solid var(--text-primary)', paddingBottom: 14, marginBottom: 18 }}>
             <div>
               <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent)', fontWeight: 700 }}>
-                My Transport CRM • AI Operations Audit
+                RouteLedger • AI Operations Audit
               </div>
               <h2 style={{ margin: '4px 0', fontSize: '1.25rem' }}>{workspace.name}</h2>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>

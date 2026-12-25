@@ -283,7 +283,7 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
             className="btn btn-primary btn-sm"
             onClick={() => {
               const text = [
-                `🏍️ *My Transport CRM — Rider Profit Summary*`,
+                `🏍️ *RouteLedger — Rider Profit Summary*`,
                 `Client Filter: ${platformFilter}`,
                 `Rides: ${totalRides} • Distance: ${totalKm.toLocaleString('en-IN')} km`,
                 `Gross: ₹${totalEarnings.toLocaleString('en-IN')} (Cash ₹${totalCash.toLocaleString('en-IN')} + Wallet ₹${totalOnline.toLocaleString('en-IN')})`,

@@ -583,7 +583,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportB
           </button>
           <a
             href={`https://wa.me/?text=${encodeURIComponent(
-              `Stop paying per-truck tax! Try My Transport CRM (Bikes ₹99/mo, Fleets from ₹499/mo) with 1-click Tally XML & AI Copilot. Join via my link for 1 month free: ${window.location.origin}/?ref=MTCRM-${workspace.id
+              `Stop paying per-truck tax! Try RouteLedger (Bikes ₹99/mo, Fleets from ₹499/mo) with 1-click Tally XML & AI Copilot. Join via my link for 1 month free: ${window.location.origin}/?ref=MTCRM-${workspace.id
                 .slice(0, 6)
                 .toUpperCase()}`
             )}`}

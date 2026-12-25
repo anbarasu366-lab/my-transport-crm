@@ -106,7 +106,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
         <div className="fp-container fp-nav-inner">
           <div className="fp-brand">
             <BrandLogo3D size={36} />
-            <span>My Transport CRM</span>
+            <span>RouteLedger</span>
           </div>
 
           <nav className="fp-nav-links" aria-label="Landing Navigation">
@@ -727,7 +727,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.02rem' }}>Interactive Fleet ROI &amp; Competitor Savings Calculator</h3>
                 <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  Slide your fleet size to compare My Transport CRM vs. ₹500/truck/month per-vehicle SaaS
+                  Slide your fleet size to compare RouteLedger vs. ₹500/truck/month per-vehicle SaaS
                 </p>
               </div>
               <strong className="mono" style={{ color: 'var(--accent)', fontSize: '0.96rem' }}>
@@ -823,7 +823,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
 
       <footer className="fp-footer">
         <div className="fp-container fp-footer-inner">
-          <span>© 2026 My Transport CRM • Powered by Google Cloud Run &amp; Firestore</span>
+          <span>© 2026 RouteLedger • Powered by Google Cloud Run &amp; Firestore</span>
           <span>Web • Windows • Android</span>
         </div>
       </footer>

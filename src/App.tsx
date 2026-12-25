@@ -189,7 +189,7 @@ export function App() {
             </div>
           ) : (
             <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-              Consignment <strong>{trackLr}</strong> is active on My Transport CRM. Contact dispatch for live GPS coordinates.
+              Consignment <strong>{trackLr}</strong> is active on RouteLedger. Contact dispatch for live GPS coordinates.
             </p>
           )}
           <button
@@ -201,7 +201,7 @@ export function App() {
               window.location.href = u.toString();
             }}
           >
-            Open Full My Transport CRM
+            Open Full RouteLedger
           </button>
         </div>
       </div>
@@ -280,7 +280,7 @@ export function App() {
         <div className="sidebar-brand">
           <BrandLogo3D size={34} />
           <div className="sidebar-brand-text">
-            <strong>My Transport CRM</strong>
+            <strong>RouteLedger</strong>
             <span>{workspace.businessType.toUpperCase()} • {workspace.plan.toUpperCase()}</span>
           </div>
         </div>
