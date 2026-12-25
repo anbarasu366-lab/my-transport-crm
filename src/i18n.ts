@@ -10,7 +10,9 @@ export type LangCode =
   | 'bn'
   | 'pa'
   | 'or'
-  | 'ur';
+  | 'ur'
+  | 'as'
+  | 'ne';
 
 export const LANG_LABELS: Record<LangCode, string> = {
   en: '1. English',
@@ -25,6 +27,8 @@ export const LANG_LABELS: Record<LangCode, string> = {
   pa: '10. ਪੰਜਾਬੀ (Punjabi)',
   or: '11. ଓଡ଼ିଆ (Odia)',
   ur: '12. اردو (Urdu)',
+  as: '13. অসমীয়া (Assamese)',
+  ne: '14. नेपाली (Nepali)',
 };
 
 export interface UiStrings {
@@ -289,6 +293,46 @@ export const TRANSLATIONS: Record<LangCode, UiStrings> = {
     saveDailyLog: 'روزانہ لاگ محفوظ کریں',
     tyresServiceTitle: 'ٹائر اور ورکشاپ لاگ',
   },
+  as: {
+    navDashboard: 'ডেশ্ববৰ্ড',
+    navFleet: 'ফ্লীট আৰু ড্ৰাইভাৰ',
+    navTrips: 'ডিছপেচ আৰু LR',
+    navFinance: 'বিত্ত আৰু GST',
+    navBike: 'ব্যক্তিগত বাইক',
+    navAutomation: 'GPS, FASTag আৰু WA',
+    navDriver: 'ড্ৰাইভাৰ ম’ড',
+    navSettings: 'SaaS আৰু ছেটআপ',
+    askCopilot: 'AI ক’পাইলট',
+    heroTitle: 'প্ৰতি ট্ৰাক কৰ বন্ধ কৰক। ₹3,499/মাহত 50 ট্ৰাক চলাওক।',
+    heroStartTrial: '14-দিনৰ বিনামূলীয়া ট্ৰায়েল',
+    openDemo: 'সম্পূৰ্ণ ডেম’ চাওক',
+    featuresTitle: 'পৰিবহণ মালিকৰ বাবে সকলো সুবিধা',
+    plansTitle: 'সৰল ফ্লেট মূল্য — ₹99 ৰ পৰা ₹11,999/মাহ',
+    weeklyReport: 'সাপ্তাহিক প্ৰতিবেদন',
+    monthlyReport: 'মাহিলী প্ৰতিবেদন',
+    saveDailyLog: 'দৈনিক লগ ছেভ',
+    tyresServiceTitle: 'টায়াৰ আৰু ৱৰ্কশ্বপ লগ',
+  },
+  ne: {
+    navDashboard: 'ड्यासबोर्ड',
+    navFleet: 'फ्लीट र ड्राइभर',
+    navTrips: 'डिस्प्याच र LR',
+    navFinance: 'वित्त र GST',
+    navBike: 'पर्सनल बाइक',
+    navAutomation: 'GPS, FASTag र WA',
+    navDriver: 'ड्राइभर मोड',
+    navSettings: 'SaaS र सेटअप',
+    askCopilot: 'AI कोपाइलट',
+    heroTitle: 'प्रति ट्रक कर बन्द गर्नुहोस्। ₹3,499/महिनामा 50 ट्रक चलाउनुहोस्।',
+    heroStartTrial: '१४-दिनको नि:शुल्क ट्रायल',
+    openDemo: 'पूर्ण डेमो हेर्नुहोस्',
+    featuresTitle: 'यातायात मालिकहरूका लागि सबै सुविधा',
+    plansTitle: 'सरल फ्ल्याट मूल्य — ₹99 देखि ₹11,999/महिना',
+    weeklyReport: 'साप्ताहिक रिपोर्ट',
+    monthlyReport: 'मासिक रिपोर्ट',
+    saveDailyLog: 'दैनिक लग सेभ',
+    tyresServiceTitle: 'टायर र वर्कशप लग',
+  },
 };
 
 export type ExtraKey =
@@ -460,6 +504,32 @@ const EXTRA_TRANSLATIONS: Record<LangCode, Record<ExtraKey, string>> = {
     filterAll: 'سب',
     filterPending: 'زیر التواء',
     filterAlerts: 'الرٹس',
+  },
+  as: {
+    trueNetProfit: 'প্ৰকৃত নিট লাভ (EMI আৰু তেলৰ পিছত)',
+    cashVsWallet: 'নগদ বনাম এপ ৱালেট',
+    ridesDistance: 'ৰাইড আৰু দূৰত্ব',
+    fuelRepairs: 'ইন্ধন আৰু মেৰামতি',
+    exportCsv: 'CSV ডাউনলোড',
+    printPdf: 'প্ৰিণ্ট / PDF',
+    shareProfitWa: 'লাভ WhatsApp শ্বেয়াৰ',
+    notificationsTitle: 'জাননী আৰু বাকী কেন্দ্ৰ',
+    filterAll: 'সকলো',
+    filterPending: 'বাকী',
+    filterAlerts: 'সতৰ্কবাণী',
+  },
+  ne: {
+    trueNetProfit: 'वास्तविक खुद नाफा (EMI र इन्धन पछि)',
+    cashVsWallet: 'नगद बनाम एप वालेट',
+    ridesDistance: 'राइड र दूरी',
+    fuelRepairs: 'इन्धन र मर्मत',
+    exportCsv: 'CSV निर्यात',
+    printPdf: 'प्रिन्ट / PDF',
+    shareProfitWa: 'नाफा WhatsApp शेयर',
+    notificationsTitle: 'सूचना र बाँकी केन्द्र',
+    filterAll: 'सबै',
+    filterPending: 'बाँकी',
+    filterAlerts: 'अलर्ट',
   },
 };
 

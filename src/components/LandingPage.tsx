@@ -19,7 +19,7 @@ import {
 import { auth, googleProvider } from '../firebase';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from '../i18n';
 import { BrandLogo3D } from './BrandLogo3D';
-import { DemoReelPlayer, type ReelLang } from './DemoReelPlayer';
+import { DemoReelPlayer } from './DemoReelPlayer';
 
 interface LandingPageProps {
   onPreferredTypeSelected: (type: 'individual' | 'company' | 'enterprise') => void;
@@ -41,9 +41,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
   const [otpSent, setOtpSent] = useState(false);
   const [otpMsg, setOtpMsg] = useState('');
   const [showReelModal, setShowReelModal] = useState(false);
-  const [reelLang, setReelLang] = useState<ReelLang>(
-    lang === 'hi' || lang === 'ta' || lang === 'mr' ? lang : 'hi'
-  );
+  const [reelLang, setReelLang] = useState<LangCode>(lang);
   const [heroAiAnswer, setHeroAiAnswer] = useState(
     '40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS. 2 E-Way Bills ready for NIC sync.'
   );

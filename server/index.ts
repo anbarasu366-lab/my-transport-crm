@@ -112,6 +112,43 @@ app.get('/api/integrations/status', (_req, res) => {
   });
 });
 
+// 0. Regional Voice TTS Proxy (Supports all 14 Indian languages)
+app.get('/api/tts', async (req, res) => {
+  const rawLang = String(req.query.lang || 'en').trim().toLowerCase().slice(0, 5);
+  const text = String(req.query.text || '').trim().slice(0, 200);
+  if (!text) {
+    res.status(400).json({ ok: false, error: 'text query parameter is required' });
+    return;
+  }
+
+  // Fallback map for regional codes without direct upstream voice
+  const ttsLang = rawLang === 'or' || rawLang === 'as' ? 'bn' : rawLang;
+  const candidates = [ttsLang, 'hi', 'en'];
+
+  for (const tl of candidates) {
+    try {
+      const upstream = await fetch(
+        `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(text)}`,
+        {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
+          },
+        }
+      );
+      if (upstream.ok) {
+        const buf = Buffer.from(await upstream.arrayBuffer());
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.send(buf);
+        return;
+      }
+    } catch {
+      // try next fallback language
+    }
+  }
+  res.status(502).json({ ok: false, error: 'TTS upstream unavailable' });
+});
+
 // 1. Live GPS / AIS-140 Webhook & IMEI Device Binding
 const GPS_STATE_FILE = path.join('/tmp', 'mtc-gps-state.json');
 
