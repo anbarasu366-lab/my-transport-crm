@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from 'firebase/auth';
-import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette, Bike } from 'lucide-react';
+import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette, Bike, Languages } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
+import { LANG_LABELS, TRANSLATIONS, type LangCode } from './i18n';
 import {
   ensureWorkspace,
   getDemoData,
@@ -40,6 +41,10 @@ export function App() {
   const [booting, setBooting] = useState(true);
   const [tab, setTab] = useState<TabKey>('dashboard');
   const [branchFilter, setBranchFilter] = useState('All Branches');
+  const [lang, setLang] = useState<LangCode>(() => {
+    const saved = localStorage.getItem('mtcrm_lang');
+    return saved === 'hi' || saved === 'mr' || saved === 'gu' || saved === 'ta' ? saved : 'en';
+  });
   const [theme, setTheme] = useState<ThemeKey>(() => {
     const saved = localStorage.getItem('mtcrm_theme');
     return saved === 'midnight' || saved === 'ocean' ? saved : 'light';
@@ -52,6 +57,12 @@ export function App() {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('mtcrm_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('mtcrm_lang', lang);
+  }, [lang]);
+
+  const t = TRANSLATIONS[lang];
 
   const [vehicles, setVehicles] = useState<VehicleDoc[]>([]);
   const [drivers, setDrivers] = useState<DriverDoc[]>([]);
@@ -185,10 +196,12 @@ export function App() {
   if ((!fbUser && !demoMode) || !workspace) {
     return (
       <LandingPage
-        onPreferredTypeSelected={(t) => {
-          preferredTypeRef.current = t;
+        onPreferredTypeSelected={(tType) => {
+          preferredTypeRef.current = tType;
         }}
         onOpenDemo={enterDemoMode}
+        lang={lang}
+        onLangChange={setLang}
       />
     );
   }
@@ -196,14 +209,14 @@ export function App() {
   const activeUid = fbUser?.uid || 'demo';
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
-    { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { key: 'fleet', label: 'Fleet & Drivers', icon: Truck },
-    { key: 'trips', label: 'Dispatch & LR', icon: Route },
-    { key: 'finance', label: 'Finance & GST', icon: Wallet },
-    { key: 'bike', label: 'Personal Bike', icon: Bike },
-    { key: 'automation', label: 'GPS, FASTag & WA', icon: Radio },
-    { key: 'driver', label: 'Driver Mode', icon: Smartphone },
-    { key: 'settings', label: 'SaaS & Setup', icon: Settings },
+    { key: 'dashboard', label: t.navDashboard, icon: LayoutDashboard },
+    { key: 'fleet', label: t.navFleet, icon: Truck },
+    { key: 'trips', label: t.navTrips, icon: Route },
+    { key: 'finance', label: t.navFinance, icon: Wallet },
+    { key: 'bike', label: t.navBike, icon: Bike },
+    { key: 'automation', label: t.navAutomation, icon: Radio },
+    { key: 'driver', label: t.navDriver, icon: Smartphone },
+    { key: 'settings', label: t.navSettings, icon: Settings },
   ];
 
   const quotaPct = Math.min(100, Math.round((vehicles.length / Math.max(1, workspace.maxVehicles)) * 100));
@@ -264,6 +277,21 @@ export function App() {
             </p>
           </div>
           <div className="topbar-actions">
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              <Languages size={14} />
+              <select
+                id="lang-switcher"
+                aria-label="Language"
+                className="select"
+                style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
+                value={lang}
+                onChange={(e) => setLang(e.target.value as LangCode)}
+              >
+                {(Object.keys(LANG_LABELS) as LangCode[]).map((code) => (
+                  <option key={code} value={code}>{LANG_LABELS[code]}</option>
+                ))}
+              </select>
+            </label>
             <select
               id="branch-filter"
               aria-label="Branch Filter"
@@ -299,7 +327,7 @@ export function App() {
               </button>
             )}
             <button id="open-ai-copilot-btn" type="button" className="ai-trigger-btn" onClick={() => setAiOpen(true)}>
-              <Sparkles size={15} /> Ask AI Copilot
+              <Sparkles size={15} /> {t.askCopilot}
             </button>
             <span className="platform-chip">{demoMode ? 'Demo Preview' : 'Cloud Firestore • Live'}</span>
           </div>

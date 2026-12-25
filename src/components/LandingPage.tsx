@@ -14,14 +14,17 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
+import { LANG_LABELS, TRANSLATIONS, type LangCode } from '../i18n';
 import { BrandLogo3D } from './BrandLogo3D';
 
 interface LandingPageProps {
   onPreferredTypeSelected: (type: 'individual' | 'company' | 'enterprise') => void;
   onOpenDemo: () => void;
+  lang?: LangCode;
+  onLangChange?: (lang: LangCode) => void;
 }
 
-export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPageProps) {
+export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', onLangChange }: LandingPageProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showBrowserLink, setShowBrowserLink] = useState(false);
@@ -31,6 +34,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
   const [heroAiAnswer, setHeroAiAnswer] = useState(
     '40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS. 2 E-Way Bills ready for NIC sync.'
   );
+  const t = TRANSLATIONS[lang];
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -91,6 +95,20 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
           </nav>
 
           <div className="fp-nav-actions">
+            {onLangChange && (
+              <select
+                id="fp-lang-switcher"
+                aria-label="Language"
+                className="select"
+                style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
+                value={lang}
+                onChange={(e) => onLangChange(e.target.value as LangCode)}
+              >
+                {(Object.keys(LANG_LABELS) as LangCode[]).map((code) => (
+                  <option key={code} value={code}>{LANG_LABELS[code]}</option>
+                ))}
+              </select>
+            )}
             <button id="nav-demo-btn" type="button" className="btn btn-secondary btn-sm" onClick={onOpenDemo}>
               Live Demo
             </button>
@@ -131,7 +149,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
             <div className="fp-ai-pill">
               <Sparkles size={14} /> AI-Powered Indian Fleet CRM • Web + Windows + Android
             </div>
-            <h1>Stop Paying Per-Truck Tax. Run 50 Trucks for ₹3,499/mo.</h1>
+            <h1>{t.heroTitle}</h1>
             <p className="fp-hero-sub">
               Founding Fleet Launch Offer: ₹2,499/mo for first 50 fleets. 1-Click TallyPrime XML + GSTR-1 CSV + Instant
               UPI Invoice Links. Snap Diesel Bills in Driver Mode &amp; Ask AI Copilot About Fleet Profit.
@@ -144,10 +162,10 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo }: LandingPage
                 disabled={loading}
                 onClick={() => handleGoogleSignIn('individual')}
               >
-                {loading ? 'Connecting...' : 'Start 14-Day Free Trial'} <ArrowRight size={16} />
+                {loading ? 'Connecting...' : t.heroStartTrial} <ArrowRight size={16} />
               </button>
               <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={onOpenDemo}>
-                Open All-Feature Demo
+                {t.openDemo}
               </button>
             </div>
             <div className="fp-hero-meta">
