@@ -34,6 +34,7 @@ const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').
 
 type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'bike' | 'automation' | 'driver' | 'settings';
 type ThemeKey = 'light' | 'midnight' | 'ocean';
+export type AppMode = 'rider' | 'fleet';
 
 export function App() {
   const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
@@ -41,7 +42,18 @@ export function App() {
   const [authNotice, setAuthNotice] = useState('');
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [booting, setBooting] = useState(true);
-  const [tab, setTab] = useState<TabKey>('dashboard');
+  const [appMode, setAppMode] = useState<AppMode>(() => {
+    const param = new URLSearchParams(window.location.search).get('mode');
+    if (param === 'rider' || param === 'fleet') return param;
+    const saved = localStorage.getItem('mtcrm_app_mode');
+    return saved === 'rider' ? 'rider' : 'fleet';
+  });
+  const [tab, setTab] = useState<TabKey>(() => {
+    const param = new URLSearchParams(window.location.search).get('mode');
+    if (param === 'rider') return 'bike';
+    if (param === 'fleet') return 'dashboard';
+    return localStorage.getItem('mtcrm_app_mode') === 'rider' ? 'bike' : 'dashboard';
+  });
   const [branchFilter, setBranchFilter] = useState('All Branches');
   const [lang, setLang] = useState<LangCode>(() => {
     const saved = localStorage.getItem('mtcrm_lang') as LangCode | null;
@@ -56,6 +68,12 @@ export function App() {
   const [dismissedNotifs, setDismissedNotifs] = useState<string[]>([]);
   const [auditOpen, setAuditOpen] = useState(false);
   const preferredTypeRef = useRef<'individual' | 'company' | 'enterprise'>('individual');
+
+  function switchAppMode(nextMode: AppMode) {
+    setAppMode(nextMode);
+    localStorage.setItem('mtcrm_app_mode', nextMode);
+    setTab(nextMode === 'rider' ? 'bike' : 'dashboard');
+  }
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -121,7 +139,8 @@ export function App() {
     return () => unsub();
   }, [refreshData]);
 
-  function enterDemoMode() {
+  function enterDemoMode(mode?: AppMode) {
+    if (mode) switchAppMode(mode);
     setDemoActive(true);
     setDemoMode(true);
     setAuthNotice('');
@@ -202,8 +221,9 @@ export function App() {
       <LandingPage
         onPreferredTypeSelected={(tType) => {
           preferredTypeRef.current = tType;
+          switchAppMode(tType === 'individual' ? 'rider' : 'fleet');
         }}
-        onOpenDemo={enterDemoMode}
+        onOpenDemo={(mode) => enterDemoMode(mode)}
         lang={lang}
         onLangChange={setLang}
       />
@@ -212,7 +232,7 @@ export function App() {
 
   const activeUid = fbUser?.uid || 'demo';
 
-  const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
+  const allNavItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
     { key: 'dashboard', label: t.navDashboard, icon: LayoutDashboard },
     { key: 'fleet', label: t.navFleet, icon: Truck },
     { key: 'trips', label: t.navTrips, icon: Route },
@@ -222,6 +242,11 @@ export function App() {
     { key: 'driver', label: t.navDriver, icon: Smartphone },
     { key: 'settings', label: t.navSettings, icon: Settings },
   ];
+
+  const navItems =
+    appMode === 'rider'
+      ? allNavItems.filter((item) => item.key === 'bike' || item.key === 'driver' || item.key === 'settings')
+      : allNavItems;
 
   const quotaPct = Math.min(100, Math.round((vehicles.length / Math.max(1, workspace.maxVehicles)) * 100));
 
@@ -281,6 +306,30 @@ export function App() {
             </p>
           </div>
           <div className="topbar-actions">
+            <div
+              role="group"
+              aria-label="Workspace Mode Switcher"
+              style={{ display: 'inline-flex', gap: 4, background: 'var(--bg-muted)', padding: 3, borderRadius: 8, border: '1px solid var(--border)' }}
+            >
+              <button
+                id="mode-switch-rider"
+                type="button"
+                className={`btn btn-sm ${appMode === 'rider' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '4px 9px', fontSize: '0.76rem' }}
+                onClick={() => switchAppMode('rider')}
+              >
+                Riders &amp; Taxi
+              </button>
+              <button
+                id="mode-switch-fleet"
+                type="button"
+                className={`btn btn-sm ${appMode === 'fleet' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '4px 9px', fontSize: '0.76rem' }}
+                onClick={() => switchAppMode('fleet')}
+              >
+                Fleet Agency
+              </button>
+            </div>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               <Languages size={14} />
               <select

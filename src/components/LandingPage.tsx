@@ -15,6 +15,7 @@ import {
   Phone,
   Play,
   X,
+  Bike,
 } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from '../i18n';
@@ -23,7 +24,7 @@ import { DemoReelPlayer } from './DemoReelPlayer';
 
 interface LandingPageProps {
   onPreferredTypeSelected: (type: 'individual' | 'company' | 'enterprise') => void;
-  onOpenDemo: () => void;
+  onOpenDemo: (mode?: 'rider' | 'fleet') => void;
   lang?: LangCode;
   onLangChange?: (lang: LangCode) => void;
 }
@@ -120,7 +121,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 ))}
               </select>
             )}
-            <button id="nav-demo-btn" type="button" className="btn btn-secondary btn-sm" onClick={onOpenDemo}>
+            <button id="nav-demo-btn" type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenDemo('fleet')}>
               Live Demo
             </button>
             <button
@@ -187,7 +188,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               >
                 <Phone size={15} /> Mobile OTP Login
               </button>
-              <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={onOpenDemo}>
+              <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={() => onOpenDemo('fleet')}>
                 {t.openDemo}
               </button>
               <button
@@ -197,6 +198,57 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 onClick={() => setShowReelModal(true)}
               >
                 <Play size={15} /> Watch Full Demo Video (60s)
+              </button>
+            </div>
+
+            {/* 2 Split Entry Doors: Riders & Taxi Operators vs Fleet Agencies */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginTop: 14 }}>
+              <button
+                id="door-rider-btn"
+                type="button"
+                className="card"
+                onClick={() => onOpenDemo('rider')}
+                style={{
+                  textAlign: 'left',
+                  padding: '12px 14px',
+                  cursor: 'pointer',
+                  border: '1.5px solid var(--accent)',
+                  background: 'var(--bg-card)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+                    <Bike size={16} color="var(--accent)" /> Door 1: Riders &amp; Taxi
+                  </strong>
+                  <span className="badge badge-info">₹99/mo</span>
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  Rapido, Uber, Ola, Auto &amp; Cab Drivers • Clean 4-Tab View →
+                </div>
+              </button>
+
+              <button
+                id="door-fleet-btn"
+                type="button"
+                className="card"
+                onClick={() => onOpenDemo('fleet')}
+                style={{
+                  textAlign: 'left',
+                  padding: '12px 14px',
+                  cursor: 'pointer',
+                  border: '1.5px solid var(--border)',
+                  background: 'var(--bg-card)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+                    <Truck size={16} color="var(--accent)" /> Door 2: Fleet Agencies
+                  </strong>
+                  <span className="badge badge-info">5–500 Trucks</span>
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  LR/Bilty, NIC E-Way, FASTag, GPS &amp; Tally XML →
+                </div>
               </button>
             </div>
             <div className="fp-hero-meta">
