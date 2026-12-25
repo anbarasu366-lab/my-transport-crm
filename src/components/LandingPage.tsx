@@ -196,7 +196,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 className="btn btn-secondary"
                 onClick={() => setShowReelModal(true)}
               >
-                <Play size={15} /> Watch 30s Demo Video
+                <Play size={15} /> Watch Full Demo Video (60s)
               </button>
             </div>
             <div className="fp-hero-meta">
@@ -727,7 +727,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
           <div className="modal card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680, width: '100%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Play size={18} color="var(--accent)" /> 30-Second Regional Demo Video
+                <Play size={18} color="var(--accent)" /> 60-Second All-Feature &amp; Sample #1 Demo Video
               </h3>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowReelModal(false)}>
                 <X size={16} />

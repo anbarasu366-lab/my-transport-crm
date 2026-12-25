@@ -13,122 +13,195 @@ interface ReelScene {
   subtitle: string;
   badge: string;
   stat: string;
+  phoneHeader: string;
 }
 
-const REEL_SCRIPTS: Record<LangCode, { speechLang: string; scenes: [ReelScene, ReelScene, ReelScene] }> = {
-  en: {
-    speechLang: 'en-IN',
-    scenes: [
-      { title: '1. Tap Rapido / Uber Shift Preset', subtitle: 'Log 16 rides, Cash ₹650 + Wallet ₹520 & Petrol ₹155 in 5 seconds — even offline.', badge: 'Scene 1 • 0:00–0:10', stat: 'Gross: ₹1,170' },
-      { title: '2. See True Net Profit After Fuel & EMI', subtitle: 'Auto-deducts platform commission, petrol, repair & daily EMI share.', badge: 'Scene 2 • 0:10–0:20', stat: 'Net: ₹725 (₹11.3/km)' },
-      { title: '3. Share Profit Card & Service Alerts', subtitle: 'Send daily or weekly report on WhatsApp & get engine oil alerts before breakdown.', badge: 'Scene 3 • 0:20–0:30', stat: '₹99/mo • ₹3.30/day' },
-    ],
+type SixScenes = [ReelScene, ReelScene, ReelScene, ReelScene, ReelScene, ReelScene];
+
+const BASE_EN_SCENES: SixScenes = [
+  {
+    title: 'Step 1: Mobile OTP Login & Sample Vehicle #1',
+    subtitle: 'Sign in with +91 OTP, pick from 14 languages, & add Sample Vehicle TN-09-AB-1234 (or Bulk CSV).',
+    badge: 'Scene 1 • 0:00–0:10',
+    stat: '14 Languages • 10s Setup',
+    phoneHeader: 'Step 1 • Onboarding & Fleet',
   },
-  hi: {
-    speechLang: 'hi-IN',
-    scenes: [
-      { title: '1. एक टैप में Rapido / Uber शिफ्ट लॉग करें', subtitle: '16 राइड, नकद ₹650 + वॉलेट ₹520 और पेट्रोल ₹155 ऑफलाइन भी सेव करें।', badge: 'सीन 1 • 0:00–0:10', stat: 'कुल कमाई: ₹1,170' },
-      { title: '2. पेट्रोल और EMI के बाद असली मुनाफा देखें', subtitle: 'कमीशन, पेट्रोल, मरम्मत और रोज़ाना EMI अपने आप घटती है।', badge: 'सीन 2 • 0:10–0:20', stat: 'शुद्ध मुनाफा: ₹725' },
-      { title: '3. WhatsApp रिपोर्ट और सर्विस अलर्ट पाएं', subtitle: 'साप्ताहिक हिसाब शेयर करें और इंजन ऑयल रिमाइंडर पाएं।', badge: 'सीन 3 • 0:20–0:30', stat: '₹99/माह • ₹3.30/दिन' },
-    ],
+  {
+    title: 'Step 2: Rider Log — Sample Rapido Shift',
+    subtitle: 'Tap 1-Tap Preset: 16 rides, Cash ₹650 + Wallet ₹520, Petrol ₹155, EMI ₹150. Works offline too!',
+    badge: 'Scene 2 • 0:10–0:20',
+    stat: 'Net Profit: ₹725 (₹11.3/km)',
+    phoneHeader: 'Step 2 • Sample Rider Log',
   },
-  ta: {
-    speechLang: 'ta-IN',
-    scenes: [
-      { title: '1. ஒரு தட்டில் Rapido / Uber ஷிப்ட் பதிவு', subtitle: '16 சவாரிகள், ரொக்கம் ₹650 + வாலட் ₹520, பெட்ரோல் ₹155 ஆஃப்லைனிலும் சேமிக்கலாம்.', badge: 'காட்சி 1 • 0:00–0:10', stat: 'மொத்த வருமானம்: ₹1,170' },
-      { title: '2. பெட்ரோல் & EMI கழித்த நிகர லாபம்', subtitle: 'கமிஷன், எரிபொருள், பழுதுபார்ப்பு மற்றும் தினசரி EMI தானாகக் கழிக்கப்படும்.', badge: 'காட்சி 2 • 0:10–0:20', stat: 'நிகர லாபம்: ₹725' },
-      { title: '3. WhatsApp பகிர்வு & சர்வீஸ் எச்சரிக்கை', subtitle: 'வார அல்லது மாத லாப அறிக்கை மற்றும் என்ஜின் ஆயில் நினைவூட்டல் பெறுங்கள்.', badge: 'காட்சி 3 • 0:20–0:30', stat: '₹99/மாதம் • ₹3.30/நாள்' },
-    ],
+  {
+    title: 'Step 3: Dispatch LR, NIC E-Way & Live GPS',
+    subtitle: 'Create Sample Trip LR-1042 (Mumbai→Pune ₹18,500), sync NIC E-Way Bill & track live AIS-140 GPS.',
+    badge: 'Scene 3 • 0:20–0:30',
+    stat: 'LR-1042 • 64 km/h Live',
+    phoneHeader: 'Step 3 • Dispatch & GPS',
   },
-  te: {
-    speechLang: 'te-IN',
-    scenes: [
-      { title: '1. ఒక ట్యాప్‌లో Rapido / Uber షిఫ్ట్ లాగ్', subtitle: '16 రైడ్‌లు, నగదు ₹650 + వాలెట్ ₹520, పెట్రోల్ ₹155 ఆఫ్‌లైన్‌లోనూ సేవ్ చేయండి.', badge: 'సీన్ 1 • 0:00–0:10', stat: 'మొత్తం: ₹1,170' },
-      { title: '2. పెట్రోల్ & EMI తర్వాత నికర లాభం', subtitle: 'కమీషన్, పెట్రోల్, రిపేర్ మరియు రోజువారీ EMI ఆటోమేటిక్‌గా తీసివేయబడతాయి.', badge: 'సీన్ 2 • 0:10–0:20', stat: 'నికర లాభం: ₹725' },
-      { title: '3. WhatsApp రిపోర్ట్ & సర్వీస్ అలర్ట్', subtitle: 'వారపు లాభం షేర్ చేయండి మరియు ఇంజిన్ ఆయిల్ అలర్ట్‌లు పొందండి.', badge: 'సీన్ 3 • 0:20–0:30', stat: '₹99/నెల • ₹3.30/రోజు' },
-    ],
+  {
+    title: 'Step 4: FASTag, UPI Pay Link & Tally XML',
+    subtitle: 'Auto-match FASTag tolls, check Daily Balance Sheet, send UPI Link & export TallyPrime XML.',
+    badge: 'Scene 4 • 0:30–0:40',
+    stat: '1-Click Tally & GST Ready',
+    phoneHeader: 'Step 4 • Finance & Tally',
   },
-  kn: {
-    speechLang: 'kn-IN',
-    scenes: [
-      { title: '1. ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ Rapido / Uber ಶಿಫ್ಟ್ ಲಾಗ್', subtitle: '16 ರೈಡ್‌ಗಳು, ನಗದು ₹650 + ವಾಲೆಟ್ ₹520, ಪೆಟ್ರೋಲ್ ₹155 ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ಉಳಿಸಿ.', badge: 'ದೃಶ್ಯ 1 • 0:00–0:10', stat: 'ಒಟ್ಟು: ₹1,170' },
-      { title: '2. ಪೆಟ್ರೋಲ್ ಮತ್ತು EMI ನಂತರ ನಿವ್ವಳ ಲಾಭ', subtitle: 'ಕಮಿಷನ್, ಪೆಟ್ರೋಲ್, ದುರಸ್ತಿ ಮತ್ತು ದೈನಂದಿನ EMI ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಕಳೆಯುತ್ತದೆ.', badge: 'ದೃಶ್ಯ 2 • 0:10–0:20', stat: 'ನಿವ್ವಳ ಲಾಭ: ₹725' },
-      { title: '3. WhatsApp ವರದಿ ಮತ್ತು ಸರ್ವಿಸ್ ಅಲರ್ಟ್', subtitle: 'ವಾರದ ಲಾಭ ಹಂಚಿಕೊಳ್ಳಿ ಮತ್ತು ಎಂಜಿನ್ ಆಯಿಲ್ ಅಲರ್ಟ್ ಪಡೆಯಿರಿ.', badge: 'ದೃಶ್ಯ 3 • 0:20–0:30', stat: '₹99/ತಿಂಗಳು • ₹3.30/ದಿನ' },
-    ],
+  {
+    title: 'Step 5: Driver OCR & Alerts Center',
+    subtitle: 'Snap diesel bills with AI OCR & track pending invoices, PODs, Insurance & Engine Oil countdown.',
+    badge: 'Scene 5 • 0:40–0:50',
+    stat: 'Oil Due in 450 km • 0 Missed',
+    phoneHeader: 'Step 5 • OCR & Alerts',
   },
-  ml: {
-    speechLang: 'ml-IN',
-    scenes: [
-      { title: '1. ഒറ്റ ടാപ്പിൽ Rapido / Uber ഷിഫ്റ്റ് ലോഗ്', subtitle: '16 റൈഡുകൾ, പണം ₹650 + വാലറ്റ് ₹520, പെട്രോൾ ₹155 ഓഫ്‌ലൈനിലും സേവ് ചെയ്യാം.', badge: 'രംഗം 1 • 0:00–0:10', stat: 'ആകെ: ₹1,170' },
-      { title: '2. പെട്രോളും EMI-യും കഴിച്ച് യഥാർത്ഥ ലാഭം', subtitle: 'കമ്മീഷൻ, ഇന്ധനം, അറ്റകുറ്റപ്പണി, പ്രതിദിന EMI എന്നിവ തനിയെ കുറയും.', badge: 'രംഗം 2 • 0:10–0:20', stat: 'ലാഭം: ₹725' },
-      { title: '3. WhatsApp റിപ്പോർട്ടും സർവീസ് അലർട്ടും', subtitle: 'ആഴ്ചതോറുമുള്ള ലാഭം ഷെയർ ചെയ്യുകയും എൻജിൻ ഓയിൽ അലർട്ട് നേടുകയും ചെയ്യുക.', badge: 'രംഗം 3 • 0:20–0:30', stat: '₹99/മാസം • ₹3.30/ദിവസം' },
-    ],
+  {
+    title: 'Step 6: WhatsApp Card, ₹99 Plan & Referral',
+    subtitle: 'Share Profit on WhatsApp, scale with +1 Vehicle (₹49/mo) & earn +30 Free Days per referral.',
+    badge: 'Scene 6 • 0:50–1:00',
+    stat: '₹99/mo (₹3.30/day)',
+    phoneHeader: 'Step 6 • Share & Grow',
   },
-  mr: {
-    speechLang: 'mr-IN',
-    scenes: [
-      { title: '1. एका टॅपमध्ये Rapido / Uber शिफ्ट नोंदवा', subtitle: '16 राईड्स, रोख ₹650 + वॉलेट ₹520 आणि पेट्रोल ₹155 ऑफलाइनही सेव्ह करा.', badge: 'दृश्य 1 • 0:00–0:10', stat: 'एकूण कमाई: ₹1,170' },
-      { title: '2. पेट्रोल व EMI नंतरचा खरा नफा पहा', subtitle: 'कमिशन, इंधन, दुरुस्ती आणि रोजचा EMI हप्ता आपोआप वजा होतो.', badge: 'दृश्य 2 • 0:10–0:20', stat: 'निव्वळ नफा: ₹725' },
-      { title: '3. WhatsApp रिपोर्ट व सर्व्हिस अलर्ट मिळवा', subtitle: 'आठवड्याचा हिशोब शेअर करा आणि ऑइल चेंज अलर्ट मिळवा.', badge: 'दृश्य 3 • 0:20–0:30', stat: '₹99/महिना • ₹3.30/दिवस' },
-    ],
-  },
-  gu: {
-    speechLang: 'gu-IN',
-    scenes: [
-      { title: '1. એક ટૅપમાં Rapido / Uber શિફ્ટ લૉગ કરો', subtitle: '16 રાઇડ્સ, રોકડ ₹650 + વોલેટ ₹520 અને પેટ્રોલ ₹155 ઑફલાઇન પણ સેવ કરો.', badge: 'દ્રશ્ય 1 • 0:00–0:10', stat: 'કુલ આવક: ₹1,170' },
-      { title: '2. પેટ્રોલ અને EMI પછીનો ચોખ્ખો નફો જુઓ', subtitle: 'કમિશન, ઇંધણ, રિપેર અને દૈનિક EMI આપમેળે બાદ થાય છે.', badge: 'દ્રશ્ય 2 • 0:10–0:20', stat: 'ચોખ્ખો નફો: ₹725' },
-      { title: '3. WhatsApp રિપોર્ટ અને સર્વિસ એલર્ટ', subtitle: 'સાપ્તાહિક નફો શેર કરો અને એન્જિન ઓઇલ એલર્ટ મેળવો.', badge: 'દ્રશ્ય 3 • 0:20–0:30', stat: '₹99/મહિનો • ₹3.30/દિવસ' },
-    ],
-  },
-  bn: {
-    speechLang: 'bn-IN',
-    scenes: [
-      { title: '1. এক ট্যাপে Rapido / Uber শিফট লগ করুন', subtitle: '16 রাইড, নগদ ₹650 + ওয়ালেট ₹520 এবং পেট্রোল ₹155 অফলাইনেও সেভ করুন।', badge: 'দৃশ্য 1 • 0:00–0:10', stat: 'মোট আয়: ₹1,170' },
-      { title: '2. পেট্রোল ও EMI বাদে আসল লাভ দেখুন', subtitle: 'কমিশন, জ্বালানি, মেরামত ও দৈনিক EMI স্বয়ংক্রিয়ভাবে বাদ যায়।', badge: 'দৃশ্য 2 • 0:10–0:20', stat: 'নিট লাভ: ₹725' },
-      { title: '3. WhatsApp রিপোর্ট ও সার্ভিস অ্যালার্ট', subtitle: 'সাপ্তাহিক লাভ শেয়ার করুন এবং ইঞ্জিন অয়েল অ্যালার্ট পান।', badge: 'দৃশ্য 3 • 0:20–0:30', stat: '₹99/মাস • ₹3.30/দিন' },
-    ],
-  },
-  pa: {
-    speechLang: 'pa-IN',
-    scenes: [
-      { title: '1. ਇੱਕ ਟੈਪ ਵਿੱਚ Rapido / Uber ਸ਼ਿਫਟ ਲੌਗ ਕਰੋ', subtitle: '16 ਰਾਈਡਾਂ, ਨਕਦ ₹650 + ਵਾਲਿਟ ₹520 ਅਤੇ ਪੈਟਰੋਲ ₹155 ਆਫਲਾਈਨ ਵੀ ਸੇਵ ਕਰੋ।', badge: 'ਸੀਨ 1 • 0:00–0:10', stat: 'ਕੁੱਲ ਕਮਾਈ: ₹1,170' },
-      { title: '2. ਤੇਲ ਤੇ EMI ਤੋਂ ਬਾਅਦ ਅਸਲ ਮੁਨਾਫਾ ਦੇਖੋ', subtitle: 'ਕਮਿਸ਼ਨ, ਤੇਲ, ਮੁਰੰਮਤ ਅਤੇ ਰੋਜ਼ਾਨਾ EMI ਆਪਣੇ ਆਪ ਘਟਦੀ ਹੈ।', badge: 'ਸੀਨ 2 • 0:10–0:20', stat: 'ਸ਼ੁੱਧ ਮੁਨਾਫਾ: ₹725' },
-      { title: '3. WhatsApp ਰਿਪੋਰਟ ਤੇ ਸਰਵਿਸ ਅਲਰਟ', subtitle: 'ਹਫਤਾਵਾਰੀ ਹਿਸਾਬ ਸਾਂਝਾ ਕਰੋ ਅਤੇ ਇੰਜਣ ਆਇਲ ਅਲਰਟ ਪਾਓ।', badge: 'ਸੀਨ 3 • 0:20–0:30', stat: '₹99/ਮਹੀਨਾ • ₹3.30/ਦਿਨ' },
-    ],
-  },
-  or: {
-    speechLang: 'or-IN',
-    scenes: [
-      { title: '1. ଗୋଟିଏ ଟ୍ୟାପ୍‌ରେ Rapido / Uber ଶିଫ୍ଟ ଲଗ୍', subtitle: '16 ରାଇଡ୍, ନଗଦ ₹650 + ୱାଲେଟ୍ ₹520 ଓ ପେଟ୍ରୋଲ୍ ₹155 ଅଫଲାଇନରେ ମଧ୍ୟ ସେଭ୍ କରନ୍ତୁ।', badge: 'ଦୃଶ୍ୟ 1 • 0:00–0:10', stat: 'ମୋଟ ଆୟ: ₹1,170' },
-      { title: '2. ପେଟ୍ରୋଲ୍ ଓ EMI ପରେ ପ୍ରକୃତ ଲାଭ ଦେଖନ୍ତୁ', subtitle: 'କମିଶନ, ଇନ୍ଧନ, ମରାମତି ଓ ଦୈନିକ EMI ସ୍ୱୟଂଚାଳିତ ଭାବେ କଟିଯାଏ।', badge: 'ଦୃଶ୍ୟ 2 • 0:10–0:20', stat: 'ନିଟ୍ ଲାଭ: ₹725' },
-      { title: '3. WhatsApp ରିପୋର୍ଟ ଓ ସର୍ଭିସ୍ ଆଲର୍ଟ', subtitle: 'ସାପ୍ତାହିକ ଲାଭ ଶେୟାର କରନ୍ତୁ ଏବଂ ଇଞ୍ଜିନ୍ ଅଏଲ୍ ଆଲର୍ଟ ପାଆନ୍ତୁ।', badge: 'ଦୃଶ୍ୟ 3 • 0:20–0:30', stat: '₹99/ମାସ • ₹3.30/ଦିନ' },
-    ],
-  },
-  ur: {
-    speechLang: 'ur-IN',
-    scenes: [
-      { title: '1. ایک ٹیپ میں Rapido / Uber شفٹ لاگ کریں', subtitle: '16 رائیڈز، نقد ₹650 + والیٹ ₹520 اور پیٹرول ₹155 آف لائن بھی محفوظ کریں۔', badge: 'سین 1 • 0:00–0:10', stat: 'کل آمدنی: ₹1,170' },
-      { title: '2. پیٹرول اور EMI کے بعد اصل منافع دیکھیں', subtitle: 'کمیشن، ایندھن، مرمت اور روزانہ EMI خودکار طور پر منہا ہو جاتی ہے۔', badge: 'سین 2 • 0:10–0:20', stat: 'خالص منافع: ₹725' },
-      { title: '3. WhatsApp رپورٹ اور سروس الرٹ پائیں', subtitle: 'ہفتہ وار منافع شیئر کریں اور انجن آئل الرٹ حاصل کریں۔', badge: 'سین 3 • 0:20–0:30', stat: '₹99/ماہ • ₹3.30/دن' },
-    ],
-  },
-  as: {
-    speechLang: 'as-IN',
-    scenes: [
-      { title: '1. এটা টেপত Rapido / Uber শ্বিফট লগ কৰক', subtitle: '16 ৰাইড, নগদ ₹650 + ৱালেট ₹520 আৰু পেট্ৰ’ল ₹155 অফলাইনতো ছেভ কৰক।', badge: 'দৃশ্য 1 • 0:00–0:10', stat: 'মুঠ উপাৰ্জন: ₹1,170' },
-      { title: '2. পেট্ৰ’ল আৰু EMI ৰ পিছত প্ৰকৃত লাভ চাওক', subtitle: 'কমিছন, ইন্ধন, মেৰামতি আৰু দৈনিক EMI স্বয়ংক্ৰিয়ভাৱে বিয়োগ হয়।', badge: 'দৃশ্য 2 • 0:10–0:20', stat: 'নিট লাভ: ₹725' },
-      { title: '3. WhatsApp ৰিপ’ৰ্ট আৰু ছাৰ্ভিচ এলাৰ্ট', subtitle: 'সাপ্তাহিক লাভ শ্বেয়াৰ কৰক আৰু ইঞ্জিন অইল এলাৰ্ট পাওক।', badge: 'দৃশ্য 3 • 0:20–0:30', stat: '₹99/মাহ • ₹3.30/দিন' },
-    ],
-  },
-  ne: {
-    speechLang: 'ne-NP',
-    scenes: [
-      { title: '1. एक ट्यापमा Rapido / Uber शिफ्ट लग गर्नुहोस्', subtitle: '16 राइड, नगद ₹650 + वालेट ₹520 र पेट्रोल ₹155 अफलाइनमा पनि सेभ गर्नुहोस्।', badge: 'दृश्य 1 • 0:00–0:10', stat: 'कुल आम्दानी: ₹1,170' },
-      { title: '2. पेट्रोल र EMI पछि वास्तविक नाफा हेर्नुहोस्', subtitle: 'कमिसन, इन्धन, मर्मत र दैनिक EMI स्वतः घट्छ।', badge: 'दृश्य 2 • 0:10–0:20', stat: 'खुद नाफा: ₹725' },
-      { title: '3. WhatsApp रिपोर्ट र सर्भिस अलर्ट पाउनुहोस्', subtitle: 'साप्ताहिक नाफा शेयर गर्नुहोस् र इन्जिन आयल अलर्ट पाउनुहोस्।', badge: 'दृश्य 3 • 0:20–0:30', stat: '₹99/महिना • ₹3.30/दिन' },
-    ],
-  },
+];
+
+const LOCALIZED_SCENES: Partial<Record<LangCode, SixScenes>> = {
+  en: BASE_EN_SCENES,
+  hi: [
+    {
+      title: 'स्टेप 1: मोबाइल OTP लॉगिन और सैंपल गाड़ी #1',
+      subtitle: '+91 OTP से लॉगिन करें, 14 भाषाओं में से चुनें और सैंपल गाड़ी TN-09-AB-1234 जोड़ें।',
+      badge: 'सीन 1 • 0:00–0:10',
+      stat: '14 भाषाएं • 10 सेकंड सेटअप',
+      phoneHeader: 'स्टेप 1 • ऑनबोर्डिंग',
+    },
+    {
+      title: 'स्टेप 2: राइडर लॉग — सैंपल Rapido शिफ्ट',
+      subtitle: '1-टैप प्रीसेट: 16 राइड, नकद ₹650 + वॉलेट ₹520, पेट्रोल ₹155, EMI ₹150। ऑफलाइन भी चलता है!',
+      badge: 'सीन 2 • 0:10–0:20',
+      stat: 'शुद्ध मुनाफा: ₹725 (₹11.3/km)',
+      phoneHeader: 'स्टेप 2 • सैंपल राइडर लॉग',
+    },
+    {
+      title: 'स्टेप 3: LR डिस्पैच, NIC E-Way और लाइव GPS',
+      subtitle: 'सैंपल ट्रिप LR-1042 (मुंबई→पुणे ₹18,500) बनाएं, NIC E-Way बिल और लाइव GPS ट्रैक करें।',
+      badge: 'सीन 3 • 0:20–0:30',
+      stat: 'LR-1042 • 64 km/h लाइव',
+      phoneHeader: 'स्टेप 3 • डिस्पैच व GPS',
+    },
+    {
+      title: 'स्टेप 4: FASTag, UPI लिंक और Tally XML',
+      subtitle: 'FASTag टोल ऑटो-मैच करें, डेली बैलेंस शीट देखें, UPI लिंक भेजें और Tally XML डाउनलोड करें।',
+      badge: 'सीन 4 • 0:30–0:40',
+      stat: '1-क्लिक Tally व GST तैयार',
+      phoneHeader: 'स्टेप 4 • हिसाब व Tally',
+    },
+    {
+      title: 'स्टेप 5: ड्राइवर AI OCR और अलर्ट सेंटर',
+      subtitle: 'डीज़ल बिल की फोटो से OCR स्कैन करें और पेंडिंग बिल, POD व इंजन ऑयल अलर्ट देखें।',
+      badge: 'सीन 5 • 0:40–0:50',
+      stat: 'ऑयल 450 km में • 0 चूक',
+      phoneHeader: 'स्टेप 5 • OCR व अलर्ट',
+    },
+    {
+      title: 'स्टेप 6: WhatsApp कार्ड, ₹99 प्लान व रेफरल',
+      subtitle: 'WhatsApp पर मुनाफा शेयर करें, +1 गाड़ी (₹49/माह) जोड़ें और रेफरल पर 30 दिन मुफ्त पाएं।',
+      badge: 'सीन 6 • 0:50–1:00',
+      stat: '₹99/माह (₹3.30/दिन)',
+      phoneHeader: 'स्टेप 6 • शेयर व ग्रोथ',
+    },
+  ],
+  ta: [
+    {
+      title: 'படி 1: மொபைல் OTP உள்நுழைவு & மாதிரி வாகனம் #1',
+      subtitle: '+91 OTP மூலம் உள்நுழைந்து, 14 மொழிகளில் ஒன்றைத் தேர்ந்து TN-09-AB-1234 வாகனத்தைச் சேர்க்கவும்.',
+      badge: 'காட்சி 1 • 0:00–0:10',
+      stat: '14 மொழிகள் • 10 விநாடி அமைப்பு',
+      phoneHeader: 'படி 1 • தொடக்கம் & வாகனம்',
+    },
+    {
+      title: 'படி 2: ரைடர் லாக் — மாதிரி Rapido ஷிப்ட்',
+      subtitle: 'ஒரு தட்டில்: 16 சவாரிகள், ரொக்கம் ₹650 + வாலட் ₹520, பெட்ரோல் ₹155, EMI ₹150. ஆஃப்லைனிலும் இயங்கும்!',
+      badge: 'காட்சி 2 • 0:10–0:20',
+      stat: 'நிகர லாபம்: ₹725 (₹11.3/km)',
+      phoneHeader: 'படி 2 • மாதிரி ரைடர் லாக்',
+    },
+    {
+      title: 'படி 3: LR டிஸ்பேட்ச், NIC E-Way & நேரலை GPS',
+      subtitle: 'மாதிரி பயணம் LR-1042 (மும்பை→புனே ₹18,500) உருவாக்கி NIC E-Way & GPS மூலம் கண்காணிக்கவும்.',
+      badge: 'காட்சி 3 • 0:20–0:30',
+      stat: 'LR-1042 • 64 km/h நேரலை',
+      phoneHeader: 'படி 3 • டிஸ்பேட்ச் & GPS',
+    },
+    {
+      title: 'படி 4: FASTag, UPI இணைப்பு & Tally XML',
+      subtitle: 'FASTag சுங்கம் தானாகப் பொருந்தும், தினசரி இருப்புநிலை, UPI பில் & Tally XML ஏற்றுமதி செய்யலாம்.',
+      badge: 'காட்சி 4 • 0:30–0:40',
+      stat: '1-கிளிக் Tally & GST தயார்',
+      phoneHeader: 'படி 4 • கணக்கு & Tally',
+    },
+    {
+      title: 'படி 5: டிரைவர் AI OCR & எச்சரிக்கை மையம்',
+      subtitle: 'டீசல் ரசீது புகைப்படத்தை OCR ஸ்கேன் செய்து நிலுவை பில், POD & என்ஜின் ஆயில் அலர்ட் பெறுங்கள்.',
+      badge: 'காட்சி 5 • 0:40–0:50',
+      stat: 'ஆயில் 450 km-ல் • தவறில்லை',
+      phoneHeader: 'படி 5 • OCR & அலர்ட்',
+    },
+    {
+      title: 'படி 6: WhatsApp பகிர்வு, ₹99 திட்டம் & பரிந்துரை',
+      subtitle: 'WhatsApp-ல் லாபம் பகிரவும், +1 வாகனம் (₹49/மாதம்) சேர்க்கவும், பரிந்துரையில் 30 நாள் இலவசம்!',
+      badge: 'காட்சி 6 • 0:50–1:00',
+      stat: '₹99/மாதம் (₹3.30/நாள்)',
+      phoneHeader: 'படி 6 • பகிர்வு & வளர்ச்சி',
+    },
+  ],
+  mr: [
+    {
+      title: 'पायरी 1: मोबाईल OTP लॉगिन व सॅम्पल वाहन #1',
+      subtitle: '+91 OTP ने लॉगिन करा, 14 भाषांमधून निवडा आणि सॅम्पल वाहन TN-09-AB-1234 जोडा.',
+      badge: 'दृश्य 1 • 0:00–0:10',
+      stat: '14 भाषा • 10 सेकंद सेटअप',
+      phoneHeader: 'पायरी 1 • सुरुवात',
+    },
+    {
+      title: 'पायरी 2: रायडर लॉग — सॅम्पल Rapido शिफ्ट',
+      subtitle: '1-टॅप प्रीसेट: 16 राईड्स, रोख ₹650 + वॉलेट ₹520, पेट्रोल ₹155, EMI ₹150. ऑफलाइनही चालते!',
+      badge: 'दृश्य 2 • 0:10–0:20',
+      stat: 'निव्वळ नफा: ₹725 (₹11.3/km)',
+      phoneHeader: 'पायरी 2 • सॅम्पल रायडर लॉग',
+    },
+    {
+      title: 'पायरी 3: LR डिस्पॅच, NIC E-Way व लाईव्ह GPS',
+      subtitle: 'सॅम्पल ट्रिप LR-1042 (मुंबई→पुणे ₹18,500) तयार करा, NIC E-Way व लाईव्ह GPS पहा.',
+      badge: 'दृश्य 3 • 0:20–0:30',
+      stat: 'LR-1042 • 64 km/h लाईव्ह',
+      phoneHeader: 'पायरी 3 • डिस्पॅच व GPS',
+    },
+    {
+      title: 'पायरी 4: FASTag, UPI लिंक व Tally XML',
+      subtitle: 'FASTag टोल ऑटो-मॅच करा, डेली बॅलन्स शीट पहा, UPI लिंक पाठवा व Tally XML एक्सपोर्ट करा.',
+      badge: 'दृश्य 4 • 0:30–0:40',
+      stat: '1-क्लिक Tally व GST तयार',
+      phoneHeader: 'पायरी 4 • फायनान्स व Tally',
+    },
+    {
+      title: 'पायरी 5: ड्रायव्हर AI OCR व अलर्ट सेंटर',
+      subtitle: 'डिझेल बिलाचा फोटो OCR स्कॅन करा व प्रलंबित बिले, POD आणि ऑइल चेंज अलर्ट पहा.',
+      badge: 'दृश्य 5 • 0:40–0:50',
+      stat: 'ऑइल 450 km मध्ये • 0 चुक',
+      phoneHeader: 'पायरी 5 • OCR व अलर्ट',
+    },
+    {
+      title: 'पायरी 6: WhatsApp कार्ड, ₹99 प्लॅन व रेफरल',
+      subtitle: 'WhatsApp वर नफा शेअर करा, +1 वाहन (₹49/महिना) जोडा व रेफरलवर 30 दिवस मोफत मिळवा.',
+      badge: 'दृश्य 6 • 0:50–1:00',
+      stat: '₹99/महिना (₹3.30/दिवस)',
+      phoneHeader: 'पायरी 6 • शेअर व वाढ',
+    },
+  ],
 };
+
+function getScenesForLang(lang: LangCode): SixScenes {
+  return LOCALIZED_SCENES[lang] || BASE_EN_SCENES;
+}
 
 export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -139,9 +212,9 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
   const [voiceStatus, setVoiceStatus] = useState('');
   const lastSpokenKeyRef = useRef<string>('');
 
-  const sceneIdx = elapsedSec < 10 ? 0 : elapsedSec < 20 ? 1 : 2;
-  const script = REEL_SCRIPTS[lang] || REEL_SCRIPTS.en;
-  const currentScene = script.scenes[sceneIdx];
+  const sceneIdx = Math.min(5, Math.floor(elapsedSec / 10));
+  const scenes = getScenesForLang(lang);
+  const currentScene = scenes[sceneIdx];
 
   const stopAllSpeech = useCallback(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -156,12 +229,10 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
 
   const speakScene = useCallback(
     (targetLang: LangCode, idx: number) => {
-      const targetScript = REEL_SCRIPTS[targetLang] || REEL_SCRIPTS.en;
-      const sc = targetScript.scenes[idx];
+      const sc = getScenesForLang(targetLang)[idx];
       const text = `${sc.title}. ${sc.subtitle}`;
       stopAllSpeech();
 
-      // Check if browser has a native OS voice for this exact language
       const base = targetLang.toLowerCase();
       const voices = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis.getVoices() : [];
       const nativeVoice = voices.find((v) => v.lang.toLowerCase().startsWith(base));
@@ -176,30 +247,28 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
         return;
       }
 
-      // Cloud TTS MP3 fallback (/api/tts) guarantees Tamil & all 14 regional languages speak cleanly
       const audio = new Audio(`/api/tts?lang=${encodeURIComponent(base)}&text=${encodeURIComponent(text)}`);
       audioRef.current = audio;
       setVoiceStatus(`Cloud TTS: ${LANG_LABELS[targetLang]}`);
       audio.play().catch(() => {
-        setVoiceStatus(`Tap Play/Voice to hear ${LANG_LABELS[targetLang]}`);
+        setVoiceStatus(`Tap Voice to hear ${LANG_LABELS[targetLang]}`);
       });
     },
     [stopAllSpeech]
   );
 
-  // Auto-advance 30-second video timer
+  // Auto-advance 60-second video timer
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
       setElapsedSec((prev) => {
-        if (prev >= 30) return 0;
+        if (prev >= 60) return 0;
         return Number((prev + 0.1).toFixed(1));
       });
     }, 100);
     return () => window.clearInterval(id);
   }, [playing]);
 
-  // Speak when scene or language changes while Voice is ON
   useEffect(() => {
     if (!voiceOn || !playing) return;
     const key = `${lang}:${sceneIdx}`;
@@ -212,7 +281,7 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
     return () => stopAllSpeech();
   }, [stopAllSpeech]);
 
-  // Draw animated HD video frame on canvas
+  // Draw animated 6-scene HD video frame on canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -245,20 +314,21 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
       ctx.stroke();
     }
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
     ctx.fillRect(0, 0, w, 42);
     ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 14px system-ui, sans-serif';
-    ctx.fillText('MY TRANSPORT CRM • LIVE DEMO VIDEO', 18, 26);
+    ctx.font = 'bold 13.5px system-ui, sans-serif';
+    ctx.fillText('MY TRANSPORT CRM • ALL-FEATURE WALKTHROUGH', 16, 26);
 
     ctx.fillStyle = '#a7f3d0';
-    ctx.font = 'bold 12px monospace';
+    ctx.font = 'bold 11.5px monospace';
     ctx.fillText(currentScene.badge, w - 165, 26);
 
-    const px = 395;
-    const py = 58;
-    const pw = 215;
-    const ph = 278;
+    // Smartphone / App Screen Mockup on right
+    const px = 392;
+    const py = 56;
+    const pw = 222;
+    const ph = 282;
     ctx.fillStyle = '#020617';
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2.5;
@@ -269,129 +339,207 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
 
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();
-    ctx.roundRect(px + 10, py + 12, pw - 20, 34, 8);
+    ctx.roundRect(px + 10, py + 12, pw - 20, 32, 8);
     ctx.fill();
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillText('Rider Log • Rapido / Uber', px + 20, py + 33);
+    ctx.font = 'bold 10.5px system-ui, sans-serif';
+    ctx.fillText(currentScene.phoneHeader, px + 18, py + 32);
 
     if (sceneIdx === 0) {
+      // Scene 1: Mobile OTP + Sample Vehicle #1
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(px + 14, py + 54, pw - 28, 72, 10);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.fillText('📱 +91 98765 43210 • OTP ✓', px + 24, py + 76);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '10.5px system-ui, sans-serif';
+      ctx.fillText('Language: ' + LANG_LABELS[lang], px + 24, py + 98);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText('Sample #1 Added:', px + 24, py + 116);
+
+      ctx.fillStyle = '#064e3b';
+      ctx.beginPath();
+      ctx.roundRect(px + 14, py + 136, pw - 28, 126, 10);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('TN-09-AB-1234', px + 24, py + 162);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '10.5px system-ui, sans-serif';
+      ctx.fillText('Bike / 2-Wheeler • Rapido/Uber', px + 24, py + 184);
+      ctx.fillText('Or Bulk CSV: 50 Trucks Ready', px + 24, py + 206);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText('Status: Active • Insured ✓', px + 24, py + 232);
+    } else if (sceneIdx === 1) {
+      // Scene 2: Sample Rider Log (Rapido Shift)
       const rides = Math.round(16 * Math.min(1, localT * 1.5));
       const cash = Math.round(650 * Math.min(1, localT * 1.5));
       const wallet = Math.round(520 * Math.min(1, localT * 1.5));
 
-      ctx.fillStyle = localT > 0.2 ? '#0284c7' : '#334155';
+      ctx.fillStyle = '#0284c7';
       ctx.beginPath();
-      ctx.roundRect(px + 16, py + 58, pw - 32, 34, 8);
+      ctx.roundRect(px + 14, py + 54, pw - 28, 30, 8);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 12px system-ui, sans-serif';
-      ctx.fillText('⚡ 1-Tap: Rapido Shift', px + 34, py + 79);
-
-      if (localT > 0.15 && localT < 0.45) {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(px + 105, py + 75, (localT - 0.15) * 90, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.fillText('⚡ 1-Tap: Rapido Shift', px + 32, py + 73);
 
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.roundRect(px + 16, py + 104, pw - 32, 148, 10);
+      ctx.roundRect(px + 14, py + 92, pw - 28, 170, 10);
       ctx.fill();
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText(`Rides Completed: ${rides}`, px + 28, py + 130);
-      ctx.fillText(`Cash Collected: ₹${cash}`, px + 28, py + 156);
-      ctx.fillText(`App Wallet: ₹${wallet}`, px + 28, py + 182);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '10.5px system-ui, sans-serif';
+      ctx.fillText(`Rides: ${rides} • Cash: ₹${cash}`, px + 24, py + 114);
+      ctx.fillText(`App Wallet: ₹${wallet}`, px + 24, py + 136);
+      ctx.fillStyle = '#f87171';
+      ctx.fillText('Petrol: -₹155 • Comm: -₹140', px + 24, py + 158);
+      ctx.fillText('Daily EMI Share: -₹150', px + 24, py + 180);
+      ctx.fillStyle = '#34d399';
       ctx.font = 'bold 14px monospace';
-      ctx.fillText(`Gross: ₹${cash + wallet}`, px + 28, py + 216);
+      ctx.fillText('Net Profit: ₹725', px + 24, py + 214);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('✓ Auto-queued offline', px + 24, py + 242);
+    } else if (sceneIdx === 2) {
+      // Scene 3: Sample Trip LR-1042 + NIC E-Way + GPS
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(px + 14, py + 54, pw - 28, 114, 10);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('LR-1042 • Sample Trip #1', px + 24, py + 76);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '10.5px system-ui, sans-serif';
+      ctx.fillText('Mumbai → Pune • ₹18,500', px + 24, py + 98);
       ctx.fillStyle = '#4ade80';
-      ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText('✓ Works Offline Too', px + 28, py + 238);
-    } else if (sceneIdx === 1) {
-      const rows = [
-        { label: 'Gross Earnings', val: '+₹1,170', color: '#38bdf8' },
-        { label: 'Commission', val: '-₹140', color: '#fbbf24' },
-        { label: 'Petrol (1.5L)', val: '-₹155', color: '#f87171' },
-        { label: 'Daily EMI Share', val: '-₹150', color: '#f87171' },
+      ctx.fillText('NIC E-Way: 1810...8921 ✓', px + 24, py + 120);
+      ctx.fillText('Share Link: /?track=LR-1042', px + 24, py + 142);
+
+      const dotX = px + 34 + ((localT * 140) % 140);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(px + 14, py + 178, pw - 28, 86, 10);
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 10.5px system-ui, sans-serif';
+      ctx.fillText('🛰️ AIS-140 GPS Live (64 km/h)', px + 24, py + 200);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px + 28, py + 232);
+      ctx.lineTo(px + 190, py + 232);
+      ctx.stroke();
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(dotX, py + 232, 6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sceneIdx === 3) {
+      // Scene 4: Finance, FASTag, UPI & Tally XML
+      const items = [
+        { k: 'NHAI FASTag', v: 'Matched ₹480', c: '#38bdf8' },
+        { k: 'Daily Balance', v: 'Net +₹12,420', c: '#4ade80' },
+        { k: 'UPI Pay Link', v: 'Sent ₹18,500', c: '#fde68a' },
+        { k: 'TallyPrime XML', v: 'Exported ✓', c: '#a7f3d0' },
       ];
-      rows.forEach((r, i) => {
-        if (localT <= i * 0.15) return;
+      items.forEach((it, idx) => {
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.roundRect(px + 14, py + 56 + i * 36, pw - 28, 30, 6);
+        ctx.roundRect(px + 14, py + 54 + idx * 52, pw - 28, 44, 8);
         ctx.fill();
         ctx.fillStyle = '#cbd5e1';
-        ctx.font = '11px system-ui, sans-serif';
-        ctx.fillText(r.label, px + 22, py + 75 + i * 36);
-        ctx.fillStyle = r.color;
-        ctx.font = 'bold 12px monospace';
-        ctx.fillText(r.val, px + 135, py + 75 + i * 36);
+        ctx.font = '10.5px system-ui, sans-serif';
+        ctx.fillText(it.k, px + 24, py + 73 + idx * 52);
+        ctx.fillStyle = it.c;
+        ctx.font = 'bold 11.5px monospace';
+        ctx.fillText(it.v, px + 24, py + 91 + idx * 52);
       });
-
-      ctx.fillStyle = '#065f46';
+    } else if (sceneIdx === 4) {
+      // Scene 5: Driver AI OCR & Alerts Center
+      ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.roundRect(px + 14, py + 206, pw - 28, 54, 10);
+      ctx.roundRect(px + 14, py + 54, pw - 28, 92, 10);
       ctx.fill();
-      ctx.fillStyle = '#a7f3d0';
-      ctx.font = '10px system-ui, sans-serif';
-      ctx.fillText('TRUE NET TAKE-HOME', px + 26, py + 224);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 17px monospace';
-      ctx.fillText('₹725 (₹11.3/km)', px + 26, py + 247);
-    } else {
-      ctx.fillStyle = '#064e3b';
-      ctx.beginPath();
-      ctx.roundRect(px + 14, py + 58, pw - 28, 112, 10);
-      ctx.fill();
-      ctx.fillStyle = '#6ee7b7';
+      ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.fillText('💬 WhatsApp Profit Card', px + 24, py + 80);
-      ctx.fillStyle = '#ecfdf5';
+      ctx.fillText('📸 Driver AI OCR Scan', px + 24, py + 76);
+      ctx.fillStyle = '#e2e8f0';
       ctx.font = '10.5px monospace';
-      ctx.fillText('16 Rides • 64 km', px + 24, py + 104);
-      ctx.fillText('Gross: ₹1,170', px + 24, py + 124);
-      ctx.fillStyle = '#34d399';
-      ctx.font = 'bold 12px monospace';
-      ctx.fillText('Net Profit: ₹725 ✅', px + 24, py + 148);
+      ctx.fillText('HPCL Diesel • ₹3,250 ✓', px + 24, py + 98);
+      ctx.fillText('Auto-posted to Expenses', px + 24, py + 120);
 
       ctx.fillStyle = '#78350f';
       ctx.beginPath();
-      ctx.roundRect(px + 14, py + 182, pw - 28, 74, 10);
+      ctx.roundRect(px + 14, py + 156, pw - 28, 108, 10);
       ctx.fill();
       ctx.fillStyle = '#fde68a';
       ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.fillText('🔔 Service Alert', px + 24, py + 205);
+      ctx.fillText('🔔 Alerts & Pending (3)', px + 24, py + 178);
       ctx.fillStyle = '#fef3c7';
-      ctx.font = '10.5px system-ui, sans-serif';
-      ctx.fillText('Engine Oil due in 450 km', px + 24, py + 226);
-      ctx.fillText('Plan: ₹99/mo (₹3.30/day)', px + 24, py + 245);
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('• Pending Bill: INV-204 (₹18.5k)', px + 24, py + 200);
+      ctx.fillText('• Insurance Expiry: 14 days', px + 24, py + 220);
+      ctx.fillText('• Engine Oil due in 450 km', px + 24, py + 240);
+    } else {
+      // Scene 6: WhatsApp Profit Card + ₹99 + Referral
+      ctx.fillStyle = '#064e3b';
+      ctx.beginPath();
+      ctx.roundRect(px + 14, py + 54, pw - 28, 110, 10);
+      ctx.fill();
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.fillText('💬 WhatsApp Profit Card', px + 24, py + 76);
+      ctx.fillStyle = '#ecfdf5';
+      ctx.font = '10.5px monospace';
+      ctx.fillText('16 Rides • Gross ₹1,170', px + 24, py + 100);
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('True Net: ₹725 ✅', px + 24, py + 124);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('Shared to WhatsApp ✓', px + 24, py + 148);
+
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath();
+      ctx.roundRect(px + 14, py + 174, pw - 28, 90, 10);
+      ctx.fill();
+      ctx.fillStyle = '#c7d2fe';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.fillText('🚀 ₹99/mo • ₹3.30/day', px + 24, py + 196);
+      ctx.fillStyle = '#e0e7ff';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText('+1 Extra Vehicle: ₹49/mo', px + 24, py + 218);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText('Refer Friend: +30 Days Free!', px + 24, py + 240);
     }
 
+    // Left narrative panel
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 18px system-ui, sans-serif';
-    wrapText(ctx, currentScene.title, 22, 90, 345, 25);
+    wrapText(ctx, currentScene.title, 20, 88, 348, 25);
 
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '13px system-ui, sans-serif';
-    wrapText(ctx, currentScene.subtitle, 22, 162, 345, 19);
+    wrapText(ctx, currentScene.subtitle, 20, 160, 348, 19);
 
     ctx.fillStyle = '#059669';
     ctx.beginPath();
-    ctx.roundRect(22, 250, 235, 42, 10);
+    ctx.roundRect(20, 252, 250, 42, 10);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 14.5px monospace';
-    ctx.fillText(currentScene.stat, 34, 276);
+    ctx.font = 'bold 13.5px monospace';
+    ctx.fillText(currentScene.stat, 32, 278);
 
+    // 60-second bottom progress bar
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     ctx.fillRect(0, h - 6, w, 6);
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(0, h - 6, (w * elapsedSec) / 30, 6);
-  }, [elapsedSec, sceneIdx, currentScene]);
+    ctx.fillRect(0, h - 6, (w * elapsedSec) / 60, 6);
+  }, [elapsedSec, sceneIdx, currentScene, lang]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -470,7 +618,7 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
         <input
           type="range"
           min={0}
-          max={30}
+          max={60}
           step={0.5}
           value={elapsedSec}
           aria-label="Demo video timeline"
@@ -481,13 +629,13 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
           style={{ flex: 1, minWidth: 120 }}
         />
         <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-          0:{String(Math.floor(elapsedSec)).padStart(2, '0')} / 0:30
+          {Math.floor(elapsedSec / 60)}:{String(Math.floor(elapsedSec % 60)).padStart(2, '0')} / 1:00
         </span>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {[0, 1, 2].map((idx) => (
+        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+          {[0, 1, 2, 3, 4, 5].map((idx) => (
             <button
               key={idx}
               type="button"
@@ -499,12 +647,12 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive }: Props) {
                 if (voiceOn) speakScene(lang, idx);
               }}
             >
-              Scene {idx + 1}
+              Step {idx + 1}
             </button>
           ))}
         </div>
         <button type="button" className="btn btn-primary btn-sm" onClick={onTryLive}>
-          Try Live App Now →
+          Open Sample #1 Workspace →
         </button>
       </div>
     </div>
