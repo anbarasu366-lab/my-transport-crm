@@ -460,10 +460,29 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
             </label>
           </div>
 
-          <div style={{ marginTop: 14 }}>
+          <div style={{ marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <button type="button" className="btn btn-primary" onClick={handleWhatsAppDispatch}>
               <MessageSquare size={15} /> Prepare &amp; Dispatch WhatsApp Alert
             </button>
+            {([1, 3, 7] as const).map((day) => (
+              <button
+                key={day}
+                id={`wa-drip-day-${day}`}
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={async () => {
+                  const res = await fetch('/api/integrations/whatsapp/drip', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: waPhone, riderName: workspace.name, dayStep: day }),
+                  });
+                  const data = await res.json();
+                  setWaResult({ mode: data.mode, url: data.whatsappUrl, message: data.message });
+                }}
+              >
+                Day-{day} Rider Drip
+              </button>
+            ))}
           </div>
 
           {waResult && (

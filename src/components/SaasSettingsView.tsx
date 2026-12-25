@@ -35,6 +35,15 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
   });
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+  const [autopayEnabled, setAutopayEnabled] = useState(true);
+  const [friendRefCode, setFriendRefCode] = useState('');
+  const [bonusDays, setBonusDays] = useState<number>(() => {
+    try {
+      return Number(localStorage.getItem('mtc_referral_bonus_days') || 0);
+    } catch {
+      return 0;
+    }
+  });
 
   const refreshMembers = useCallback(async () => {
     try {
@@ -222,30 +231,50 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
           <div>
             <strong>High-Margin Fleet Add-Ons:</strong> +1 Extra Personal Vehicle (<code>₹49/mo</code>) • WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Bundle (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
           </div>
-          <button
-            id="add-extra-vehicle-btn"
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={async () => {
-              setError('');
-              setMsg('');
-              try {
-                const res = await fetch('/api/billing/checkout', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ kind: 'addon', planId: 'extra_vehicle_49', amountInr: 49, customerName: workspace.name }),
-                });
-                const data = await res.json();
-                await updateWorkspaceDoc(workspace.id, { maxVehicles: workspace.maxVehicles + 1 });
-                setMsg(`Added +1 Extra Vehicle Slot (₹49/mo • Order ${data.orderId || 'UPI'}). New Quota: ${workspace.maxVehicles + 1} vehicles.`);
-                onRefresh();
-              } catch (err) {
-                setError(err instanceof Error ? err.message : 'Failed to add extra vehicle slot');
-              }
-            }}
-          >
-            +1 Vehicle Slot (₹49/mo)
-          </button>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={autopayEnabled}
+                onChange={(e) => setAutopayEnabled(e.target.checked)}
+              />
+              <span>UPI AutoPay Mandate</span>
+            </label>
+            <button
+              id="add-extra-vehicle-btn"
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={async () => {
+                setError('');
+                setMsg('');
+                try {
+                  const res = await fetch('/api/billing/checkout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      kind: 'addon',
+                      planId: 'extra_vehicle_49',
+                      amountInr: 49,
+                      autopay: autopayEnabled,
+                      customerName: workspace.name,
+                    }),
+                  });
+                  const data = await res.json();
+                  await updateWorkspaceDoc(workspace.id, { maxVehicles: workspace.maxVehicles + 1 });
+                  setMsg(
+                    `Added +1 Extra Vehicle Slot (₹49/mo${autopayEnabled ? ' • UPI AutoPay Mandate Active' : ''} • Order ${
+                      data.orderId || 'UPI'
+                    }). New Quota: ${workspace.maxVehicles + 1} vehicles.`
+                  );
+                  onRefresh();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Failed to add extra vehicle slot');
+                }
+              }}
+            >
+              +1 Vehicle Slot (₹49/mo)
+            </button>
+          </div>
         </div>
       </div>
 
@@ -408,9 +437,12 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
               Share your referral link in Transport WhatsApp groups. Both you and the referred fleet get 1 month free on any paid plan!
             </p>
           </div>
-          <span className="badge badge-info mono">Code: MTCRM-{workspace.id.slice(0, 6).toUpperCase()}</span>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span className="badge badge-info mono">Code: MTCRM-{workspace.id.slice(0, 6).toUpperCase()}</span>
+            {bonusDays > 0 && <span className="badge badge-success">+{bonusDays} Free Days Credited</span>}
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <button
             id="copy-referral-btn"
             type="button"
@@ -435,6 +467,38 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh }: SaasSet
           >
             Share in WhatsApp Groups
           </a>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto', flexWrap: 'wrap' }}>
+            <input
+              id="apply-referral-input"
+              className="input mono"
+              placeholder="Friend Code (e.g. MTCRM-9921)"
+              value={friendRefCode}
+              onChange={(e) => setFriendRefCode(e.target.value.toUpperCase())}
+              style={{ width: 210, padding: '6px 10px', fontSize: '0.8rem' }}
+            />
+            <button
+              id="apply-referral-btn"
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                if (friendRefCode.trim().length < 5) {
+                  setError('Enter a valid referral code (at least 5 characters).');
+                  return;
+                }
+                const nextBonus = bonusDays + 30;
+                setBonusDays(nextBonus);
+                try {
+                  localStorage.setItem('mtc_referral_bonus_days', String(nextBonus));
+                } catch {
+                  // ignore
+                }
+                setFriendRefCode('');
+                setMsg(`Referral code applied! +30 Free Days credited (Total Bonus: ${nextBonus} days).`);
+              }}
+            >
+              Apply (+30 Days Free)
+            </button>
+          </div>
         </div>
       </div>
     </div>

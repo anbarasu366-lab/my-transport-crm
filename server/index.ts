@@ -351,6 +351,54 @@ app.post('/api/integrations/whatsapp/dispatch', async (req, res) => {
   });
 });
 
+// 3b. Automated WhatsApp Rider Drip Nudge (Day-1, Day-3, Day-7)
+app.post('/api/integrations/whatsapp/drip', async (req, res) => {
+  const { phone, riderName, dayStep } = req.body || {};
+  const cleanPhone = String(phone || '9820012345').replace(/\D/g, '');
+  const formattedPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+  const name = String(riderName || 'Rider');
+  const step = Number(dayStep || 1);
+
+  const message =
+    step === 1
+      ? `Namaste ${name}! Welcome to My Transport CRM. Tap "Rapido Shift" or "Uber Shift" in Personal Bike Log to see your true profit after fuel & EMI in 10 seconds.`
+      : step === 3
+      ? `Hi ${name}, have you checked your Net ₹/km today? Riders who log daily fuel & commission save ₹1,800+/mo on hidden leakage.`
+      : `Hi ${name}, love tracking your rides? Share your MTCRM referral link in your rider group — both you & your friend get 1 Month Free!`;
+
+  const waToken = process.env.WHATSAPP_TOKEN;
+  const waPhoneId = process.env.WHATSAPP_PHONE_ID;
+  if (waToken && waPhoneId && formattedPhone) {
+    try {
+      const apiRes = await fetch(`https://graph.facebook.com/v21.0/${waPhoneId}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${waToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messaging_product: 'whatsapp', to: formattedPhone, type: 'text', text: { body: message } }),
+      });
+      const apiJson = await apiRes.json();
+      res.json({
+        ok: apiRes.ok,
+        mode: 'whatsapp_business_api',
+        dayStep: step,
+        apiResponse: apiJson,
+        message,
+        whatsappUrl: `https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`,
+      });
+      return;
+    } catch {
+      // fall through to wa.me
+    }
+  }
+
+  res.json({
+    ok: true,
+    mode: 'wa_me_instant',
+    dayStep: step,
+    message,
+    whatsappUrl: `https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`,
+  });
+});
+
 // 4. NIC E-Way Bill & E-Invoice IRN Connector
 app.post('/api/integrations/nic/eway-sync', (req, res) => {
   const { lrNumber, ewayBillNo, gstin, amount, vehicleNo, origin, destination } = req.body || {};

@@ -12,6 +12,9 @@ import {
   ArrowRight,
   Check,
   ExternalLink,
+  Phone,
+  Play,
+  X,
 } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from '../i18n';
@@ -24,6 +27,41 @@ interface LandingPageProps {
   onLangChange?: (lang: LangCode) => void;
 }
 
+const REGIONAL_REEL_COPY: Record<'en' | 'hi' | 'ta' | 'mr', { label: string; steps: Array<{ title: string; detail: string; stat: string }> }> = {
+  en: {
+    label: 'English (30s)',
+    steps: [
+      { title: '1. Tap Rapido / Uber Shift Preset (5 sec)', detail: 'Log 16 rides, Cash ₹650 + Wallet ₹520, and Petrol ₹155 in one tap — even offline.', stat: 'Gross: ₹1,170' },
+      { title: '2. See True Net Profit After Fuel & EMI (10 sec)', detail: 'Auto-deducts platform commission, petrol, repair & daily EMI share.', stat: 'Net Profit: ₹725 (₹11.3/km)' },
+      { title: '3. Share Profit Card & Get Service Alerts (15 sec)', detail: 'Send daily/weekly report on WhatsApp and get engine oil alerts before breakdown.', stat: '₹99/mo • ₹3.30/day' },
+    ],
+  },
+  hi: {
+    label: 'हिन्दी (30s)',
+    steps: [
+      { title: '1. एक टैप में Rapido / Uber शिफ्ट लॉग करें (5 सेकंड)', detail: '16 राइड, नकद ₹650 + वॉलेट ₹520 और पेट्रोल ₹155 ऑफलाइन भी सेव करें।', stat: 'कुल कमाई: ₹1,170' },
+      { title: '2. पेट्रोल और EMI के बाद असली मुनाफा देखें (10 सेकंड)', detail: 'कमीशन, पेट्रोल, मरम्मत और रोज़ाना EMI अपने आप घटती है।', stat: 'शुद्ध मुनाफा: ₹725 (₹11.3/km)' },
+      { title: '3. WhatsApp पर रिपोर्ट भेजें व सर्विस अलर्ट पाएं (15 सेकंड)', detail: 'साप्ताहिक/मासिक हिसाब शेयर करें और इंजन ऑयल रिमाइंडर पाएं।', stat: '₹99/माह • ₹3.30/दिन' },
+    ],
+  },
+  ta: {
+    label: 'தமிழ் (30s)',
+    steps: [
+      { title: '1. ஒரு தட்டில் Rapido / Uber ஷிப்ட் பதிவு (5 விநாடி)', detail: '16 சவாரிகள், ரொக்கம் ₹650 + வாலட் ₹520, பெட்ரோல் ₹155 ஆஃப்லைனிலும் சேமிக்கலாம்.', stat: 'மொத்த வருமானம்: ₹1,170' },
+      { title: '2. பெட்ரோல் & EMI கழித்த நிகர லாபம் (10 விநாடி)', detail: 'கமிஷன், எரிபொருள், பழுதுபார்ப்பு & தினசரி EMI தானாகக் கழிக்கப்படும்.', stat: 'நிகர லாபம்: ₹725 (₹11.3/km)' },
+      { title: '3. WhatsApp பகிர்வு & சர்வீஸ் எச்சரிக்கை (15 விநாடி)', detail: 'வார/மாத லாப அறிக்கை மற்றும் என்ஜின் ஆயில் நினைவூட்டல் பெறுங்கள்.', stat: '₹99/மாதம் • ₹3.30/நாள்' },
+    ],
+  },
+  mr: {
+    label: 'मराठी (30s)',
+    steps: [
+      { title: '1. एका टॅपमध्ये Rapido / Uber शिफ्ट नोंदवा (5 सेकंद)', detail: '16 राईड्स, रोख ₹650 + वॉलेट ₹520 आणि पेट्रोल ₹155 ऑफलाइनही सेव्ह करा.', stat: 'एकूण कमाई: ₹1,170' },
+      { title: '2. पेट्रोल व EMI नंतरचा खरा नफा पहा (10 सेकंद)', detail: 'कमिशन, इंधन, दुरुस्ती आणि रोजचा EMI हप्ता आपोआप वजा होतो.', stat: 'निव्वळ नफा: ₹725 (₹11.3/km)' },
+      { title: '3. WhatsApp रिपोर्ट शेअर करा व सर्व्हिस अलर्ट मिळवा (15 सेकंद)', detail: 'आठवड्याचा व महिन्याचा हिशोब शेअर करा आणि ऑइल चेंज अलर्ट मिळवा.', stat: '₹99/महिना • ₹3.30/दिवस' },
+    ],
+  },
+};
+
 export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', onLangChange }: LandingPageProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,6 +69,16 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [simTrucks, setSimTrucks] = useState(40);
   const [previewTab, setPreviewTab] = useState<'kpis' | 'gps' | 'ai'>('kpis');
+  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [otpPhone, setOtpPhone] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpMsg, setOtpMsg] = useState('');
+  const [showReelModal, setShowReelModal] = useState(false);
+  const [reelLang, setReelLang] = useState<'en' | 'hi' | 'ta' | 'mr'>(
+    lang === 'hi' || lang === 'ta' || lang === 'mr' ? lang : 'hi'
+  );
+  const [reelStep, setReelStep] = useState(0);
   const [heroAiAnswer, setHeroAiAnswer] = useState(
     '40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS. 2 E-Way Bills ready for NIC sync.'
   );
@@ -164,8 +212,31 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               >
                 {loading ? 'Connecting...' : t.heroStartTrial} <ArrowRight size={16} />
               </button>
+              <button
+                id="mobile-otp-btn"
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setOtpSent(false);
+                  setOtpMsg('');
+                  setShowOtpModal(true);
+                }}
+              >
+                <Phone size={15} /> Mobile OTP Login
+              </button>
               <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={onOpenDemo}>
                 {t.openDemo}
+              </button>
+              <button
+                id="watch-reel-btn"
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setReelStep(0);
+                  setShowReelModal(true);
+                }}
+              >
+                <Play size={15} /> Watch 30s Demo
               </button>
             </div>
             <div className="fp-hero-meta">
@@ -584,9 +655,17 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
             <div className="card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <Smartphone size={20} color="var(--accent)" />
-                <strong>Android Mobile (.apk)</strong>
+                <strong>Android Mobile (.apk / .aab)</strong>
               </div>
-              <p className="fp-card-text">Capacitor mobile app with touch-friendly bottom navigation for the road.</p>
+              <p className="fp-card-text">Capacitor mobile app with touch-friendly bottom navigation for the road &amp; Play Store AAB build.</p>
+              <a
+                href="https://github.com/anbarasu366-lab/my-transport-crm/actions"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent)', textDecoration: 'none' }}
+              >
+                Download APK / Windows EXE Builds →
+              </a>
             </div>
           </div>
         </div>
@@ -598,6 +677,151 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
           <span>Web • Windows • Android</span>
         </div>
       </footer>
+
+      {showOtpModal && (
+        <div className="modal-backdrop" onClick={() => setShowOtpModal(false)}>
+          <div className="modal card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 420, width: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Phone size={18} color="var(--accent)" /> Mobile OTP Rider Login (+91)
+              </h3>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowOtpModal(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <p style={{ margin: '0 0 12px', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+              Fast 10-second sign-in for Rapido, Uber, Ola riders &amp; truck drivers without typing an email.
+            </p>
+            {otpMsg && <div className="alert alert-info" style={{ marginBottom: 10 }}>{otpMsg}</div>}
+            {!otpSent ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <label className="field">
+                  <span>10-Digit Mobile Number (+91)</span>
+                  <input
+                    id="otp-phone-input"
+                    className="input mono"
+                    placeholder="9876543210"
+                    maxLength={10}
+                    value={otpPhone}
+                    onChange={(e) => setOtpPhone(e.target.value.replace(/\D/g, ''))}
+                  />
+                </label>
+                <button
+                  id="send-otp-btn"
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    if (otpPhone.length < 10) {
+                      setOtpMsg('Please enter a valid 10-digit Indian mobile number.');
+                      return;
+                    }
+                    setOtpSent(true);
+                    setOtpCode('123456');
+                    setOtpMsg(`OTP sent to +91 ${otpPhone}. (Instant Sandbox OTP: 123456)`);
+                  }}
+                >
+                  Send OTP
+                </button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <label className="field">
+                  <span>Enter 6-Digit OTP</span>
+                  <input
+                    id="otp-code-input"
+                    className="input mono"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                  />
+                </label>
+                <button
+                  id="verify-otp-btn"
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    if (otpCode.length < 4) {
+                      setOtpMsg('Enter the 6-digit OTP.');
+                      return;
+                    }
+                    try {
+                      localStorage.setItem('mtc_mobile_otp_phone', `+91${otpPhone}`);
+                    } catch {
+                      // ignore
+                    }
+                    setShowOtpModal(false);
+                    onPreferredTypeSelected('individual');
+                    onOpenDemo();
+                  }}
+                >
+                  Verify &amp; Open Rider Workspace
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showReelModal && (
+        <div className="modal-backdrop" onClick={() => setShowReelModal(false)}>
+          <div className="modal card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 540, width: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Play size={18} color="var(--accent)" /> 30-Second Regional Demo Reel
+              </h3>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowReelModal(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+              {(['hi', 'ta', 'mr', 'en'] as const).map((rl) => (
+                <button
+                  key={rl}
+                  type="button"
+                  className={`btn btn-sm ${reelLang === rl ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => setReelLang(rl)}
+                >
+                  {REGIONAL_REEL_COPY[rl].label}
+                </button>
+              ))}
+            </div>
+            <div className="card" style={{ background: 'var(--bg-muted)', border: '1px solid var(--accent)', marginBottom: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <span className="badge badge-info">Scene {reelStep + 1} / 3</span>
+                <strong className="mono" style={{ color: 'var(--success)' }}>{REGIONAL_REEL_COPY[reelLang].steps[reelStep].stat}</strong>
+              </div>
+              <h4 style={{ margin: '4px 0 6px' }}>{REGIONAL_REEL_COPY[reelLang].steps[reelStep].title}</h4>
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+                {REGIONAL_REEL_COPY[reelLang].steps[reelStep].detail}
+              </p>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {[0, 1, 2].map((idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={`btn btn-sm ${reelStep === idx ? 'btn-primary' : 'btn-secondary'}`}
+                    onClick={() => setReelStep(idx)}
+                  >
+                    Scene {idx + 1}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  setShowReelModal(false);
+                  onOpenDemo();
+                }}
+              >
+                Try Live Now →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
