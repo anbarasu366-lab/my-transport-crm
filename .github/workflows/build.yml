@@ -70,7 +70,7 @@ jobs:
 
   cloud-run-deploy:
     needs: web-and-api-tests
-    if: ${{ secrets.GCP_SA_KEY != '' }}
+    if: ${{ vars.ENABLE_CLOUD_RUN == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
