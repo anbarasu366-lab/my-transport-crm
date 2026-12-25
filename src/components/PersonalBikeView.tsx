@@ -58,20 +58,37 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
   const [showDocsCard, setShowDocsCard] = useState(false);
   const [docsMode, setDocsMode] = useState<'edit' | 'new'>('edit');
   const [docsMsg, setDocsMsg] = useState('');
-  const [docsForm, setDocsForm] = useState(() => ({
-    vehicleId: primaryVeh?.id || '',
-    registrationNo: primaryVeh?.registrationNo || 'TN-09-AB-1234',
-    type: primaryVeh?.type || 'Bike / 2-Wheeler',
-    makeModel: primaryVeh?.makeModel || 'Bajaj Pulsar 150',
-    odometerKm: String(primaryVeh?.odometerKm ?? 14500),
-    insuranceExpiry: primaryVeh?.insuranceExpiry || '2027-06-30',
-    permitExpiry: primaryVeh?.permitExpiry || '2027-03-31',
-    fitnessExpiry: primaryVeh?.fitnessExpiry || '2028-01-15',
-    driverName: primaryDriver?.name || primaryVeh?.driverName || 'Rider Owner',
-    driverPhone: primaryDriver?.phone || '9876543210',
-    licenseNo: primaryDriver?.licenseNo || 'TN09-20210045123',
-    licenseExpiry: primaryDriver?.licenseExpiry || '2032-08-20',
-  }));
+  const [docsForm, setDocsForm] = useState(() => {
+    let saved: Record<string, string> = {};
+    try {
+      const raw = localStorage.getItem('mtc_rider_personal_profile_v1');
+      if (raw) saved = JSON.parse(raw) as Record<string, string>;
+    } catch {
+      // ignore
+    }
+    return {
+      vehicleId: primaryVeh?.id || '',
+      registrationNo: primaryVeh?.registrationNo || 'TN-09-AB-1234',
+      type: primaryVeh?.type || 'Bike / 2-Wheeler',
+      makeModel: primaryVeh?.makeModel || 'Bajaj Pulsar 150',
+      odometerKm: String(primaryVeh?.odometerKm ?? 14500),
+      insuranceExpiry: primaryVeh?.insuranceExpiry || '2027-06-30',
+      permitExpiry: primaryVeh?.permitExpiry || '2027-03-31',
+      fitnessExpiry: primaryVeh?.fitnessExpiry || '2028-01-15',
+      driverName: primaryDriver?.name || primaryVeh?.driverName || 'Rider Owner',
+      driverPhone: primaryDriver?.phone || '9876543210',
+      licenseNo: primaryDriver?.licenseNo || 'TN09-20210045123',
+      licenseExpiry: primaryDriver?.licenseExpiry || '2032-08-20',
+      licenseClass: saved.licenseClass || 'MCWG (Gear Bike)',
+      city: saved.city || 'Chennai',
+      bloodGroup: saved.bloodGroup || 'O+',
+      emergencyContact: saved.emergencyContact || 'Family • 9876500001',
+      upiId: saved.upiId || 'rider@ybl',
+      insurerPolicy: saved.insurerPolicy || 'ACKO • POL-882190',
+      oilGrade: saved.oilGrade || '10W-30 / 2500 km',
+      dailyEmi: saved.dailyEmi || '150',
+    };
+  });
   const [offlinePending, setOfflinePending] = useState(() => readOfflineQueue().filter((q) => q.kind === 'bike_log').length);
   const [form, setForm] = useState(() => ({
     vehicleId: vehicleOptions[0]?.id || '',
@@ -414,9 +431,28 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
                   });
                 }
 
+                try {
+                  localStorage.setItem(
+                    'mtc_rider_personal_profile_v1',
+                    JSON.stringify({
+                      licenseClass: docsForm.licenseClass,
+                      city: docsForm.city,
+                      bloodGroup: docsForm.bloodGroup,
+                      emergencyContact: docsForm.emergencyContact,
+                      upiId: docsForm.upiId,
+                      insurerPolicy: docsForm.insurerPolicy,
+                      oilGrade: docsForm.oilGrade,
+                      dailyEmi: docsForm.dailyEmi,
+                    })
+                  );
+                } catch {
+                  // ignore
+                }
+                setForm((f) => ({ ...f, emiShare: docsForm.dailyEmi || f.emiShare }));
+
                 if (onRefresh) await onRefresh();
                 setDocsMode('edit');
-                setDocsMsg(`Saved ${reg} (${docsForm.type}), Driving License (${docsForm.licenseNo.toUpperCase()}), & Insurance/PUC dates!`);
+                setDocsMsg(`Saved ${reg} (${docsForm.type}), DL (${docsForm.licenseNo.toUpperCase()} • ${docsForm.licenseClass}), Personal KYC & Insurance!`);
               } catch (err) {
                 setDocsMsg(err instanceof Error ? err.message : 'Failed to save vehicle & license details.');
               }
@@ -545,6 +581,48 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
               />
             </label>
             <label className="field">
+              <span>DL Class / Badge</span>
+              <select className="select" value={docsForm.licenseClass} onChange={(e) => setDocsForm({ ...docsForm, licenseClass: e.target.value })}>
+                <option value="MCWG (Gear Bike)">MCWG (Gear Bike)</option>
+                <option value="MCWOG (Scooter)">MCWOG (Scooter)</option>
+                <option value="3W-NT / Auto">3W-NT / Auto</option>
+                <option value="LMV (Taxi / Cab)">LMV (Taxi / Cab)</option>
+                <option value="LMV-TR (Transport Badge)">LMV-TR (Transport Badge)</option>
+              </select>
+            </label>
+            <label className="field">
+              <span>City / Base Hub</span>
+              <input className="input" value={docsForm.city} onChange={(e) => setDocsForm({ ...docsForm, city: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>Blood Group</span>
+              <select className="select" value={docsForm.bloodGroup} onChange={(e) => setDocsForm({ ...docsForm, bloodGroup: e.target.value })}>
+                {['O+', 'A+', 'B+', 'AB+', 'O-', 'A-', 'B-', 'AB-'].map((bg) => (
+                  <option key={bg} value={bg}>{bg}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Emergency Contact</span>
+              <input className="input" value={docsForm.emergencyContact} onChange={(e) => setDocsForm({ ...docsForm, emergencyContact: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>Payout UPI ID</span>
+              <input className="input mono" value={docsForm.upiId} onChange={(e) => setDocsForm({ ...docsForm, upiId: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>Insurer &amp; Policy No</span>
+              <input className="input mono" value={docsForm.insurerPolicy} onChange={(e) => setDocsForm({ ...docsForm, insurerPolicy: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>Oil Grade &amp; Service</span>
+              <input className="input" value={docsForm.oilGrade} onChange={(e) => setDocsForm({ ...docsForm, oilGrade: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>Daily Vehicle EMI (₹)</span>
+              <input type="number" className="input mono" value={docsForm.dailyEmi} onChange={(e) => setDocsForm({ ...docsForm, dailyEmi: e.target.value })} />
+            </label>
+            <label className="field">
               <span>RC / Fitness Expiry</span>
               <input
                 type="date"
@@ -553,12 +631,37 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
                 onChange={(e) => setDocsForm({ ...docsForm, fitnessExpiry: e.target.value })}
               />
             </label>
-            <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-              <button id="save-rider-docs-btn" type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                Save Vehicle, DL &amp; Insurance
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6 }}>
+              <button id="save-rider-docs-btn" type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                Save All Details
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => window.print()} title="Print Rider & Bike ID Card">
+                <Printer size={15} />
               </button>
             </div>
           </form>
+
+          <div
+            style={{
+              marginTop: 12,
+              padding: '10px 12px',
+              borderRadius: 8,
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-subtle)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 8,
+              fontSize: '0.8rem',
+            }}
+          >
+            <span>
+              <strong>Digital Rider Card:</strong> {docsForm.driverName} ({docsForm.bloodGroup}) • {docsForm.city} • Emergency: {docsForm.emergencyContact}
+            </span>
+            <span className="mono">
+              {docsForm.registrationNo} • DL: {docsForm.licenseNo} ({docsForm.licenseClass}) • Policy: {docsForm.insurerPolicy}
+            </span>
+          </div>
         </div>
       )}
 
