@@ -201,8 +201,8 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               </button>
             </div>
 
-            {/* 2 Split Entry Doors: Riders & Taxi Operators vs Fleet Agencies */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginTop: 14 }}>
+            {/* 2 Split Entry Doors (Stacked Vertically: TOP = Riders & Taxi, BELOW = Fleet Agencies) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
               <button
                 id="door-rider-btn"
                 type="button"
@@ -210,21 +210,22 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 onClick={() => onOpenDemo('rider')}
                 style={{
                   textAlign: 'left',
-                  padding: '12px 14px',
+                  padding: '13px 16px',
                   cursor: 'pointer',
                   border: '1.5px solid #38bdf8',
-                  background: 'rgba(15, 23, 42, 0.88)',
+                  borderLeft: '5px solid #38bdf8',
+                  background: 'rgba(15, 23, 42, 0.90)',
                   color: '#ffffff',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.92rem', color: '#ffffff' }}>
-                    <Bike size={16} color="#38bdf8" /> Door 1: Riders &amp; Taxi
+                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.96rem', color: '#ffffff' }}>
+                    <Bike size={17} color="#38bdf8" /> Door 1 (Top): Riders &amp; Taxi Operators
                   </strong>
-                  <span className="badge badge-info">₹99/mo</span>
+                  <span className="badge badge-info">₹99/mo • ₹3.30/day</span>
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
-                  Rapido, Uber, Ola, Auto &amp; Cab Drivers • Clean 4-Tab View →
+                <div style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
+                  Rapido, Uber, Ola, Auto, Personal Bike &amp; Cab Drivers • Bike/DL/Insurance + 1-Tap Profit Log →
                 </div>
               </button>
 
@@ -235,21 +236,22 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 onClick={() => onOpenDemo('fleet')}
                 style={{
                   textAlign: 'left',
-                  padding: '12px 14px',
+                  padding: '13px 16px',
                   cursor: 'pointer',
-                  border: '1.5px solid rgba(148, 163, 184, 0.45)',
-                  background: 'rgba(15, 23, 42, 0.82)',
+                  border: '1.5px solid rgba(16, 185, 129, 0.65)',
+                  borderLeft: '5px solid #10b981',
+                  background: 'rgba(15, 23, 42, 0.84)',
                   color: '#ffffff',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.92rem', color: '#ffffff' }}>
-                    <Truck size={16} color="#38bdf8" /> Door 2: Fleet Agencies
+                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.96rem', color: '#ffffff' }}>
+                    <Truck size={17} color="#34d399" /> Door 2 (Below): Fleet Agencies
                   </strong>
-                  <span className="badge badge-info">5–500 Trucks</span>
+                  <span className="badge badge-success">5–500 Trucks • ₹499–₹11,999</span>
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
-                  LR/Bilty, NIC E-Way, FASTag, GPS &amp; Tally XML →
+                <div style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
+                  Transport Companies &amp; Agencies • LR/Bilty, NIC E-Way, FASTag, AIS-140 GPS &amp; Tally XML →
                 </div>
               </button>
             </div>
