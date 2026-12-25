@@ -1071,9 +1071,13 @@ tr:hover td {
 .fp-hero {
   position: relative;
   overflow: hidden;
-  background: #FFFFFF;
+  background-color: #FFFFFF;
+  background-image:
+    radial-gradient(circle at 86% 18%, rgba(0, 102, 255, 0.08), transparent 45%),
+    radial-gradient(rgba(148, 163, 184, 0.25) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
   color: var(--text-primary);
-  padding: 52px 0;
+  padding: 48px 0 54px;
   border-bottom: 1px solid var(--border-subtle);
 }
 

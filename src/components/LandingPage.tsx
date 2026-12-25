@@ -318,7 +318,29 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
             </div>
           </div>
 
-          <div className="fp-preview-card">
+          <div className="fp-preview-card" style={{ padding: 0, overflow: 'hidden', boxShadow: '0 22px 55px -15px rgba(15, 23, 42, 0.2)' }}>
+            <div
+              style={{
+                background: '#0F172A',
+                color: '#FFFFFF',
+                padding: '10px 16px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                letterSpacing: '0.04em',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#EF4444', display: 'inline-block' }} />
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#F59E0B', display: 'inline-block' }} />
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#22C55E', display: 'inline-block' }} />
+                <span style={{ marginLeft: 6, color: '#CBD5E1' }}>ROUTELEDGER LIVE CONSOLE</span>
+              </div>
+              <span style={{ color: '#38BDF8', fontWeight: 800 }}>● {loginCategory === 'rider' ? 'RIDER & TAXI' : 'TRUCKS & TRANSPORT'}</span>
+            </div>
+            <div style={{ padding: 20 }}>
             <div className="fp-preview-head">
               <div>
                 <strong>
@@ -505,6 +527,96 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
             >
               Launch {loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Live Demo <ArrowRight size={14} />
             </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section style={{ padding: '28px 0 8px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
+        <div className="fp-container">
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: 12,
+              marginBottom: 22,
+            }}
+          >
+            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, padding: '12px 14px' }}>
+              <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Rider Starting Plan</div>
+              <strong style={{ fontSize: '1.25rem', color: '#0F172A' }}>₹99 / mo</strong>
+              <div style={{ fontSize: '0.76rem', color: '#0066FF', fontWeight: 600 }}>Just ₹3.30/day • +1 Vehicle ₹49</div>
+            </div>
+            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, padding: '12px 14px' }}>
+              <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Trucks &amp; Transport</div>
+              <strong style={{ fontSize: '1.25rem', color: '#0F172A' }}>0% Per-Truck Tax</strong>
+              <div style={{ fontSize: '0.76rem', color: '#0066FF', fontWeight: 600 }}>1 to 500+ Trucks • Flat Plans</div>
+            </div>
+            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, padding: '12px 14px' }}>
+              <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Indian Languages</div>
+              <strong style={{ fontSize: '1.25rem', color: '#0F172A' }}>14 + Voice TTS</strong>
+              <div style={{ fontSize: '0.76rem', color: '#0066FF', fontWeight: 600 }}>Hindi, Tamil, Marathi, Telugu &amp; more</div>
+            </div>
+            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, padding: '12px 14px' }}>
+              <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Compliance &amp; Sync</div>
+              <strong style={{ fontSize: '1.25rem', color: '#0F172A' }}>Offline + Cloud</strong>
+              <div style={{ fontSize: '0.76rem', color: '#0066FF', fontWeight: 600 }}>NIC E-Way • FASTag • Tally XML</div>
+            </div>
+          </div>
+
+          <div
+            id="workspace-comparison-strip"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gap: 16,
+              marginBottom: 20,
+            }}
+          >
+            <div className="card" style={{ borderTop: '4px solid #0066FF', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <strong style={{ fontSize: '1.05rem', color: '#0F172A' }}>Workspace 1: Rider &amp; Taxi Operators</strong>
+                  <span className="badge badge-info">₹99 / mo</span>
+                </div>
+                <p style={{ margin: '0 0 10px', fontSize: '0.84rem', color: '#475569' }}>
+                  Built for Rapido, Uber, Ola, Auto, Cab &amp; Personal Bike owners.
+                </p>
+                <ul className="plan-features" style={{ margin: 0 }}>
+                  <li><Check size={14} color="#0066FF" /> 1-Week Daily Ride, Cash + Wallet &amp; Fuel Log</li>
+                  <li><Check size={14} color="#0066FF" /> True Net Profit (After Petrol/CNG, Comm &amp; EMI)</li>
+                  <li><Check size={14} color="#0066FF" /> Rider Mobile Petrol OCR + DL/Insurance/Oil Alerts</li>
+                </ul>
+              </div>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => onOpenDemo('rider')}>
+                Open Rider &amp; Taxi Demo <ArrowRight size={14} />
+              </button>
+            </div>
+
+            <div className="card" style={{ borderTop: '4px solid #0F172A', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <strong style={{ fontSize: '1.05rem', color: '#0F172A' }}>Workspace 2: Trucks &amp; Transport</strong>
+                  <span className="badge" style={{ background: '#0F172A', color: '#FFFFFF' }}>From ₹499 / mo</span>
+                </div>
+                <p style={{ margin: '0 0 10px', fontSize: '0.84rem', color: '#475569' }}>
+                  Built for Truck Owners, Fleet Agencies &amp; Transport Nagar Dispatchers.
+                </p>
+                <ul className="plan-features" style={{ margin: 0 }}>
+                  <li><Check size={14} color="#0F172A" /> LR / Bilty Dispatch, NIC E-Way Bill &amp; Live GPS</li>
+                  <li><Check size={14} color="#0F172A" /> FASTag Auto-Match, Diesel OCR &amp; Driver POD</li>
+                  <li><Check size={14} color="#0F172A" /> 5% GST Invoices, NPCI UPI Links &amp; TallyPrime XML</li>
+                </ul>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ borderColor: '#0F172A', color: '#0F172A', fontWeight: 700 }}
+                onClick={() => onOpenDemo('fleet')}
+              >
+                Open Trucks &amp; Transport Demo <ArrowRight size={14} />
+              </button>
+            </div>
           </div>
         </div>
       </section>
