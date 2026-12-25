@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from 'firebase/auth';
-import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette, Bike, Languages } from 'lucide-react';
+import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette, Bike, Languages, Bell } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from './i18n';
 import {
@@ -27,6 +27,7 @@ import { AutomationHubView } from './components/AutomationHubView';
 import { DriverModeView } from './components/DriverModeView';
 import { PersonalBikeView } from './components/PersonalBikeView';
 import { BrandLogo3D } from './components/BrandLogo3D';
+import { buildNotifications, NotificationsDrawer } from './components/NotificationsDrawer';
 
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
@@ -50,6 +51,8 @@ export function App() {
     return saved === 'midnight' || saved === 'ocean' ? saved : 'light';
   });
   const [aiOpen, setAiOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [dismissedNotifs, setDismissedNotifs] = useState<string[]>([]);
   const [auditOpen, setAuditOpen] = useState(false);
   const preferredTypeRef = useRef<'individual' | 'company' | 'enterprise'>('individual');
 
@@ -326,6 +329,17 @@ export function App() {
                 Sign In with Google to Save
               </button>
             )}
+            <button
+              id="open-notifications-btn"
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setNotifOpen(true)}
+              style={{ position: 'relative' }}
+              title="Notifications & Pending Items"
+            >
+              <Bell size={15} />
+              <span>Alerts ({buildNotifications(workspace, vehicles, trips, invoices).filter((i) => !dismissedNotifs.includes(i.id)).length})</span>
+            </button>
             <button id="open-ai-copilot-btn" type="button" className="ai-trigger-btn" onClick={() => setAiOpen(true)}>
               <Sparkles size={15} /> {t.askCopilot}
             </button>
@@ -439,6 +453,19 @@ export function App() {
         trips={trips}
         expenses={expenses}
         invoices={invoices}
+      />
+
+      <NotificationsDrawer
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        onNavigate={(tTab) => setTab(tTab)}
+        workspace={workspace}
+        vehicles={vehicles}
+        trips={trips}
+        invoices={invoices}
+        dismissedIds={dismissedNotifs}
+        onDismiss={(id) => setDismissedNotifs((prev) => [...prev, id])}
+        onDismissAll={(ids) => setDismissedNotifs((prev) => [...prev, ...ids])}
       />
 
       <Suspense fallback={null}>
