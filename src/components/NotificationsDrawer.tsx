@@ -16,7 +16,7 @@ interface Props {
   onDismiss: (id: string) => void;
   onDismissAll: (ids: string[]) => void;
   lang?: LangCode;
-  mode?: 'rider' | 'fleet';
+  mode?: 'rider' | 'fleet' | 'all';
 }
 
 export function NotificationsDrawer({
@@ -31,7 +31,7 @@ export function NotificationsDrawer({
   onDismiss,
   onDismissAll,
   lang = 'en',
-  mode = 'fleet',
+  mode = 'all',
 }: Props) {
   const [filter, setFilter] = useState<'all' | 'pending' | 'compliance'>('all');
   if (!open) return null;

@@ -14,12 +14,12 @@ export function buildNotifications(
   vehicles: VehicleDoc[],
   trips: TripDoc[],
   invoices: InvoiceDoc[],
-  mode: 'rider' | 'fleet' = 'fleet'
+  mode: 'rider' | 'fleet' | 'all' = 'all'
 ): NotificationItem[] {
   const items: NotificationItem[] = [];
   const cur = workspace.currency || 'INR';
 
-  if (mode === 'fleet') {
+  if (mode === 'fleet' || mode === 'all') {
     // 1. Pending Invoices (Unpaid / Partial)
     for (const inv of invoices) {
       if (inv.status !== 'paid') {
@@ -59,13 +59,16 @@ export function buildNotifications(
     }
   }
 
-  // 3. Vehicle Compliance Expiries (within 60 days) — scoped to mode vehicles
+  // 3. Vehicle Compliance Expiries (within 60 days)
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() + 60);
-  const scopedVehicles = vehicles.filter((v) => {
-    const isPersonal = /bike|2-wheeler|scooter|taxi|cab|auto/i.test(v.type);
-    return mode === 'rider' ? isPersonal : !isPersonal;
-  });
+  const scopedVehicles =
+    mode === 'all'
+      ? vehicles
+      : vehicles.filter((v) => {
+          const isPersonal = /bike|2-wheeler|scooter|taxi|cab|auto/i.test(v.type);
+          return mode === 'rider' ? isPersonal : !isPersonal;
+        });
 
   for (const v of scopedVehicles) {
     const checks: Array<{ label: string; date: string }> = [
@@ -87,8 +90,8 @@ export function buildNotifications(
     }
   }
 
-  // 4. Individual Bike / Taxi Service Reminder Provision (Rider mode)
-  if (mode === 'rider') {
+  // 4. Individual Bike / Taxi Service Reminder Provision
+  if (mode === 'rider' || mode === 'all') {
     const personalVehicles = vehicles.filter((v) => /bike|2-wheeler|scooter|taxi|cab|auto/i.test(v.type));
     for (const pv of personalVehicles) {
       const mod = pv.odometerKm % 2500;

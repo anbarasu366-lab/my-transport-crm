@@ -16,10 +16,10 @@ interface SaasSettingsViewProps {
   vehicleCount: number;
   onRefresh: () => void;
   onExportBackup?: () => void;
-  mode?: 'rider' | 'fleet';
+  mode?: 'rider' | 'fleet' | 'all';
 }
 
-export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportBackup, mode = 'fleet' }: SaasSettingsViewProps) {
+export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportBackup, mode = 'all' }: SaasSettingsViewProps) {
   const [profile, setProfile] = useState({
     name: workspace.name,
     businessType: workspace.businessType,
@@ -176,7 +176,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportB
         </div>
         <div className="plans-grid">
           {Object.entries(PLAN_LIMITS)
-            .filter(([key]) => (mode === 'rider' ? key === 'personal' || key === 'starter' : key !== 'personal'))
+            .filter(([key]) => (mode === 'all' ? true : mode === 'rider' ? key === 'personal' || key === 'starter' : key !== 'personal'))
             .map(([key, info]) => {
               const isCurrent = workspace.plan === key;
               const displayPrice = billingCycle === 'annual' ? info.priceInr * 10 : info.priceInr;
