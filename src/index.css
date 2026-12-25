@@ -1020,9 +1020,10 @@ tr:hover td {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: #0F172A;
-  color: #FFFFFF;
-  border-bottom: 1px solid #1E293B;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  color: #0F172A;
+  border-bottom: 1px solid #E2E8F0;
 }
 
 .fp-nav-inner {
@@ -1037,9 +1038,9 @@ tr:hover td {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 700;
-  font-size: 1.02rem;
-  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #0F172A;
 }
 
 .fp-nav-links {
@@ -1052,14 +1053,11 @@ tr:hover td {
   text-decoration: none;
   font-size: 0.88rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.88);
+  color: #475569;
 }
 
 .fp-nav-links a:hover {
-  color: #FFFFFF;
-  text-decoration: underline;
-  text-decoration-color: #0066FF;
-  text-underline-offset: 6px;
+  color: #0066FF;
 }
 
 .fp-nav-actions {
@@ -1263,11 +1261,11 @@ tr:hover td {
 }
 
 .fp-footer {
-  border-top: 1px solid #1E293B;
-  background: #0F172A;
-  padding: 24px 0;
+  border-top: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  padding: 36px 0 22px;
   font-size: 0.82rem;
-  color: #CBD5E1;
+  color: #475569;
 }
 
 .fp-footer-inner {
