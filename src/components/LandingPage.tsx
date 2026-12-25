@@ -24,6 +24,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
+import { PLAN_LIMITS } from '../crmStore';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from '../i18n';
 import { BrandLogo3D } from './BrandLogo3D';
 import { DemoReelPlayer } from './DemoReelPlayer';
@@ -693,131 +694,108 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: 20, alignItems: 'stretch' }}>
-            {/* Card 1: Personal Bike */}
-            <div className="fp-glass-card" style={{ padding: 24, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
-              <div>
-                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Workspace 1 • Solo Riders
-                </div>
-                <strong style={{ fontSize: '1.18rem', color: '#FFFFFF', display: 'block', marginTop: 6 }}>
-                  Personal Bike
-                </strong>
-                <div style={{ fontSize: '2.1rem', fontWeight: 800, color: '#FFFFFF', marginTop: 10 }}>
-                  {billingCycle === 'annual' ? '₹990' : '₹99'}{' '}
-                  <span style={{ fontSize: '0.86rem', fontWeight: 500, color: '#94A3B8' }}>
-                    / {billingCycle === 'annual' ? 'yr (₹82.50/mo)' : 'mo'}
-                  </span>
-                </div>
-                <ul className="plan-features" style={{ marginTop: 16, color: '#CBD5E1' }}>
-                  <li><Check size={14} color="#34D399" /> 1 Bike / Scooter (+1 Vehicle @ ₹49/mo)</li>
-                  <li><Check size={14} color="#34D399" /> Rapido, Uber, Ola Cash vs. Wallet Log</li>
-                  <li><Check size={14} color="#34D399" /> Petrol OCR &amp; ₹/km Mileage Tracker</li>
-                  <li><Check size={14} color="#34D399" /> DL, Insurance &amp; Oil Service Alerts</li>
-                </ul>
-              </div>
-              <button
-                type="button"
-                className="fp-btn-outline"
-                disabled={loading}
-                onClick={() => handleGoogleSignIn('individual')}
-              >
-                Start Personal (₹{billingCycle === 'annual' ? '990/yr' : '99/mo'})
-              </button>
-            </div>
-
-            {/* Card 2: Taxi & 4-Vehicle Operator (Most Popular) */}
-            <div
-              className="fp-glass-card"
-              style={{
-                padding: 24,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: 18,
-                border: '2px solid #38BDF8',
-                background: 'linear-gradient(180deg, rgba(0, 102, 255, 0.16) 0%, rgba(15, 23, 42, 0.85) 100%)',
-                boxShadow: '0 24px 60px rgba(0, 102, 255, 0.25)',
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#6EE7B7', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    Cabs, Autos &amp; Mini-Trucks
-                  </span>
-                  <span
-                    style={{
-                      background: 'linear-gradient(135deg, #0066FF, #0EA5E9)',
-                      color: '#FFFFFF',
-                      padding: '4px 10px',
-                      borderRadius: 999,
-                      fontSize: '0.72rem',
-                      fontWeight: 800,
-                    }}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))', gap: 16, alignItems: 'stretch' }}>
+            {(['personal', 'starter', 'growth', 'enterprise'] as const).map((key) => {
+              const info = PLAN_LIMITS[key];
+              const displayPrice = billingCycle === 'annual' ? info.priceInr * 10 : info.priceInr;
+              const isPopular = key === 'growth';
+              const preferredType = key === 'personal' || key === 'starter' ? 'individual' : key === 'growth' ? 'company' : 'enterprise';
+              return (
+                <div
+                  key={key}
+                  className="fp-glass-card"
+                  style={{
+                    padding: 22,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 16,
+                    border: isPopular ? '2px solid #38BDF8' : undefined,
+                    background: isPopular
+                      ? 'linear-gradient(180deg, rgba(0, 102, 255, 0.16) 0%, rgba(15, 23, 42, 0.88) 100%)'
+                      : undefined,
+                    boxShadow: isPopular ? '0 24px 60px rgba(0, 102, 255, 0.25)' : undefined,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minHeight: 24 }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: isPopular ? '#6EE7B7' : '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                        {key === 'personal' ? 'Rider & Bike' : key === 'starter' ? 'Taxi & Small Owner' : key === 'growth' ? 'Transport Company' : 'SaaS Fleet'}
+                      </span>
+                      {isPopular && (
+                        <span
+                          style={{
+                            background: 'linear-gradient(135deg, #0066FF, #0EA5E9)',
+                            color: '#FFFFFF',
+                            padding: '3px 9px',
+                            borderRadius: 999,
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                          }}
+                        >
+                          Most Popular
+                        </span>
+                      )}
+                    </div>
+                    <strong style={{ fontSize: '1.08rem', color: '#FFFFFF', display: 'block', marginTop: 6 }}>
+                      {info.label}
+                    </strong>
+                    <div style={{ fontSize: '1.95rem', fontWeight: 800, color: isPopular ? '#38BDF8' : '#FFFFFF', marginTop: 8 }}>
+                      ₹{displayPrice.toLocaleString('en-IN')}{' '}
+                      <span style={{ fontSize: '0.84rem', fontWeight: 500, color: '#94A3B8' }}>
+                        / {billingCycle === 'annual' ? 'yr' : 'mo'}
+                      </span>
+                    </div>
+                    {key === 'personal' && (
+                      <div style={{ fontSize: '0.75rem', color: '#6EE7B7', fontWeight: 700, marginTop: 3 }}>
+                        Just ₹3.30 / day • +1 Vehicle @ ₹49/mo
+                      </div>
+                    )}
+                    <ul className="plan-features" style={{ marginTop: 14, color: isPopular ? '#E2E8F0' : '#CBD5E1' }}>
+                      <li><Check size={14} color="#34D399" /> 1 – {info.maxVehicles} Vehicles</li>
+                      <li><Check size={14} color="#34D399" /> Up to {info.maxUsers === 999 ? 'Unlimited' : info.maxUsers} Team Users</li>
+                      <li><Check size={14} color="#34D399" /> {info.maxBranches === 999 ? 'Unlimited' : info.maxBranches} Branch(es)</li>
+                      <li>
+                        <Check size={14} color="#34D399" />{' '}
+                        {key === 'personal'
+                          ? 'Rapido/Uber Log + Offline + OCR'
+                          : key === 'starter'
+                            ? 'Trip, Fuel OCR & WhatsApp LR'
+                            : key === 'growth'
+                              ? 'Tally XML + UPI + AI Copilot'
+                              : 'NIC E-Way + White-Label + GPS'}
+                      </li>
+                    </ul>
+                  </div>
+                  <button
+                    type="button"
+                    className={isPopular ? 'fp-btn-primary' : 'fp-btn-outline'}
+                    disabled={loading}
+                    onClick={() => handleGoogleSignIn(preferredType)}
                   >
-                    Most Popular
-                  </span>
+                    {key === 'personal'
+                      ? `Start Personal (₹${displayPrice.toLocaleString('en-IN')}/${billingCycle === 'annual' ? 'yr' : 'mo'})`
+                      : `Start 14-Day Trial`}
+                    {isPopular && <ArrowRight size={14} />}
+                  </button>
                 </div>
-                <strong style={{ fontSize: '1.18rem', color: '#FFFFFF', display: 'block', marginTop: 6 }}>
-                  Taxi &amp; 4-Vehicle Operator
-                </strong>
-                <div style={{ fontSize: '2.1rem', fontWeight: 800, color: '#38BDF8', marginTop: 10 }}>
-                  {billingCycle === 'annual' ? '₹4,990' : '₹499'}{' '}
-                  <span style={{ fontSize: '0.86rem', fontWeight: 500, color: '#CBD5E1' }}>
-                    / {billingCycle === 'annual' ? 'yr (₹416/mo)' : 'mo'}
-                  </span>
-                </div>
-                <ul className="plan-features" style={{ marginTop: 16, color: '#E2E8F0' }}>
-                  <li><Check size={14} color="#34D399" /> Up to 4 Vehicles • 3 Users • Driver Khata</li>
-                  <li><Check size={14} color="#34D399" /> Daily Net Profit &amp; Balance Sheet</li>
-                  <li><Check size={14} color="#34D399" /> Gemini Vision CNG / Diesel Receipt OCR</li>
-                  <li><Check size={14} color="#34D399" /> WhatsApp Trip &amp; NPCI UPI Payment Links</li>
-                </ul>
-              </div>
-              <button
-                type="button"
-                className="fp-btn-primary"
-                disabled={loading}
-                onClick={() => handleGoogleSignIn('individual')}
-              >
-                Start 14-Day Free Trial <ArrowRight size={14} />
-              </button>
-            </div>
+              );
+            })}
+          </div>
 
-            {/* Card 3: 12-Truck Agency Growth */}
-            <div className="fp-glass-card" style={{ padding: 24, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    Workspace 2 • Fleet Agencies
-                  </span>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#6EE7B7' }}>Founding ₹2,499/mo</span>
-                </div>
-                <strong style={{ fontSize: '1.18rem', color: '#FFFFFF', display: 'block', marginTop: 6 }}>
-                  12-Truck Agency Growth
-                </strong>
-                <div style={{ fontSize: '2.1rem', fontWeight: 800, color: '#FFFFFF', marginTop: 10 }}>
-                  {billingCycle === 'annual' ? '₹34,990' : '₹3,499'}{' '}
-                  <span style={{ fontSize: '0.86rem', fontWeight: 500, color: '#94A3B8' }}>
-                    / {billingCycle === 'annual' ? 'yr (1–50 Trucks)' : 'mo (1–50 Trucks)'}
-                  </span>
-                </div>
-                <ul className="plan-features" style={{ marginTop: 16, color: '#CBD5E1' }}>
-                  <li><Check size={14} color="#34D399" /> 12 – 50 Trucks • 15 Users • 5 Branches</li>
-                  <li><Check size={14} color="#34D399" /> 1-Click NIC E-Way Bill &amp; LR Dispatch</li>
-                  <li><Check size={14} color="#34D399" /> NHAI FASTag Auto-Match &amp; AIS-140 GPS</li>
-                  <li><Check size={14} color="#34D399" /> TallyPrime XML + GSTR-1 CSV + Custom Enterprise</li>
-                </ul>
-              </div>
-              <button
-                type="button"
-                className="fp-btn-outline"
-                disabled={loading}
-                onClick={() => handleGoogleSignIn('company')}
-              >
-                Start Growth Trial (No Card)
-              </button>
-            </div>
+          <div
+            style={{
+              marginTop: 16,
+              padding: '12px 16px',
+              borderRadius: 12,
+              background: 'rgba(15, 23, 42, 0.72)',
+              border: '1px solid rgba(56, 189, 248, 0.2)',
+              textAlign: 'center',
+              fontSize: '0.82rem',
+              color: '#CBD5E1',
+            }}
+          >
+            <strong style={{ color: '#FFFFFF' }}>In-App Add-Ons:</strong> Extra Rider Vehicle (<code>₹49/mo</code>) • WhatsApp Auto-Dispatch Pack (<code>₹499/mo</code> for 1,000 alerts) • White-Label Custom Domain (<code>₹2,499/mo</code>) • AIS-140 GPS Hardware (<code>₹3,500–₹4,500</code> + <code>₹150/truck/mo</code>)
           </div>
 
           {/* Interactive Fleet ROI Calculator */}
@@ -843,8 +821,18 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               style={{ width: '100%', accentColor: '#38BDF8', marginBottom: 14 }}
             />
             {(() => {
-              const moPrice = simTrucks <= 4 ? 499 : simTrucks <= 50 ? 3499 : 11999;
-              const tierLabel = simTrucks <= 4 ? 'Taxi & 4-Vehicle (1–4)' : simTrucks <= 50 ? '12-Truck Agency Growth (1–50)' : 'Enterprise Custom (50–500)';
+              const moPrice =
+                simTrucks <= PLAN_LIMITS.starter.maxVehicles
+                  ? PLAN_LIMITS.starter.priceInr
+                  : simTrucks <= PLAN_LIMITS.growth.maxVehicles
+                    ? PLAN_LIMITS.growth.priceInr
+                    : PLAN_LIMITS.enterprise.priceInr;
+              const tierLabel =
+                simTrucks <= PLAN_LIMITS.starter.maxVehicles
+                  ? `Starter (1–${PLAN_LIMITS.starter.maxVehicles})`
+                  : simTrucks <= PLAN_LIMITS.growth.maxVehicles
+                    ? `Growth (1–${PLAN_LIMITS.growth.maxVehicles})`
+                    : `Enterprise (1–${PLAN_LIMITS.enterprise.maxVehicles})`;
               const ourYr = billingCycle === 'annual' ? moPrice * 10 : moPrice * 12;
               const rivalYr = simTrucks * 500 * 12;
               const savings = Math.max(0, rivalYr - ourYr);
