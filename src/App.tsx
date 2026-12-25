@@ -16,20 +16,20 @@ import {
   type VehicleDoc,
   type Workspace,
 } from './crmStore';
-import { LandingPage } from './components/LandingPage';
-import { DashboardView } from './components/DashboardView';
-import { AiCopilotDrawer } from './components/AiCopilotDrawer';
-import { FleetView } from './components/FleetView';
-import { TripsView } from './components/TripsView';
-import { FinanceView } from './components/FinanceView';
-import { SaasSettingsView } from './components/SaasSettingsView';
-import { AutomationHubView } from './components/AutomationHubView';
-import { DriverModeView } from './components/DriverModeView';
-import { PersonalBikeView } from './components/PersonalBikeView';
 import { BrandLogo3D } from './components/BrandLogo3D';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
+import { AiCopilotDrawer } from './components/AiCopilotDrawer';
 import { buildNotifications } from './utils/notifications';
 
+const LandingPage = lazy(() => import('./components/LandingPage').then((m) => ({ default: m.LandingPage })));
+const DashboardView = lazy(() => import('./components/DashboardView').then((m) => ({ default: m.DashboardView })));
+const FleetView = lazy(() => import('./components/FleetView').then((m) => ({ default: m.FleetView })));
+const TripsView = lazy(() => import('./components/TripsView').then((m) => ({ default: m.TripsView })));
+const FinanceView = lazy(() => import('./components/FinanceView').then((m) => ({ default: m.FinanceView })));
+const SaasSettingsView = lazy(() => import('./components/SaasSettingsView').then((m) => ({ default: m.SaasSettingsView })));
+const AutomationHubView = lazy(() => import('./components/AutomationHubView').then((m) => ({ default: m.AutomationHubView })));
+const DriverModeView = lazy(() => import('./components/DriverModeView').then((m) => ({ default: m.DriverModeView })));
+const PersonalBikeView = lazy(() => import('./components/PersonalBikeView').then((m) => ({ default: m.PersonalBikeView })));
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
 type TabKey = 'dashboard' | 'fleet' | 'trips' | 'finance' | 'bike' | 'rider-driver' | 'rider-settings' | 'automation' | 'driver' | 'settings';
@@ -218,15 +218,17 @@ export function App() {
 
   if ((!fbUser && !demoMode) || !workspace) {
     return (
-      <LandingPage
-        onPreferredTypeSelected={(tType) => {
-          preferredTypeRef.current = tType;
-          switchAppMode(tType === 'individual' ? 'rider' : 'fleet');
-        }}
-        onOpenDemo={(mode) => enterDemoMode(mode)}
-        lang={lang}
-        onLangChange={setLang}
-      />
+      <Suspense fallback={<div className="splash-screen">Loading RouteLedger...</div>}>
+        <LandingPage
+          onPreferredTypeSelected={(tType) => {
+            preferredTypeRef.current = tType;
+            switchAppMode(tType === 'individual' ? 'rider' : 'fleet');
+          }}
+          onOpenDemo={(mode) => enterDemoMode(mode)}
+          lang={lang}
+          onLangChange={setLang}
+        />
+      </Suspense>
     );
   }
 
