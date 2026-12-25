@@ -20,7 +20,6 @@ import { auth, googleProvider } from '../firebase';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from '../i18n';
 import { BrandLogo3D } from './BrandLogo3D';
 import { DemoReelPlayer } from './DemoReelPlayer';
-import { RouteLedgerIndiaGraphic } from './RouteLedgerIndiaGraphic';
 
 interface LandingPageProps {
   onPreferredTypeSelected: (type: 'individual' | 'company' | 'enterprise') => void;
@@ -517,7 +516,53 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
             <p>Built for speed on Indian highways and precision in the office—with ₹ INR profit tracking, AI automation, Tally XML, and cloud sync.</p>
           </div>
 
-          <RouteLedgerIndiaGraphic />
+          <div
+            id="india-3d-showcase"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: 20,
+              alignItems: 'center',
+              padding: 20,
+              marginBottom: 22,
+              borderRadius: 16,
+              background: '#0F172A',
+              color: '#FFFFFF',
+              border: '1px solid #1E293B',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <img
+                src="/routeledger-hero-3d.jpg"
+                alt="RouteLedger India 3D Ledger — Bike, Cab, Truck, GPS Pin and Rupee Profit"
+                style={{ width: '100%', maxWidth: 260, borderRadius: 14, display: 'block', border: '1px solid rgba(255,255,255,0.14)' }}
+              />
+            </div>
+            <div style={{ display: 'grid', gap: 10 }}>
+              <span className="badge" style={{ background: '#0066FF', color: '#FFFFFF', justifySelf: 'start' }}>
+                Built for India • ₹ INR Ledger
+              </span>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#FFFFFF' }}>
+                One RouteLedger for Bikes, Taxis &amp; Highway Trucks
+              </h3>
+              <p style={{ margin: 0, fontSize: '0.88rem', color: '#CBD5E1', lineHeight: 1.5 }}>
+                Track daily Rapido/Uber/Ola rides and Petrol/CNG expenses on one side, and full LR/Bilty, NIC E-Way Bill, FASTag, and TallyPrime XML on the other — all in ₹ INR across 14 Indian languages.
+              </p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => onOpenDemo('rider')}>
+                  Open Rider &amp; Taxi Demo
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ background: '#FFFFFF', color: '#0F172A' }}
+                  onClick={() => onOpenDemo('fleet')}
+                >
+                  Open Trucks &amp; Transport Demo
+                </button>
+              </div>
+            </div>
+          </div>
 
           <div className="fp-features-grid">
             <div className="card">
