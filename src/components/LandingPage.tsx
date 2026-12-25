@@ -172,205 +172,337 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
             </div>
             <h1>{t.heroTitle}</h1>
             <p className="fp-hero-sub">
-              Founding Fleet Launch Offer: ₹2,499/mo for first 50 fleets. 1-Click TallyPrime XML + GSTR-1 CSV + Instant
-              UPI Invoice Links. Snap Diesel Bills in Driver Mode &amp; Ask AI Copilot About Fleet Profit.
+              One app with two clean workspaces: <strong>Rider &amp; Taxi Operators</strong> (₹99/mo for Bike, Auto, Cab) and{' '}
+              <strong>Trucks &amp; Transport</strong> (₹499–₹4,999/mo for LR, E-Way Bill, GPS &amp; Tally XML).
             </p>
-            <div
-              id="login-category-toggle"
-              role="group"
-              aria-label="Login Category"
-              style={{
-                display: 'inline-flex',
-                gap: 6,
-                padding: 5,
-                borderRadius: 12,
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border)',
-                marginBottom: 14,
-                flexWrap: 'wrap',
-              }}
-            >
-              <button
-                id="cat-rider-btn"
-                type="button"
-                className={`btn btn-sm ${loginCategory === 'rider' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setLoginCategory('rider')}
+
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent)', marginBottom: 8 }}>
+                Step 1: Choose Your Category (Click to Preview &amp; Login)
+              </div>
+              <div
+                id="login-category-toggle"
+                role="group"
+                aria-label="Login Category"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(215px, 1fr))',
+                  gap: 10,
+                }}
               >
-                Rider &amp; Taxi Operator (Bike / Auto / Cab)
-              </button>
-              <button
-                id="cat-fleet-btn"
-                type="button"
-                className={`btn btn-sm ${loginCategory === 'fleet' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setLoginCategory('fleet')}
-              >
-                Trucks &amp; Transport (LR / E-Way / GST)
-              </button>
+                <button
+                  id="cat-rider-btn"
+                  type="button"
+                  onClick={() => setLoginCategory('rider')}
+                  style={{
+                    textAlign: 'left',
+                    padding: '12px 14px',
+                    borderRadius: 12,
+                    cursor: 'pointer',
+                    border: loginCategory === 'rider' ? '2px solid var(--accent)' : '1px solid var(--border)',
+                    background: loginCategory === 'rider' ? 'rgba(37, 99, 235, 0.08)' : 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <strong style={{ fontSize: '0.92rem' }}>Rider &amp; Taxi Operators</strong>
+                    {loginCategory === 'rider' && <span className="badge badge-info">Selected</span>}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    Bike • Auto • Cab • Rapido / Uber / Ola
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, marginTop: 4 }}>
+                    ₹99/mo • 1-Week Log • Petrol OCR
+                  </div>
+                </button>
+
+                <button
+                  id="cat-fleet-btn"
+                  type="button"
+                  onClick={() => setLoginCategory('fleet')}
+                  style={{
+                    textAlign: 'left',
+                    padding: '12px 14px',
+                    borderRadius: 12,
+                    cursor: 'pointer',
+                    border: loginCategory === 'fleet' ? '2px solid var(--accent)' : '1px solid var(--border)',
+                    background: loginCategory === 'fleet' ? 'rgba(37, 99, 235, 0.08)' : 'var(--bg-surface)',
+                    color: 'var(--text-primary)',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <strong style={{ fontSize: '0.92rem' }}>Trucks &amp; Transport</strong>
+                    {loginCategory === 'fleet' && <span className="badge badge-info">Selected</span>}
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                    1–500+ Trucks • LR/Bilty • E-Way • GST
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 700, marginTop: 4 }}>
+                    From ₹499/mo • Live GPS • Tally XML
+                  </div>
+                </button>
+              </div>
             </div>
-            <div className="fp-hero-ctas">
-              <button
-                id="hero-start-btn"
-                type="button"
-                className="btn btn-primary"
-                disabled={loading}
-                onClick={() => handleGoogleSignIn(loginCategory === 'rider' ? 'individual' : 'company')}
-              >
-                {loading ? 'Connecting...' : t.heroStartTrial} <ArrowRight size={16} />
-              </button>
-              <button
-                id="mobile-otp-btn"
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => {
-                  setOtpSent(false);
-                  setOtpMsg('');
-                  setShowOtpModal(true);
-                }}
-              >
-                <Phone size={15} /> Mobile OTP Login
-              </button>
-              <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={() => onOpenDemo(loginCategory)}>
-                {t.openDemo} ({loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'})
-              </button>
-              <button
-                id="watch-rider-reel-btn"
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => {
-                  setReelMode('rider');
-                  setShowReelModal(true);
-                }}
-              >
-                <Play size={15} /> Rider &amp; Taxi Demo Video (60s)
-              </button>
-              <button
-                id="watch-fleet-reel-btn"
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => {
-                  setReelMode('fleet');
-                  setShowReelModal(true);
-                }}
-              >
-                <Play size={15} /> Trucks &amp; Transport Demo Video (60s)
-              </button>
+
+            <div style={{ marginBottom: 10 }}>
+              <div style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)', marginBottom: 8 }}>
+                Step 2: Open Live Demo or Sign In ({loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'})
+              </div>
+              <div className="fp-hero-ctas" style={{ marginBottom: 10 }}>
+                <button
+                  id="try-demo-btn"
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => onOpenDemo(loginCategory)}
+                >
+                  Open {loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Demo (No Login) <ArrowRight size={16} />
+                </button>
+                <button
+                  id="mobile-otp-btn"
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setOtpSent(false);
+                    setOtpMsg('');
+                    setShowOtpModal(true);
+                  }}
+                >
+                  <Phone size={15} /> Mobile OTP Login
+                </button>
+                <button
+                  id="hero-start-btn"
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={loading}
+                  onClick={() => handleGoogleSignIn(loginCategory === 'rider' ? 'individual' : 'company')}
+                >
+                  {loading ? 'Connecting...' : 'Google Sign-In'}
+                </button>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  id="watch-rider-reel-btn"
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setReelMode('rider');
+                    setShowReelModal(true);
+                  }}
+                >
+                  <Play size={14} /> Rider &amp; Taxi Demo Video (60s)
+                </button>
+                <button
+                  id="watch-fleet-reel-btn"
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setReelMode('fleet');
+                    setShowReelModal(true);
+                  }}
+                >
+                  <Play size={14} /> Trucks &amp; Transport Demo Video (60s)
+                </button>
+              </div>
             </div>
+
             <div className="fp-hero-meta">
               <span>
-                <ShieldCheck size={15} /> 14-Day Full-Feature Trial (No Card) • 1–500 Vehicles
+                <ShieldCheck size={15} /> 14-Day Free Trial (No Card) • 14 Indian Languages
               </span>
               <span>•</span>
-              <span>AIS-140 GPS • FASTag • WhatsApp • Tally XML</span>
+              <span>Instant Demo • Add &amp; Delete Any Entry</span>
             </div>
           </div>
 
           <div className="fp-preview-card">
             <div className="fp-preview-head">
               <div>
-                <strong>Bharat Express Logistics Pvt Ltd</strong>
-                <span>Growth Plan • 36 / 50 Vehicles Active</span>
+                <strong>
+                  {loginCategory === 'rider'
+                    ? 'Vikram Delivery • MH-12-BK-2041'
+                    : 'Bharat Express Logistics • MH-43-BP-9012'}
+                </strong>
+                <span>
+                  {loginCategory === 'rider'
+                    ? 'Rider & Taxi Plan (₹99/mo) • 1-Week Sample Data'
+                    : 'Trucks & Transport Plan • 1-Week Sample Data'}
+                </span>
               </div>
               <span className="badge badge-info">
-                <Sparkles size={12} /> AI Live
+                <Sparkles size={12} /> {loginCategory === 'rider' ? 'Rider Live' : 'Transport Live'}
               </span>
             </div>
 
-            <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+            <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className={`btn btn-sm ${previewTab === 'kpis' ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => setPreviewTab('kpis')}
               >
-                Command KPIs
+                {loginCategory === 'rider' ? '1-Week Profit' : 'Command KPIs'}
               </button>
               <button
                 type="button"
                 className={`btn btn-sm ${previewTab === 'gps' ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => setPreviewTab('gps')}
               >
-                Live GPS
+                {loginCategory === 'rider' ? 'DL & Oil Alerts' : 'Live GPS'}
               </button>
               <button
                 type="button"
                 className={`btn btn-sm ${previewTab === 'ai' ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => setPreviewTab('ai')}
               >
-                AI Copilot
+                {loginCategory === 'rider' ? 'Petrol OCR' : 'AI Copilot'}
               </button>
             </div>
 
             {previewTab === 'kpis' && (
               <div className="fp-preview-kpis">
-                <div className="fp-preview-kpi">
-                  <span>Freight Revenue</span>
-                  <strong>₹24,80,000</strong>
-                </div>
-                <div className="fp-preview-kpi">
-                  <span>Net Margin</span>
-                  <strong style={{ color: 'var(--success)' }}>₹7,04,320 (28%)</strong>
-                </div>
-                <div className="fp-preview-kpi">
-                  <span>Active Dispatches</span>
-                  <strong>18 On Road</strong>
-                </div>
-                <div className="fp-preview-kpi">
-                  <span>UPI Receivables</span>
-                  <strong>₹3,18,400</strong>
-                </div>
+                {loginCategory === 'rider' ? (
+                  <>
+                    <div className="fp-preview-kpi">
+                      <span>7-Day Gross Rides</span>
+                      <strong>₹6,360 (72 Rides)</strong>
+                    </div>
+                    <div className="fp-preview-kpi">
+                      <span>True Net Profit</span>
+                      <strong style={{ color: 'var(--success)' }}>₹3,695 (After EMI)</strong>
+                    </div>
+                    <div className="fp-preview-kpi">
+                      <span>Weekly Distance</span>
+                      <strong>399 km • 7 Days</strong>
+                    </div>
+                    <div className="fp-preview-kpi">
+                      <span>Fuel + Oil Spend</span>
+                      <strong>₹1,395</strong>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="fp-preview-kpi">
+                      <span>1-Week Freight</span>
+                      <strong>₹1,94,000</strong>
+                    </div>
+                    <div className="fp-preview-kpi">
+                      <span>Net Margin</span>
+                      <strong style={{ color: 'var(--success)' }}>₹1,60,750 (82%)</strong>
+                    </div>
+                    <div className="fp-preview-kpi">
+                      <span>Active LR</span>
+                      <strong>LR-BEL-401 (On Road)</strong>
+                    </div>
+                    <div className="fp-preview-kpi">
+                      <span>GST + Tally XML</span>
+                      <strong>2 Invoices Ready</strong>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
             {previewTab === 'gps' && (
               <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
-                  <div><strong className="mono">MH-12-TR-4401</strong> • Lonavala Expy</div>
-                  <span className="badge badge-success">64 km/h</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
-                  <div><strong className="mono">GJ-05-BX-8821</strong> • Vadodara NH-48</div>
-                  <span className="badge badge-success">58 km/h</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
-                  <div><strong className="mono">KA-01-AG-1094</strong> • Bengaluru Hub</div>
-                  <span className="badge badge-warning">Parked</span>
-                </div>
+                {loginCategory === 'rider' ? (
+                  <>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
+                      <div><strong className="mono">MH-12-BK-2041</strong> • Engine Oil 10W-30</div>
+                      <span className="badge badge-warning">450 km left</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
+                      <div><strong>Driving Licence</strong> • MCWG Gear Bike</div>
+                      <span className="badge badge-success">Valid 2029</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
+                      <div><strong>Bike Insurance</strong> • ACKO Policy</div>
+                      <span className="badge badge-success">Active</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
+                      <div><strong className="mono">MH-43-BP-9012</strong> • Lonavala Expy</div>
+                      <span className="badge badge-success">64 km/h</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
+                      <div><strong>LR-BEL-401</strong> • Nhava Sheva → Bengaluru</div>
+                      <span className="badge badge-info">In Transit</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 10px', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8rem' }}>
+                      <div><strong>NIC E-Way Bill</strong> • 181099887766</div>
+                      <span className="badge badge-success">Verified</span>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
             {previewTab === 'ai' && (
               <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setHeroAiAnswer('40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS.')}
-                  >
-                    40-Truck Savings?
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setHeroAiAnswer('Driver OCR extracted HPCL Diesel ₹5,150 (54.5 L) into Fleet Expenses.')}
-                  >
-                    Diesel OCR Demo
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setHeroAiAnswer('TallyPrime Voucher XML + GSTR-1 CSV ready for 1-click CA export.')}
-                  >
-                    Tally XML?
-                  </button>
+                  {loginCategory === 'rider' ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setHeroAiAnswer('Petrol OCR extracted 1.5 L (₹158) for MH-12-BK-2041 into Daily Log.')}
+                      >
+                        Snap Petrol Bill
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setHeroAiAnswer('Rapido earned ₹3,440 vs Uber ₹1,090 this week — 14% higher per km.')}
+                      >
+                        Compare Rapido vs Uber
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setHeroAiAnswer('40 trucks on Growth saves ₹1.98L/yr vs ₹500/truck SaaS.')}
+                      >
+                        40-Truck Savings?
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setHeroAiAnswer('Driver OCR extracted HPCL Diesel ₹5,150 (54.5 L) into Truck Expenses.')}
+                      >
+                        Diesel OCR Demo
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setHeroAiAnswer('TallyPrime Voucher XML + GSTR-1 CSV ready for 1-click CA export.')}
+                      >
+                        Tally XML?
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             )}
 
-            <div className="fp-preview-ai">
+            <div className="fp-preview-ai" style={{ marginBottom: 12 }}>
               <Sparkles size={15} color="var(--accent)" />
               <span>
                 <strong>AI Insight:</strong> {heroAiAnswer}
               </span>
             </div>
+
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ width: '100%' }}
+              onClick={() => onOpenDemo(loginCategory)}
+            >
+              Launch {loginCategory === 'rider' ? 'Rider & Taxi' : 'Trucks & Transport'} Live Demo <ArrowRight size={14} />
+            </button>
           </div>
         </div>
       </section>
