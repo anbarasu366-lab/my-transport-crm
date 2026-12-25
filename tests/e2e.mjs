@@ -22,7 +22,7 @@ test('My Transport CRM Cloud server health and SPA serving', async () => {
   const htmlRes = await fetch(`${BASE}/`);
   assert.equal(htmlRes.status, 200);
   const html = await htmlRes.text();
-  assert.ok(html.includes('My Transport CRM'));
+  assert.ok(html.includes('RouteLedger'));
 });
 
 test('GPS webhook, FASTag reconcile, WhatsApp, NIC E-Way, UPI checkout, and Driver OCR APIs', async () => {
