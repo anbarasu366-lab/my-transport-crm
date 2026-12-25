@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Trash2, Truck, Users, X, Wallet, Printer } from 'lucide-react';
+import { Plus, Trash2, Truck, Users, X, Wallet, Printer, Upload } from 'lucide-react';
 import {
   addDriverDoc,
   addMaintenanceLogDoc,
@@ -41,6 +41,9 @@ export function FleetView({ uid, workspace, vehicles, drivers, trips, onRefresh,
     };
   }, [uid]);
   const [showVehicleModal, setShowVehicleModal] = useState(false);
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkCsvText, setBulkCsvText] = useState('MH-12-TR-9901,12-Wheeler Truck,Tata Prima 5530,28\nKA-01-BK-4420,Bike / 2-Wheeler,Honda Activa 6G,0.1');
+  const [bulkMsg, setBulkMsg] = useState('');
   const [showDriverModal, setShowDriverModal] = useState(false);
   const [slipDriver, setSlipDriver] = useState<DriverDoc | null>(null);
   const [error, setError] = useState('');
@@ -207,9 +210,14 @@ export function FleetView({ uid, workspace, vehicles, drivers, trips, onRefresh,
             </button>
           )}
           {subTab === 'vehicles' ? (
-            <button id="add-vehicle-btn" type="button" className="btn btn-primary" onClick={() => setShowVehicleModal(true)}>
-              <Plus size={16} /> Add Vehicle
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button id="bulk-import-vehicles-btn" type="button" className="btn btn-secondary" onClick={() => { setBulkMsg(''); setShowBulkModal(true); }}>
+                <Upload size={16} /> Bulk CSV Import
+              </button>
+              <button id="add-vehicle-btn" type="button" className="btn btn-primary" onClick={() => setShowVehicleModal(true)}>
+                <Plus size={16} /> Add Vehicle
+              </button>
+            </div>
           ) : subTab === 'drivers' ? (
             <button id="add-driver-btn" type="button" className="btn btn-primary" onClick={() => setShowDriverModal(true)}>
               <Plus size={16} /> Add Driver
@@ -583,6 +591,72 @@ export function FleetView({ uid, workspace, vehicles, drivers, trips, onRefresh,
                 <button id="save-driver-btn" type="submit" className="btn btn-primary">Save Driver</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {showBulkModal && (
+        <div className="modal-backdrop" onClick={() => setShowBulkModal(false)}>
+          <div className="modal card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560, width: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h3 style={{ margin: 0 }}>Bulk Import Vehicles (CSV)</h3>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowBulkModal(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <p style={{ margin: '0 0 10px', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+              Format: <span className="mono">RegistrationNo, Type, MakeModel, CapacityTons</span> (one per line). Remaining plan slots: <strong>{Math.max(0, workspace.maxVehicles - vehicles.length)}</strong>.
+            </p>
+            {bulkMsg && <div className="alert alert-info" style={{ marginBottom: 10 }}>{bulkMsg}</div>}
+            <textarea
+              className="input mono"
+              rows={6}
+              value={bulkCsvText}
+              onChange={(e) => setBulkCsvText(e.target.value)}
+              style={{ width: '100%', fontSize: '0.82rem', marginBottom: 12 }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button type="button" className="btn btn-secondary" onClick={() => setShowBulkModal(false)}>Close</button>
+              <button
+                id="run-bulk-import-btn"
+                type="button"
+                className="btn btn-primary"
+                onClick={async () => {
+                  const lines = bulkCsvText
+                    .split(/\r?\n/)
+                    .map((l) => l.trim())
+                    .filter(Boolean);
+                  let added = 0;
+                  let skipped = 0;
+                  for (const line of lines) {
+                    if (vehicles.length + added >= workspace.maxVehicles) {
+                      skipped += 1;
+                      continue;
+                    }
+                    const [reg, vType, makeModel, cap] = line.split(',').map((s) => s.trim());
+                    if (!reg) continue;
+                    await addVehicleDoc(uid, workspace, vehicles.length + added, {
+                      registrationNo: reg.toUpperCase(),
+                      type: vType || '12-Wheeler Truck',
+                      makeModel: makeModel || 'Standard Fleet',
+                      capacityTons: Number(cap || 10),
+                      insuranceExpiry: '2027-12-31',
+                      permitExpiry: '2027-12-31',
+                      fitnessExpiry: '2027-12-31',
+                      odometerKm: 0,
+                      status: 'active',
+                      assignedDriverId: '',
+                      driverName: '',
+                    });
+                    added += 1;
+                  }
+                  onRefresh();
+                  setBulkMsg(`Imported ${added} vehicles${skipped > 0 ? ` (${skipped} skipped — plan limit reached)` : ''}.`);
+                }}
+              >
+                Import {bulkCsvText.split(/\r?\n/).filter((l) => l.trim()).length} Rows
+              </button>
+            </div>
           </div>
         </div>
       )}

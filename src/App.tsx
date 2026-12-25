@@ -27,7 +27,8 @@ import { AutomationHubView } from './components/AutomationHubView';
 import { DriverModeView } from './components/DriverModeView';
 import { PersonalBikeView } from './components/PersonalBikeView';
 import { BrandLogo3D } from './components/BrandLogo3D';
-import { buildNotifications, NotificationsDrawer } from './components/NotificationsDrawer';
+import { NotificationsDrawer } from './components/NotificationsDrawer';
+import { buildNotifications } from './utils/notifications';
 
 const AiAuditReportModal = lazy(() => import('./components/AiAuditReportModal').then((m) => ({ default: m.AiAuditReportModal })));
 
@@ -411,6 +412,7 @@ export function App() {
                 uid={activeUid}
                 workspace={workspace}
                 vehicles={vehicles}
+                lang={lang}
               />
             )}
             {tab === 'automation' && (
@@ -466,6 +468,7 @@ export function App() {
         dismissedIds={dismissedNotifs}
         onDismiss={(id) => setDismissedNotifs((prev) => [...prev, id])}
         onDismissAll={(ids) => setDismissedNotifs((prev) => [...prev, ...ids])}
+        lang={lang}
       />
 
       <Suspense fallback={null}>

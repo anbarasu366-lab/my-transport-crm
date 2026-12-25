@@ -7,8 +7,14 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('@firebase/firestore') || id.includes('firebase/firestore')) {
+            return 'firebase-firestore';
+          }
+          if (id.includes('@firebase/auth') || id.includes('firebase/auth')) {
+            return 'firebase-auth';
+          }
           if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
-            return 'firebase-vendor';
+            return 'firebase-core';
           }
           if (id.includes('node_modules/lucide-react')) {
             return 'icons-vendor';

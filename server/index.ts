@@ -113,6 +113,43 @@ app.get('/api/integrations/status', (_req, res) => {
 });
 
 // 1. Live GPS / AIS-140 Webhook & IMEI Device Binding
+const GPS_STATE_FILE = path.join('/tmp', 'mtc-gps-state.json');
+
+function loadGpsState() {
+  try {
+    if (!fs.existsSync(GPS_STATE_FILE)) return;
+    const raw = JSON.parse(fs.readFileSync(GPS_STATE_FILE, 'utf8')) as {
+      devices?: Array<[string, GpsDeviceBinding]>;
+      pings?: Array<[string, GpsPing]>;
+    };
+    if (Array.isArray(raw.devices)) {
+      for (const [k, v] of raw.devices) imeiDeviceMap.set(k, v);
+    }
+    if (Array.isArray(raw.pings)) {
+      for (const [k, v] of raw.pings) liveGpsMap.set(k, v);
+    }
+  } catch {
+    // ignore corrupt temp state
+  }
+}
+
+function saveGpsState() {
+  try {
+    fs.writeFileSync(
+      GPS_STATE_FILE,
+      JSON.stringify({
+        devices: Array.from(imeiDeviceMap.entries()),
+        pings: Array.from(liveGpsMap.entries()),
+      }),
+      'utf8'
+    );
+  } catch {
+    // ignore write errors
+  }
+}
+
+loadGpsState();
+
 app.get('/api/gps/devices', (_req, res) => {
   res.json({ ok: true, devices: Array.from(imeiDeviceMap.values()) });
 });
@@ -132,6 +169,7 @@ app.post('/api/gps/devices', (req, res) => {
     boundAt: new Date().toISOString(),
   };
   imeiDeviceMap.set(cleanImei, binding);
+  saveGpsState();
   res.json({ ok: true, binding });
 });
 
@@ -185,6 +223,7 @@ app.post('/api/webhooks/gps', (req, res) => {
     alert,
   };
   liveGpsMap.set(vehicleNo, ping);
+  saveGpsState();
   res.json({ ok: true, telemetry: ping });
 });
 

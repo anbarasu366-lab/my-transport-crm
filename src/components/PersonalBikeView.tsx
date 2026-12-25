@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bike, Fuel, Wrench, Calendar, Download, Printer, Plus, AlertTriangle } from 'lucide-react';
+import { Bike, Fuel, Wrench, Calendar, Download, Printer, Plus, AlertTriangle, Share2, WifiOff, Zap } from 'lucide-react';
 import {
   addBikeLogDoc,
   exportToCsv,
@@ -9,11 +9,14 @@ import {
   type VehicleDoc,
   type Workspace,
 } from '../crmStore';
+import { enqueueOfflineWrite, readOfflineQueue, removeOfflineQueueItem } from '../utils/offlineQueue';
+import { TRANSLATIONS, tExtra, type LangCode } from '../i18n';
 
 interface Props {
   uid: string;
   workspace: Workspace;
   vehicles: VehicleDoc[];
+  lang?: LangCode;
 }
 
 function getWeekStart(dateStr: string) {
@@ -27,7 +30,7 @@ function getWeekStart(dateStr: string) {
 
 const PLATFORMS = ['Rapido', 'Uber', 'Ola', 'Personal', 'Direct Client'] as const;
 
-export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
+export function PersonalBikeView({ uid, workspace, vehicles, lang = 'en' }: Props) {
   const bikes = vehicles.filter((v) => /bike|2-wheeler|scooter|auto|taxi/i.test(v.type));
   const vehicleOptions = bikes.length > 0 ? bikes : vehicles;
 
@@ -35,6 +38,7 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
   const [reportMode, setReportMode] = useState<'weekly' | 'monthly'>('weekly');
   const [platformFilter, setPlatformFilter] = useState<string>('All');
   const [msg, setMsg] = useState('');
+  const [offlinePending, setOfflinePending] = useState(() => readOfflineQueue().filter((q) => q.kind === 'bike_log').length);
   const [form, setForm] = useState(() => ({
     vehicleId: vehicleOptions[0]?.id || '',
     platform: 'Rapido' as BikeLogDoc['platform'],
@@ -53,11 +57,27 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
 
   useEffect(() => {
     let active = true;
-    loadBikeLogs(uid).then((rows) => {
+    async function syncAndLoad() {
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        const queued = readOfflineQueue().filter((q) => q.kind === 'bike_log');
+        for (const item of queued) {
+          try {
+            await addBikeLogDoc(item.workspaceId, item.payload as Omit<BikeLogDoc, 'id' | 'ownerId' | 'createdAt'>);
+            removeOfflineQueueItem(item.id);
+          } catch {
+            // keep in queue
+          }
+        }
+        if (active) setOfflinePending(readOfflineQueue().filter((q) => q.kind === 'bike_log').length);
+      }
+      const rows = await loadBikeLogs(uid);
       if (active) setLogs(rows);
-    });
+    }
+    syncAndLoad();
+    window.addEventListener('online', syncAndLoad);
     return () => {
       active = false;
+      window.removeEventListener('online', syncAndLoad);
     };
   }, [uid]);
 
@@ -68,7 +88,7 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
     const cash = Number(form.cashAmount || 0);
     const online = Number(form.onlineAmount || 0);
     const gross = cash + online;
-    await addBikeLogDoc(uid, {
+    const payload: Omit<BikeLogDoc, 'id' | 'ownerId' | 'createdAt'> = {
       vehicleId: veh?.id || 'personal-bike',
       registrationNo: veh?.registrationNo || 'MY-BIKE-01',
       platform: form.platform || 'Personal',
@@ -84,7 +104,18 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
       fuelAmount: Number(form.fuelAmount || 0),
       repairAmount: Number(form.repairAmount || 0),
       repairNotes: form.repairNotes.trim() || `${form.platform || 'Personal'} (${form.ridesCount} rides)`,
-    });
+    };
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      enqueueOfflineWrite({ kind: 'bike_log', workspaceId: uid, payload });
+      setOfflinePending(readOfflineQueue().filter((q) => q.kind === 'bike_log').length);
+      setLogs((prev) => [{ ...payload, id: `offline-${Date.now()}`, ownerId: uid, createdAt: new Date().toISOString() }, ...prev]);
+      setForm((f) => ({ ...f, repairAmount: '0', repairNotes: '' }));
+      setMsg(`Offline Mode: Queued ${form.platform || 'Personal'} log (₹${gross.toLocaleString('en-IN')}). Will auto-sync when online.`);
+      return;
+    }
+
+    await addBikeLogDoc(uid, payload);
     const updated = await loadBikeLogs(uid);
     setLogs(updated);
     setForm((f) => ({ ...f, repairAmount: '0', repairNotes: '' }));
@@ -157,7 +188,7 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
             className={`btn btn-sm ${reportMode === 'weekly' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setReportMode('weekly')}
           >
-            <Calendar size={14} /> Weekly Report
+            <Calendar size={14} /> {TRANSLATIONS[lang].weeklyReport}
           </button>
           <button
             id="bike-report-monthly"
@@ -165,7 +196,7 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
             className={`btn btn-sm ${reportMode === 'monthly' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setReportMode('monthly')}
           >
-            <Calendar size={14} /> Monthly Report
+            <Calendar size={14} /> {TRANSLATIONS[lang].monthlyReport}
           </button>
           <button
             type="button"
@@ -178,11 +209,34 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
               )
             }
           >
-            <Download size={14} /> Export CSV
+            <Download size={14} /> {tExtra(lang, 'exportCsv')}
           </button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => window.print()}>
-            <Printer size={14} /> Print / PDF
+            <Printer size={14} /> {tExtra(lang, 'printPdf')}
           </button>
+          <button
+            id="share-rider-profit-wa"
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => {
+              const text = [
+                `🏍️ *My Transport CRM — Rider Profit Summary*`,
+                `Client Filter: ${platformFilter}`,
+                `Rides: ${totalRides} • Distance: ${totalKm.toLocaleString('en-IN')} km`,
+                `Gross: ₹${totalEarnings.toLocaleString('en-IN')} (Cash ₹${totalCash.toLocaleString('en-IN')} + Wallet ₹${totalOnline.toLocaleString('en-IN')})`,
+                `Fuel + Repair + Comm + EMI: ₹${(totalFuel + totalRepair + totalCommission + totalEmi).toLocaleString('en-IN')}`,
+                `✅ *True Net Profit: ₹${trueNetProfit.toLocaleString('en-IN')}* (₹${netPerKm}/km)`,
+              ].join('\n');
+              window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+            }}
+          >
+            <Share2 size={14} /> {tExtra(lang, 'shareProfitWa')}
+          </button>
+          {offlinePending > 0 && (
+            <span className="badge badge-warning" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <WifiOff size={12} /> {offlinePending} Queued Offline
+            </span>
+          )}
         </div>
       </div>
 
@@ -200,21 +254,21 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
       {/* KPI Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
         <div className="card">
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>True Net Profit (After EMI &amp; Fuel)</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tExtra(lang, 'trueNetProfit')}</div>
           <strong className="num" style={{ fontSize: '1.25rem', color: trueNetProfit >= 0 ? 'var(--success)' : 'var(--danger)' }}>
             {formatMoney(trueNetProfit, workspace.currency)}
           </strong>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>Net ₹{netPerKm} / km</div>
         </div>
         <div className="card">
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Cash vs. App Wallet</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tExtra(lang, 'cashVsWallet')}</div>
           <strong className="num" style={{ fontSize: '1.1rem', color: 'var(--accent)' }}>
             {formatMoney(totalCash, workspace.currency)} / {formatMoney(totalOnline, workspace.currency)}
           </strong>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>Gross: {formatMoney(totalEarnings, workspace.currency)}</div>
         </div>
         <div className="card">
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Rides &amp; Distance</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tExtra(lang, 'ridesDistance')}</div>
           <strong className="num" style={{ fontSize: '1.2rem' }}>{totalRides} Rides • {totalKm.toLocaleString('en-IN')} km</strong>
         </div>
         <div className="card">
@@ -225,7 +279,7 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>Comm: {formatMoney(totalCommission, workspace.currency)} • EMI: {formatMoney(totalEmi, workspace.currency)}</div>
         </div>
         <div className="card">
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Fuel &amp; Repairs</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tExtra(lang, 'fuelRepairs')}</div>
           <strong className="num" style={{ fontSize: '1.15rem' }}>{formatMoney(totalFuel + totalRepair, workspace.currency)}</strong>
           <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>Fuel: {formatMoney(totalFuel, workspace.currency)} • Repair: {formatMoney(totalRepair, workspace.currency)}</div>
         </div>
@@ -233,9 +287,44 @@ export function PersonalBikeView({ uid, workspace, vehicles }: Props) {
 
       {/* Daily Entry Form */}
       <div className="card">
-        <h3 style={{ margin: '0 0 10px', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Plus size={16} /> Log Daily Rides, Cash/Wallet, Commission, EMI, Fuel &amp; Repair
-        </h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+          <h3 style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Plus size={16} /> Log Daily Rides, Cash/Wallet, Commission, EMI, Fuel &amp; Repair
+          </h3>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+              <Zap size={12} color="var(--accent)" /> 1-Tap Presets:
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setForm((f) => ({ ...f, platform: 'Rapido', ridesCount: '16', cashAmount: '650', onlineAmount: '520', commissionAmount: '140', dailyKm: '64', fuelLiters: '1.5', fuelAmount: '155' }))}
+            >
+              Rapido Shift
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setForm((f) => ({ ...f, platform: 'Uber', ridesCount: '14', cashAmount: '800', onlineAmount: '650', commissionAmount: '210', dailyKm: '72', fuelLiters: '1.8', fuelAmount: '185' }))}
+            >
+              Uber Shift
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setForm((f) => ({ ...f, fuelLiters: '2.9', fuelAmount: '300' }))}
+            >
+              Full Tank ₹300
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setForm((f) => ({ ...f, repairAmount: '450', repairNotes: 'Engine Oil Change' }))}
+            >
+              Oil Change ₹450
+            </button>
+          </div>
+        </div>
         {msg && <div className="alert alert-info" style={{ marginBottom: 10 }}>{msg}</div>}
         <form onSubmit={handleAddLog} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 10 }}>
           <label className="field">
