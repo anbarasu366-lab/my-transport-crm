@@ -203,7 +203,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 className={`btn btn-sm ${loginCategory === 'fleet' ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => setLoginCategory('fleet')}
               >
-                Fleet Agency (Trucks / LR / GST)
+                Transport &amp; Fleet (Trucks / LR / GST)
               </button>
             </div>
             <div className="fp-hero-ctas">
@@ -229,7 +229,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 <Phone size={15} /> Mobile OTP Login
               </button>
               <button id="try-demo-btn" type="button" className="btn btn-secondary" onClick={() => onOpenDemo(loginCategory)}>
-                {t.openDemo} ({loginCategory === 'rider' ? 'Rider & Taxi' : 'Fleet Agency'})
+                {t.openDemo} ({loginCategory === 'rider' ? 'Rider & Taxi' : 'Transport & Fleet'})
               </button>
               <button
                 id="watch-reel-btn"
@@ -429,7 +429,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
       <section className="fp-section" style={{ paddingTop: 10 }}>
         <div className="fp-container">
           <div className="fp-section-head">
-            <h2>Trusted by Indian Riders, Taxi Operators &amp; Fleet Agencies</h2>
+            <h2>Trusted by Indian Riders, Taxi Operators &amp; Transport Fleets</h2>
             <p>Real pilot results from 1-bike solo riders to multi-city transport companies.</p>
           </div>
           <div className="plans-grid">
@@ -756,7 +756,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                     onOpenDemo(loginCategory);
                   }}
                 >
-                  Verify &amp; Open {loginCategory === 'rider' ? 'Rider & Taxi' : 'Fleet Agency'} Workspace
+                  Verify &amp; Open {loginCategory === 'rider' ? 'Rider & Taxi' : 'Transport & Fleet'} Workspace
                 </button>
               </div>
             )}
