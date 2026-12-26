@@ -20,6 +20,7 @@ import {
   type VehicleDoc,
   type Workspace,
 } from '../crmStore';
+import { apiUrl } from '../utils/api';
 
 interface GpsPing {
   vehicleNo: string;
@@ -91,7 +92,7 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
   async function loadGps() {
     setGpsLoading(true);
     try {
-      const res = await fetch('/api/gps/live');
+      const res = await fetch(apiUrl('/api/gps/live'));
       const data = await res.json();
       if (data.ok && Array.isArray(data.vehicles)) {
         setGpsList(data.vehicles);
@@ -108,7 +109,7 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
 
   async function handleBindImei() {
     if (!bindImei.trim() || !bindVeh.trim()) return;
-    const res = await fetch('/api/gps/devices', {
+    const res = await fetch(apiUrl('/api/gps/devices'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ imei: bindImei.trim(), vehicleNo: bindVeh.trim(), provider: bindProvider }),
@@ -123,7 +124,7 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
 
   useEffect(() => {
     let active = true;
-    fetch('/api/gps/live')
+    fetch(apiUrl('/api/gps/live'))
       .then((r) => r.json())
       .then((data) => {
         if (!active || !data.ok) return;
@@ -139,7 +140,7 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
   async function handleSimulateGps() {
     setGpsMsg('');
     try {
-      const res = await fetch('/api/webhooks/gps', {
+      const res = await fetch(apiUrl('/api/webhooks/gps'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -164,7 +165,7 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
   async function handleFastagReconcile() {
     setFastagStatus('');
     try {
-      const res = await fetch('/api/integrations/fastag/reconcile', {
+      const res = await fetch(apiUrl('/api/integrations/fastag/reconcile'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -219,7 +220,7 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
           })
         : undefined;
 
-    const res = await fetch('/api/integrations/whatsapp/dispatch', {
+    const res = await fetch(apiUrl('/api/integrations/whatsapp/dispatch'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -471,7 +472,7 @@ export function AutomationHubView({ uid, workspace, vehicles, trips, invoices, c
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={async () => {
-                  const res = await fetch('/api/integrations/whatsapp/drip', {
+                  const res = await fetch(apiUrl('/api/integrations/whatsapp/drip'), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone: waPhone, riderName: workspace.name, dayStep: day }),

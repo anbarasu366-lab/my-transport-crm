@@ -277,8 +277,6 @@ export function App() {
     { key: 'settings', label: t.navSettings, icon: Settings },
   ];
 
-  const navItems = [...riderNavItems, ...fleetNavItems];
-
   const quotaPct = Math.min(100, Math.round((vehicles.length / Math.max(1, workspace.maxVehicles)) * 100));
 
   return (
@@ -664,7 +662,7 @@ export function App() {
       </Suspense>
 
       <nav className="mobile-nav" aria-label="Mobile Navigation">
-        {navItems.map((item) => {
+        {(isRiderSection ? riderNavItems : fleetNavItems).map((item) => {
           const Icon = item.icon;
           return (
             <button
@@ -678,16 +676,15 @@ export function App() {
             </button>
           );
         })}
-        {isRiderSection && (
-          <button
-            type="button"
-            className="mobile-nav-btn"
-            onClick={() => setNotifOpen(true)}
-          >
-            <Bell size={18} />
-            <span>Alerts</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className="mobile-nav-btn"
+          onClick={() => switchAppMode(isRiderSection ? 'fleet' : 'rider')}
+          title={isRiderSection ? 'Switch to Trucks & Transport' : 'Switch to Rider & Taxi'}
+        >
+          {isRiderSection ? <Truck size={18} /> : <Bike size={18} />}
+          <span>{isRiderSection ? 'Trucks' : 'Rider'}</span>
+        </button>
       </nav>
     </div>
   );

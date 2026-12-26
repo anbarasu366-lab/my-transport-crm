@@ -10,6 +10,7 @@ import {
   type MemberDoc,
   type Workspace,
 } from '../crmStore';
+import { apiUrl } from '../utils/api';
 
 interface SaasSettingsViewProps {
   workspace: Workspace;
@@ -118,7 +119,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportB
       return;
     }
     try {
-      const checkoutRes = await fetch('/api/billing/checkout', {
+      const checkoutRes = await fetch(apiUrl('/api/billing/checkout'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -279,7 +280,7 @@ export function SaasSettingsView({ workspace, vehicleCount, onRefresh, onExportB
                   setError('');
                   setMsg('');
                   try {
-                    const res = await fetch('/api/billing/checkout', {
+                    const res = await fetch(apiUrl('/api/billing/checkout'), {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({

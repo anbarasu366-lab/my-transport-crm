@@ -12,6 +12,7 @@ import {
   type VehicleDoc,
   type Workspace,
 } from '../crmStore';
+import { apiUrl } from '../utils/api';
 
 interface TripsViewProps {
   uid: string;
@@ -253,7 +254,7 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                           className="btn btn-secondary btn-sm"
                           title="Verify NIC E-Way Bill & Generate IRN"
                           onClick={async () => {
-                            const res = await fetch('/api/integrations/nic/eway-sync', {
+                            const res = await fetch(apiUrl('/api/integrations/nic/eway-sync'), {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
                               body: JSON.stringify({
@@ -280,7 +281,7 @@ export function TripsView({ uid, workspace, trips, vehicles, drivers, customers,
                           title="Send LR on WhatsApp"
                           onClick={async () => {
                             const cust = customers.find((c) => c.id === t.customerId);
-                            const res = await fetch('/api/integrations/whatsapp/dispatch', {
+                            const res = await fetch(apiUrl('/api/integrations/whatsapp/dispatch'), {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
                               body: JSON.stringify({

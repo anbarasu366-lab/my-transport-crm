@@ -27,7 +27,8 @@ function createWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    title: 'My Transport CRM',
+    title: 'RouteLedger — Transport & Rider CRM',
+    icon: path.join(__dirname, '..', 'public', 'routeledger-logo.png'),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

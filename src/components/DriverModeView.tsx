@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Camera, Fuel, CheckCircle2, FileCheck2, Sparkles, Bike } from 'lucide-react';
 import { addBikeLogDoc, addExpenseDoc, updateTripStatusDoc, type BikeLogDoc, type TripDoc, type VehicleDoc } from '../crmStore';
+import { apiUrl } from '../utils/api';
 
 interface Props {
   uid: string;
@@ -85,7 +86,7 @@ export function DriverModeView({ uid, trips, vehicles, onRefresh, mode = 'fleet'
 
   async function handleRunOcr(fileHint?: string, imageBase64?: string, mimeType?: string) {
     setOcrMsg('');
-    const res = await fetch('/api/driver/ocr-receipt', {
+    const res = await fetch(apiUrl('/api/driver/ocr-receipt'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

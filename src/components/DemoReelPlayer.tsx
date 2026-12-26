@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { LANG_LABELS, type LangCode } from '../i18n';
+import { apiUrl } from '../utils/api';
 
 interface Props {
   lang: LangCode;
@@ -296,7 +297,7 @@ export function DemoReelPlayer({ lang, onLangChange, onTryLive, mode = 'rider' }
         return;
       }
 
-      const audio = new Audio(`/api/tts?lang=${encodeURIComponent(base)}&text=${encodeURIComponent(text)}`);
+      const audio = new Audio(apiUrl(`/api/tts?lang=${encodeURIComponent(base)}&text=${encodeURIComponent(text)}`));
       audioRef.current = audio;
       setVoiceStatus(`Cloud TTS: ${LANG_LABELS[targetLang]}`);
       audio.play().catch(() => {

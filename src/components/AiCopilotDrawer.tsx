@@ -11,6 +11,7 @@ import {
   type Workspace,
 } from '../crmStore';
 import type { LangCode } from '../i18n';
+import { apiUrl } from '../utils/api';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -95,7 +96,7 @@ export function AiCopilotDrawer({
 
   function speakText(text: string) {
     try {
-      const url = `/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text.slice(0, 220))}`;
+      const url = apiUrl(`/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text.slice(0, 220))}`);
       const audio = new Audio(url);
       audio.play().catch(() => {
         if ('speechSynthesis' in window) {
@@ -148,7 +149,7 @@ export function AiCopilotDrawer({
     const readyCount = vehicles.filter((v) => v.status === 'active').length;
 
     try {
-      const resp = await fetch('/api/ai/copilot', {
+      const resp = await fetch(apiUrl('/api/ai/copilot'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
