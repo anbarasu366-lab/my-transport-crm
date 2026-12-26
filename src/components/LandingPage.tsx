@@ -877,26 +877,29 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16, marginBottom: 36 }}>
             <div className="fp-glass-card" style={{ padding: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <Globe size={20} color="#38BDF8" />
-                <strong style={{ color: '#FFFFFF' }}>Web Application</strong>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Globe size={20} color="#38BDF8" />
+                  <strong style={{ color: '#FFFFFF' }}>Web Application</strong>
+                </div>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'rgba(56, 189, 248, 0.16)', color: '#7DD3FC' }}>
+                  v3.0 Pro
+                </span>
               </div>
               <p className="fp-card-text">Hosted live on Google Cloud Run with instant browser access and offline-first sync.</p>
             </div>
             <div className="fp-glass-card" style={{ padding: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <Laptop size={20} color="#38BDF8" />
-                <strong style={{ color: '#FFFFFF' }}>Windows Desktop (.exe)</strong>
-              </div>
-              <p className="fp-card-text">Electron desktop app with native PDF invoice, LR/Bilty printing, and Tally XML export.</p>
-            </div>
-            <div className="fp-glass-card" style={{ padding: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <Smartphone size={20} color="#34D399" />
-                <strong style={{ color: '#FFFFFF' }}>Android Mobile (.apk / .aab)</strong>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Laptop size={20} color="#38BDF8" />
+                  <strong style={{ color: '#FFFFFF' }}>Windows Desktop (.exe)</strong>
+                </div>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'rgba(56, 189, 248, 0.16)', color: '#7DD3FC' }}>
+                  v3.0.0
+                </span>
               </div>
               <p className="fp-card-text" style={{ marginBottom: 10 }}>
-                Touch-friendly field app for riders and truck drivers with camera OCR &amp; POD capture.
+                Electron desktop app with native PDF invoice, LR/Bilty printing, and Tally XML export.
               </p>
               <a
                 href="https://github.com/anbarasu366-lab/my-transport-crm/actions"
@@ -904,7 +907,30 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 rel="noopener noreferrer"
                 style={{ fontSize: '0.82rem', fontWeight: 700, color: '#38BDF8', textDecoration: 'none' }}
               >
-                Download APK / Windows EXE Builds →
+                Download Windows .EXE →
+              </a>
+            </div>
+            <div className="fp-glass-card" style={{ padding: 20, border: '1px solid rgba(52, 211, 153, 0.38)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Smartphone size={20} color="#34D399" />
+                  <strong style={{ color: '#FFFFFF' }}>Android App (.apk / .aab)</strong>
+                </div>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'rgba(16, 185, 129, 0.18)', color: '#6EE7B7' }}>
+                  v3.0.0 • New
+                </span>
+              </div>
+              <p className="fp-card-text" style={{ marginBottom: 10 }}>
+                Updated Android 8+ field app for Rapido/Uber riders &amp; truck drivers with Gemini OCR &amp; POD capture.
+              </p>
+              <a
+                id="download-android-apk-link"
+                href="https://github.com/anbarasu366-lab/my-transport-crm/actions"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6EE7B7', textDecoration: 'none' }}
+              >
+                Download Android APK / Play Store AAB (v3.0.0) →
               </a>
             </div>
           </div>
@@ -942,6 +968,15 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               >
                 Open Interactive Demo
               </button>
+              <a
+                href="https://github.com/anbarasu366-lab/my-transport-crm/actions"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fp-btn-ghost"
+                style={{ textDecoration: 'none' }}
+              >
+                <Smartphone size={15} /> Download Android v3.0.0
+              </a>
               <a
                 href="https://wa.me/?text=RouteLedger%20Transport%20CRM"
                 target="_blank"
