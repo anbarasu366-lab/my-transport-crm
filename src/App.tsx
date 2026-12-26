@@ -116,7 +116,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const bootTimer = window.setTimeout(() => setBooting(false), 4000);
     const unsub = onAuthStateChanged(auth, async (u) => {
+      window.clearTimeout(bootTimer);
       setFbUser(u);
       if (!u) {
         setWorkspace(null);
@@ -136,7 +138,10 @@ export function App() {
         setBooting(false);
       }
     });
-    return () => unsub();
+    return () => {
+      window.clearTimeout(bootTimer);
+      unsub();
+    };
   }, [refreshData]);
 
   function enterDemoMode(mode?: AppMode) {

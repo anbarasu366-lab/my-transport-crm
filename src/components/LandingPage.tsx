@@ -902,7 +902,7 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 Electron desktop app with native PDF invoice, LR/Bilty printing, and Tally XML export.
               </p>
               <a
-                href="https://github.com/anbarasu366-lab/my-transport-crm/actions"
+                href="https://github.com/anbarasu366-lab/my-transport-crm/releases/latest"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ fontSize: '0.82rem', fontWeight: 700, color: '#38BDF8', textDecoration: 'none' }}
@@ -925,12 +925,12 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
               </p>
               <a
                 id="download-android-apk-link"
-                href="https://github.com/anbarasu366-lab/my-transport-crm/actions"
+                href="https://github.com/anbarasu366-lab/my-transport-crm/releases/latest/download/RouteLedger-v3.0.0-Android.apk"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ fontSize: '0.82rem', fontWeight: 700, color: '#6EE7B7', textDecoration: 'none' }}
               >
-                Download Android APK / Play Store AAB (v3.0.0) →
+                Download Direct Android APK (v3.0.0) →
               </a>
             </div>
           </div>
@@ -969,13 +969,13 @@ export function LandingPage({ onPreferredTypeSelected, onOpenDemo, lang = 'en', 
                 Open Interactive Demo
               </button>
               <a
-                href="https://github.com/anbarasu366-lab/my-transport-crm/actions"
+                href="https://github.com/anbarasu366-lab/my-transport-crm/releases/latest/download/RouteLedger-v3.0.0-Android.apk"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="fp-btn-ghost"
                 style={{ textDecoration: 'none' }}
               >
-                <Smartphone size={15} /> Download Android v3.0.0
+                <Smartphone size={15} /> Download Android v3.0.0 (.APK)
               </a>
               <a
                 href="https://wa.me/?text=RouteLedger%20Transport%20CRM"

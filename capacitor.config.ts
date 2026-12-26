@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.mytransportcrm.app',
-  appName: 'My Transport CRM',
+  appName: 'RouteLedger',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
