@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from 'firebase/auth';
-import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette, Bike, Languages, Bell } from 'lucide-react';
+import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette, Bike, Languages, Bell, Menu, X } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from './i18n';
 import {
@@ -67,12 +67,14 @@ export function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [dismissedNotifs, setDismissedNotifs] = useState<string[]>([]);
   const [auditOpen, setAuditOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const preferredTypeRef = useRef<'individual' | 'company' | 'enterprise'>('individual');
 
   function switchAppMode(nextMode: AppMode) {
     setAppMode(nextMode);
     localStorage.setItem('mtcrm_app_mode', nextMode);
     setTab(nextMode === 'rider' ? 'bike' : 'dashboard');
+    setMobileMoreOpen(false);
   }
 
   useEffect(() => {
@@ -261,20 +263,20 @@ export function App() {
   const activeVehiclesForAlerts = isRiderSection ? riderVehicles : fleetVehicles;
   const activeTripsForAlerts = isRiderSection ? riderTrips : fleetTrips;
 
-  const riderNavItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
-    { key: 'bike', label: t.navBike, icon: Bike },
-    { key: 'rider-driver', label: 'Rider Mobile & OCR', icon: Smartphone },
-    { key: 'rider-settings', label: 'Rider SaaS & Setup', icon: Settings },
+  const riderNavItems: Array<{ key: TabKey; label: string; mobileLabel: string; icon: typeof LayoutDashboard }> = [
+    { key: 'bike', label: t.navBike, mobileLabel: 'Log', icon: Bike },
+    { key: 'rider-driver', label: 'Rider Mobile & OCR', mobileLabel: 'Scan OCR', icon: Smartphone },
+    { key: 'rider-settings', label: 'Rider SaaS & Setup', mobileLabel: 'Plans', icon: Settings },
   ];
 
-  const fleetNavItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
-    { key: 'dashboard', label: t.navDashboard, icon: LayoutDashboard },
-    { key: 'fleet', label: t.navFleet, icon: Truck },
-    { key: 'trips', label: t.navTrips, icon: Route },
-    { key: 'finance', label: t.navFinance, icon: Wallet },
-    { key: 'automation', label: t.navAutomation, icon: Radio },
-    { key: 'driver', label: t.navDriver, icon: Smartphone },
-    { key: 'settings', label: t.navSettings, icon: Settings },
+  const fleetNavItems: Array<{ key: TabKey; label: string; mobileLabel: string; icon: typeof LayoutDashboard }> = [
+    { key: 'dashboard', label: t.navDashboard, mobileLabel: 'Home', icon: LayoutDashboard },
+    { key: 'fleet', label: t.navFleet, mobileLabel: 'Fleet', icon: Truck },
+    { key: 'trips', label: t.navTrips, mobileLabel: 'Trips', icon: Route },
+    { key: 'finance', label: t.navFinance, mobileLabel: 'Bills', icon: Wallet },
+    { key: 'automation', label: t.navAutomation, mobileLabel: 'GPS', icon: Radio },
+    { key: 'driver', label: t.navDriver, mobileLabel: 'Driver', icon: Smartphone },
+    { key: 'settings', label: t.navSettings, mobileLabel: 'Setup', icon: Settings },
   ];
 
   const quotaPct = Math.min(100, Math.round((vehicles.length / Math.max(1, workspace.maxVehicles)) * 100));
@@ -661,30 +663,115 @@ export function App() {
         )}
       </Suspense>
 
-      <nav className="mobile-nav" aria-label="Mobile Navigation">
-        {(isRiderSection ? riderNavItems : fleetNavItems).map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              className={`mobile-nav-btn ${tab === item.key ? 'active' : ''}`}
-              onClick={() => setTab(item.key)}
-            >
-              <Icon size={18} />
-              <span>{item.label.split(' ')[0]}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className="mobile-nav-btn"
-          onClick={() => switchAppMode(isRiderSection ? 'fleet' : 'rider')}
-          title={isRiderSection ? 'Switch to Trucks & Transport' : 'Switch to Rider & Taxi'}
+      {mobileMoreOpen && (
+        <div
+          className="modal-backdrop"
+          style={{ alignItems: 'flex-end', padding: 0, zIndex: 45 }}
+          onClick={() => setMobileMoreOpen(false)}
         >
-          {isRiderSection ? <Truck size={18} /> : <Bike size={18} />}
-          <span>{isRiderSection ? 'Trucks' : 'Rider'}</span>
-        </button>
+          <div
+            className="card"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              borderBottomLeftRadius: 0,
+              borderBottomRightRadius: 0,
+              padding: '18px 16px 84px',
+              display: 'grid',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <strong>More Tools &amp; Workspace Switch</strong>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMobileMoreOpen(false)} aria-label="Close More menu">
+                <X size={16} />
+              </button>
+            </div>
+            {fleetNavItems.slice(4).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`btn ${tab === item.key ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ justifyContent: 'flex-start' }}
+                  onClick={() => {
+                    setTab(item.key);
+                    setMobileMoreOpen(false);
+                  }}
+                >
+                  <Icon size={17} /> {item.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ justifyContent: 'flex-start', borderColor: 'var(--accent)', color: 'var(--accent)' }}
+              onClick={() => switchAppMode('rider')}
+            >
+              <Bike size={17} /> Switch to Rider &amp; Taxi Mode
+            </button>
+          </div>
+        </div>
+      )}
+
+      <nav className="mobile-nav" aria-label="Mobile Navigation">
+        {isRiderSection ? (
+          <>
+            {riderNavItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`mobile-nav-btn ${tab === item.key ? 'active' : ''}`}
+                  onClick={() => setTab(item.key)}
+                >
+                  <Icon size={18} />
+                  <span>{item.mobileLabel}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className="mobile-nav-btn"
+              onClick={() => switchAppMode('fleet')}
+              title="Switch to Trucks & Transport"
+            >
+              <Truck size={18} />
+              <span>Trucks</span>
+            </button>
+          </>
+        ) : (
+          <>
+            {fleetNavItems.slice(0, 4).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`mobile-nav-btn ${tab === item.key ? 'active' : ''}`}
+                  onClick={() => {
+                    setTab(item.key);
+                    setMobileMoreOpen(false);
+                  }}
+                >
+                  <Icon size={18} />
+                  <span>{item.mobileLabel}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className={`mobile-nav-btn ${mobileMoreOpen || tab === 'automation' || tab === 'driver' || tab === 'settings' ? 'active' : ''}`}
+              onClick={() => setMobileMoreOpen((v) => !v)}
+            >
+              <Menu size={18} />
+              <span>More</span>
+            </button>
+          </>
+        )}
       </nav>
     </div>
   );

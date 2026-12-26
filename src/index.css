@@ -831,7 +831,15 @@ tr:hover td {
     gap: 6px;
   }
   .content {
-    padding: 16px 14px 86px;
+    padding: 14px 14px 86px;
+  }
+  .topbar {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .topbar-title p,
+  .platform-chip {
+    display: none;
   }
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -852,7 +860,8 @@ tr:hover td {
     right: 0;
     background: var(--bg-surface);
     border-top: 1px solid var(--border-subtle);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     z-index: 40;
   }
   .mobile-nav-btn {
@@ -862,14 +871,17 @@ tr:hover td {
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     font-weight: 600;
     color: var(--text-secondary);
-    padding: 5px 2px;
+    padding: 6px 4px;
+    border-radius: 10px;
     cursor: pointer;
   }
   .mobile-nav-btn.active {
     color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 700;
   }
 }
 
