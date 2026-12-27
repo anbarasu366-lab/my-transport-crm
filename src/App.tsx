@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from 'firebase/auth';
-import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette, Bike, Languages, Bell, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Truck, Route, Wallet, Settings, LogOut, Sparkles, ExternalLink, Radio, Smartphone, Palette, Bike, Languages, Bell, Menu, X, Plus } from 'lucide-react';
 import { auth, googleProvider } from './firebase';
 import { LANG_LABELS, TRANSLATIONS, type LangCode } from './i18n';
 import {
@@ -719,7 +719,36 @@ export function App() {
       <nav className="mobile-nav" aria-label="Mobile Navigation">
         {isRiderSection ? (
           <>
-            {riderNavItems.map((item) => {
+            {riderNavItems.slice(0, 2).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`mobile-nav-btn ${tab === item.key ? 'active' : ''}`}
+                  onClick={() => setTab(item.key)}
+                >
+                  <Icon size={18} />
+                  <span>{item.mobileLabel}</span>
+                </button>
+              );
+            })}
+            <button
+              id="mobile-add-entry-fab"
+              type="button"
+              className="mobile-nav-fab"
+              aria-label="Add Ride or Fuel Expense"
+              title="Add Ride or Fuel Expense"
+              onClick={() => {
+                setTab('bike');
+                window.setTimeout(() => {
+                  window.dispatchEvent(new CustomEvent('rl-open-rider-add'));
+                }, 80);
+              }}
+            >
+              <Plus size={22} />
+            </button>
+            {riderNavItems.slice(2).map((item) => {
               const Icon = item.icon;
               return (
                 <button

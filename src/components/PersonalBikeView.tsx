@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bike, Fuel, Wrench, Calendar, Download, Printer, Plus, AlertTriangle, Share2, WifiOff, Zap, ShieldCheck, Trash2 } from 'lucide-react';
+import { Bike, Fuel, Wrench, Calendar, Download, Printer, Plus, AlertTriangle, Share2, WifiOff, Zap, ShieldCheck, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   addBikeLogDoc,
   addDriverDoc,
@@ -91,6 +91,16 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
     };
   });
   const [offlinePending, setOfflinePending] = useState(() => readOfflineQueue().filter((q) => q.kind === 'bike_log').length);
+  const [showAllMobileLogs, setShowAllMobileLogs] = useState(false);
+
+  useEffect(() => {
+    const onOpenAdd = () => {
+      const el = document.getElementById('rider-daily-entry-card');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    window.addEventListener('rl-open-rider-add', onOpenAdd);
+    return () => window.removeEventListener('rl-open-rider-add', onOpenAdd);
+  }, []);
   const [form, setForm] = useState(() => ({
     vehicleId: vehicleOptions[0]?.id || '',
     platform: 'Rapido' as BikeLogDoc['platform'],
@@ -209,10 +219,287 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
     groupedMap.set(key, cur);
   }
   const periodRows = Array.from(groupedMap.values()).sort((a, b) => b.period.localeCompare(a.period));
+  const fuelPerKm = totalKm > 0 ? (totalFuel / totalKm).toFixed(2) : '0.00';
+  const platformColors: Record<string, { bg: string; fg: string; badge: string }> = {
+    Rapido: { bg: '#FACC15', fg: '#0F172A', badge: 'R' },
+    Uber: { bg: '#0F172A', fg: '#FFFFFF', badge: 'Uber' },
+    Ola: { bg: '#A3E635', fg: '#0F172A', badge: 'Ola' },
+    Personal: { bg: '#38BDF8', fg: '#0F172A', badge: 'P' },
+  };
+  const platformStats = (['Rapido', 'Uber', 'Ola', 'Personal'] as const)
+    .map((p) => {
+      const rows = logs.filter((l) => (l.platform || 'Rapido') === p);
+      return {
+        name: p,
+        rides: rows.reduce((s, r) => s + Number(r.ridesCount || 0), 0),
+        earnings: rows.reduce((s, r) => s + Number(r.earningsAmount || 0), 0),
+      };
+    })
+    .filter((p) => p.earnings > 0 || p.rides > 0 || p.name !== 'Personal');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+      {/* Mobile-First Dark-Emerald Rider Cockpit (<= 960px) */}
+      <div className="rider-mobile-only rider-mobile-shell">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <div>
+            <strong style={{ fontSize: '1.08rem', color: '#FFFFFF', display: 'block' }}>RouteLedger Pro</strong>
+            <span style={{ fontSize: '0.78rem', color: '#94A3B8' }}>
+              Good Day, {docsForm.driverName} • {docsForm.registrationNo}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowDocsCard((v) => !v)}
+            aria-label="Vehicle & Driver Profile"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: '50%',
+              background: 'rgba(56, 189, 248, 0.2)',
+              border: '1px solid rgba(56, 189, 248, 0.45)',
+              color: '#7DD3FC',
+              fontWeight: 800,
+              fontSize: '0.84rem',
+              cursor: 'pointer',
+            }}
+          >
+            {docsForm.driverName.slice(0, 1).toUpperCase()}
+          </button>
+        </div>
+
+        {/* Date / Period Switcher Pill */}
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 10,
+              background: 'rgba(30, 41, 59, 0.85)',
+              border: '1px solid rgba(148, 163, 184, 0.22)',
+              borderRadius: 999,
+              padding: '5px 14px',
+              fontSize: '0.8rem',
+              color: '#E2E8F0',
+              fontWeight: 600,
+            }}
+          >
+            <button
+              type="button"
+              aria-label="Previous period"
+              onClick={() => setReportMode(reportMode === 'weekly' ? 'monthly' : 'weekly')}
+              style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0, display: 'flex' }}
+            >
+              <ChevronLeft size={15} />
+            </button>
+            <Calendar size={14} color="#34D399" />
+            <span>{reportMode === 'weekly' ? 'This Week' : 'This Month'}</span>
+            <button
+              type="button"
+              aria-label="Next period"
+              onClick={() => setReportMode(reportMode === 'weekly' ? 'monthly' : 'weekly')}
+              style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0, display: 'flex' }}
+            >
+              <ChevronRight size={15} />
+            </button>
+          </div>
+        </div>
+
+        {/* Emerald Hero Net Profit Card */}
+        <div className="rider-profit-hero">
+          <div style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', color: '#A7F3D0', textTransform: 'uppercase' }}>
+            NET PROFIT ({reportMode === 'weekly' ? 'WEEKLY' : 'MONTHLY'})
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0 10px', flexWrap: 'wrap' }}>
+            <strong className="num" style={{ fontSize: '1.85rem', color: '#FFFFFF', lineHeight: 1.1 }}>
+              {formatMoney(trueNetProfit, workspace.currency)}
+            </strong>
+            <span
+              style={{
+                background: 'rgba(16, 185, 129, 0.2)',
+                border: '1px solid rgba(52, 211, 153, 0.4)',
+                color: '#6EE7B7',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                padding: '3px 9px',
+                borderRadius: 999,
+              }}
+            >
+              +₹{netPerKm}/km
+            </span>
+          </div>
+          <div style={{ height: 6, borderRadius: 99, background: 'rgba(15, 23, 42, 0.7)', overflow: 'hidden', marginBottom: 8 }}>
+            <div
+              style={{
+                height: '100%',
+                width: `${totalEarnings > 0 ? Math.max(12, Math.min(100, Math.round((trueNetProfit / totalEarnings) * 100))) : 60}%`,
+                background: 'linear-gradient(90deg, #10B981, #34D399)',
+                borderRadius: 99,
+              }}
+            />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#CBD5E1', flexWrap: 'wrap', gap: 6 }}>
+            <span>● Total Earnings: <strong style={{ color: '#FFFFFF' }}>{formatMoney(totalEarnings, workspace.currency)}</strong></span>
+            <span>● Fuel + Deductions: <strong style={{ color: '#FCA5A5' }}>{formatMoney(totalFuel + totalCommission + totalEmi + totalRepair, workspace.currency)}</strong></span>
+          </div>
+        </div>
+
+        {/* Daily Earnings & Rides Platform Grid */}
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <strong style={{ fontSize: '0.88rem', color: '#FFFFFF' }}>Daily Earnings &amp; Rides</strong>
+            <span style={{ fontSize: '0.78rem', color: '#94A3B8', fontWeight: 600 }}>
+              {totalRides} Rides • {formatMoney(totalEarnings, workspace.currency)}
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+            {platformStats.map((ps) => {
+              const style = platformColors[ps.name] || platformColors.Personal;
+              const isSelected = platformFilter === ps.name;
+              return (
+                <button
+                  key={ps.name}
+                  type="button"
+                  onClick={() => setPlatformFilter(isSelected ? 'All' : ps.name)}
+                  className="rider-mobile-card"
+                  style={{
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    borderColor: isSelected ? '#FACC15' : 'rgba(148, 163, 184, 0.16)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                    <span
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 8,
+                        background: style.bg,
+                        color: style.fg,
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontWeight: 800,
+                        fontSize: '0.68rem',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {style.badge}
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#FFFFFF' }}>{ps.name}</div>
+                      <div style={{ fontSize: '0.7rem', color: '#94A3B8' }}>{ps.rides} Rides</div>
+                    </div>
+                  </div>
+                  <strong className="num" style={{ color: '#34D399', fontSize: '0.88rem' }}>
+                    {formatMoney(ps.earnings, workspace.currency)}
+                  </strong>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Fuel Expenses (Petrol & CNG) Card */}
+        <div className="rider-mobile-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <strong style={{ fontSize: '0.86rem', color: '#FFFFFF' }}>Fuel Expenses (Petrol &amp; CNG)</strong>
+            <strong className="num" style={{ fontSize: '0.9rem', color: '#FFFFFF' }}>{formatMoney(totalFuel, workspace.currency)}</strong>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+            <div style={{ background: 'rgba(15, 23, 42, 0.72)', borderRadius: 10, padding: '8px 10px', border: '1px solid rgba(148, 163, 184, 0.14)' }}>
+              <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#FFFFFF' }}>Petrol / Fuel</div>
+              <div style={{ fontSize: '0.7rem', color: '#94A3B8', margin: '2px 0 6px' }}>
+                {formatMoney(totalFuel, workspace.currency)} • {totalLiters.toFixed(1)} L
+              </div>
+              <div style={{ height: 4, borderRadius: 99, background: '#1E293B', overflow: 'hidden' }}>
+                <div style={{ width: '68%', height: '100%', background: '#10B981' }} />
+              </div>
+            </div>
+            <div style={{ background: 'rgba(15, 23, 42, 0.72)', borderRadius: 10, padding: '8px 10px', border: '1px solid rgba(148, 163, 184, 0.14)' }}>
+              <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#FFFFFF' }}>Mileage &amp; Repair</div>
+              <div style={{ fontSize: '0.7rem', color: '#94A3B8', margin: '2px 0 6px' }}>
+                {avgMileage} km/L • {formatMoney(totalRepair, workspace.currency)}
+              </div>
+              <div style={{ height: 4, borderRadius: 99, background: '#1E293B', overflow: 'hidden' }}>
+                <div style={{ width: '48%', height: '100%', background: '#38BDF8' }} />
+              </div>
+            </div>
+          </div>
+          <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>
+            Total Distance: {totalKm.toLocaleString('en-IN')} km • Avg Fuel Cost: ₹{fuelPerKm}/km
+          </div>
+        </div>
+
+        {/* Recent Trips & Fuel Logs */}
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <strong style={{ fontSize: '0.88rem', color: '#FFFFFF' }}>Recent Trips &amp; Fuel Logs</strong>
+            <button
+              type="button"
+              onClick={() => setShowAllMobileLogs((v) => !v)}
+              style={{ background: 'none', border: 'none', color: '#34D399', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+            >
+              {showAllMobileLogs ? 'Show Less' : 'See All'}
+            </button>
+          </div>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {(showAllMobileLogs ? filteredLogs : filteredLogs.slice(0, 4)).map((l) => {
+              const pColor = platformColors[l.platform || 'Rapido'] || platformColors.Personal;
+              return (
+                <div
+                  key={l.id}
+                  className="rider-mobile-card"
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px' }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 8,
+                        background: pColor.bg,
+                        color: pColor.fg,
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontWeight: 800,
+                        fontSize: '0.68rem',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {pColor.badge}
+                    </span>
+                    <div>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#FFFFFF' }}>
+                        {l.platform || 'Rapido'} • {l.ridesCount || 0} Rides
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>
+                        {l.logDate} • {l.dailyKm} km • Fuel {formatMoney(l.fuelAmount, workspace.currency)}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div className="num" style={{ fontSize: '0.84rem', fontWeight: 800, color: '#34D399' }}>
+                      +{formatMoney(l.earningsAmount || 0, workspace.currency)}
+                    </div>
+                    {l.fuelAmount > 0 && (
+                      <div className="num" style={{ fontSize: '0.72rem', color: '#F87171' }}>
+                        -{formatMoney(l.fuelAmount || 0, workspace.currency)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Header & Action Toolbar (> 960px) */}
+      <div className="card rider-desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Bike size={20} color="var(--accent)" /> Rapido, Uber, Ola &amp; Personal Rider Log
@@ -305,6 +592,7 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
 
       {/* Next Service KM Countdown & Compliance Status Banner */}
       <div
+        className="rider-desktop-only"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -699,7 +987,7 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
       )}
 
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: 12 }}>
+      <div className="rider-desktop-only" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: 12 }}>
         <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tExtra(lang, 'trueNetProfit')}</div>
           <strong className="num" style={{ fontSize: '1.35rem', color: trueNetProfit >= 0 ? 'var(--success)' : 'var(--danger)' }}>
@@ -768,7 +1056,7 @@ export function PersonalBikeView({ uid, workspace, vehicles, drivers = [], onRef
       </div>
 
       {/* Daily Entry Form */}
-      <div className="card">
+      <div id="rider-daily-entry-card" className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
           <h3 style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 6 }}>
             <Plus size={16} /> Log Daily Rides, Cash/Wallet, Commission, EMI, Fuel &amp; Repair
